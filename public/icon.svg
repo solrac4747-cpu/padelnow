@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#090B10"/>
+  <rect x="36" y="36" width="440" height="440" rx="88" stroke="#1E293B" stroke-width="8"/>
+  <!-- Padel Court Perimeter -->
+  <rect x="112" y="136" width="288" height="240" rx="20" stroke="#38BDF8" stroke-width="14"/>
+  <!-- Center Net & Service Lines -->
+  <line x1="256" y1="136" x2="256" y2="376" stroke="#C8F135" stroke-width="12" stroke-linecap="round"/>
+  <line x1="176" y1="136" x2="176" y2="376" stroke="#38BDF8" stroke-width="6" stroke-opacity="0.45"/>
+  <line x1="336" y1="136" x2="336" y2="376" stroke="#38BDF8" stroke-width="6" stroke-opacity="0.45"/>
+  <line x1="176" y1="256" x2="336" y2="256" stroke="#38BDF8" stroke-width="6" stroke-opacity="0.45"/>
+  <!-- Padel Ball Accent -->
+  <circle cx="316" cy="200" r="28" fill="#C8F135"/>
+  <path d="M298 184C308 194 308 206 298 216" stroke="#090B10" stroke-width="4" stroke-linecap="round"/>
+  <path d="M334 184C324 194 324 206 334 216" stroke="#090B10" stroke-width="4" stroke-linecap="round"/>
+</svg>

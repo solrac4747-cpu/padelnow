@@ -1,0 +1,6 @@
+{
+  "name": "PadelNow",
+  "description": "Real-time Premier Padel live scoreboard with Samsung Galaxy S26 Ultra Now Bar integration and instant match notifications.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
