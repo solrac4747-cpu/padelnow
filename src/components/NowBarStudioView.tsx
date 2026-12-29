@@ -26,6 +26,11 @@ import {
   formatSportsScoreCardNotification,
 } from '../padel/scoring';
 import type { PadelMatch } from '../padel/types';
+import {
+  NOWBAR_UI_KEY,
+  readStoredJson,
+  writeStoredJson,
+} from '../utils/navigationPersistence';
 import { PlayerAvatarStack } from './PlayerAvatarStack';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -81,10 +86,24 @@ export const NowBarStudioView: React.FC<NowBarStudioViewProps> = ({
   onOpenAndroidAuto,
   onOpenWatch4,
 }) => {
-  const [expandedCapsule, setExpandedCapsule] = useState(true);
-  const [showDeveloperCode, setShowDeveloperCode] = useState(false);
+  const [initialNowBarUi] = useState(() =>
+    readStoredJson<{ expandedCapsule: boolean; showDeveloperCode: boolean }>(NOWBAR_UI_KEY, {
+      expandedCapsule: true,
+      showDeveloperCode: false,
+    })
+  );
+  const [expandedCapsule, setExpandedCapsule] = useState<boolean>(
+    initialNowBarUi.expandedCapsule
+  );
+  const [showDeveloperCode, setShowDeveloperCode] = useState<boolean>(
+    initialNowBarUi.showDeveloperCode
+  );
   const [nowBarTestFeedback, setNowBarTestFeedback] = useState<string | null>(null);
   const [nowDate, setNowDate] = useState(() => new Date());
+
+  useEffect(() => {
+    writeStoredJson(NOWBAR_UI_KEY, { expandedCapsule, showDeveloperCode });
+  }, [expandedCapsule, showDeveloperCode]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowDate(new Date()), 15000);

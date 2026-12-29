@@ -12,6 +12,7 @@ const PINNED_KEY = 'padelnow.pinnedMatchId.v1';
 const AUTO_VOICE_KEY = 'padelnow.autoVoice.v1';
 const NOW_BAR_ENABLED_KEY = 'padelnow.nowBarEnabled.v1';
 const AUTO_ROTATE_KEY = 'padelnow.autoRotate.v1';
+const MANUALLY_PINNED_KEY = 'padelnow.manuallyPinned.v1';
 const SPORTS_MODE_MIGRATED_KEY = 'padelnow.sportsModeMigrated.v1';
 
 const DEFAULT_PREFS: AlertPreferences = {
@@ -146,7 +147,13 @@ export function useNowBarBridge(matches: PadelMatch[]) {
   const hasHydratedRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const userPausedRef = useRef(false);
-  const manuallyPinnedRef = useRef(false);
+  const manuallyPinnedRef = useRef<boolean>((() => {
+    try {
+      return localStorage.getItem(MANUALLY_PINNED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  })());
   const lastSyncedCardKeyRef = useRef<string>('');
   const syncQueueRef = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -183,6 +190,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
   }, [prefs]);
 
   useEffect(() => {
+    if (!pinnedMatchId) return;
     try {
       localStorage.setItem(PINNED_KEY, pinnedMatchId);
     } catch {
@@ -498,7 +506,13 @@ export function useNowBarBridge(matches: PadelMatch[]) {
     (direction: 'next' | 'prev', options?: { silent?: boolean }) => {
       const next = cycleCarCourt(safeMatches, pinnedMatch?.id ?? pinnedMatchId, direction);
       if (next) {
-        manuallyPinnedRef.current = !options?.silent;
+        const isManual = !options?.silent;
+        manuallyPinnedRef.current = isManual;
+        try {
+          localStorage.setItem(MANUALLY_PINNED_KEY, String(isManual));
+        } catch {
+          // ignore
+        }
         setPinnedMatchId(next.id);
         if (autoVoiceEnabled && !options?.silent) {
           announceMatchScore(next);
@@ -511,6 +525,11 @@ export function useNowBarBridge(matches: PadelMatch[]) {
 
   const pinMatch = useCallback((matchId: string) => {
     manuallyPinnedRef.current = true;
+    try {
+      localStorage.setItem(MANUALLY_PINNED_KEY, 'true');
+    } catch {
+      // ignore
+    }
     setPinnedMatchId(matchId);
     setAutoRotateEnabled(false);
   }, []);

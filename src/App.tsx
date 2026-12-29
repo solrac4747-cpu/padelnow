@@ -16,6 +16,13 @@ import { useFavorites } from './hooks/useFavorites';
 import { useNowBarBridge } from './hooks/useNowBarBridge';
 import { usePadelLiveStream } from './hooks/usePadelLiveStream';
 import { useTheme } from './hooks/useTheme';
+import {
+  getInitialActiveTab,
+  parseValidTab,
+  persistActiveTab,
+  persistFeaturedMatchId,
+  readInitialFeaturedMatchId,
+} from './utils/navigationPersistence';
 
 export default function App() {
   const { theme, setTheme } = useTheme();
@@ -25,27 +32,7 @@ export default function App() {
     return params.get('mode') === 'watch';
   });
 
-  const [activeTab, setActiveTab] = useState<AppTab>(() => {
-    const params = new URLSearchParams(window.location.search);
-    const tabParam = params.get('tab');
-    const modeParam = params.get('mode');
-    if (modeParam === 'watch' || tabParam === 'watch') {
-      return 'watch';
-    }
-    if (modeParam === 'auto' || tabParam === 'auto') {
-      return 'auto';
-    }
-    if (
-      tabParam === 'favorites' ||
-      tabParam === 'draw' ||
-      tabParam === 'nowbar' ||
-      tabParam === 'alerts' ||
-      tabParam === 'settings'
-    ) {
-      return tabParam;
-    }
-    return 'live';
-  });
+  const [activeTab, setActiveTab] = useState<AppTab>(() => getInitialActiveTab());
 
   const {
     matches,
@@ -96,21 +83,45 @@ export default function App() {
 
   const commentary = useCommentaryFeed(matches, pinnedMatchId);
 
-  const [featuredMatchId, setFeaturedMatchId] = useState<string>('');
+  const [featuredMatchId, setFeaturedMatchId] = useState<string>(() =>
+    readInitialFeaturedMatchId()
+  );
+
+  // Persist active tab & optional focused match to localStorage + URL query/hash without polluting browser history
+  useEffect(() => {
+    persistActiveTab(activeTab, activeTab === 'live' ? featuredMatchId : undefined);
+  }, [activeTab, featuredMatchId]);
+
+  useEffect(() => {
+    if (featuredMatchId) {
+      persistFeaturedMatchId(featuredMatchId);
+    }
+  }, [featuredMatchId]);
+
+  // Support hash-based navigation changes inside Android WebViews
+  useEffect(() => {
+    const onHashChange = () => {
+      const fromHash = parseValidTab(window.location.hash);
+      if (fromHash) {
+        setActiveTab(fromHash);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
     const pool = visibleMatches;
-    if (pool.length === 0) {
-      if (featuredMatchId !== '') setFeaturedMatchId('');
-      return;
-    }
-    if (!pool.some((m) => m.id === featuredMatchId)) {
+    // Never wipe out a restored featuredMatchId while matches are still hydrating
+    if (pool.length === 0) return;
+    if (!featuredMatchId || !pool.some((m) => m.id === featuredMatchId)) {
       setFeaturedMatchId(pool[0].id);
     }
   }, [visibleMatches, featuredMatchId]);
 
   const handleSelectMatch = (matchId: string) => {
     setFeaturedMatchId(matchId);
+    persistFeaturedMatchId(matchId);
     setActiveTab('live');
   };
 

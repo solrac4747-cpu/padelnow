@@ -9,6 +9,14 @@ import {
   getDeviceTimeZoneLabel,
 } from '../padel/scoring';
 import type { MatchStatus, PadelMatch, TourCategory, UpcomingTournament } from '../padel/types';
+import {
+  DRAW_FILTERS_KEY,
+  EXPANDED_DRAW_STATS_KEY,
+  readStoredIdSet,
+  readStoredJson,
+  writeStoredIdSet,
+  writeStoredJson,
+} from '../utils/navigationPersistence';
 import { MatchStatsPanel } from './MatchStatsPanel';
 import { PlayerAvatarStack } from './PlayerAvatarStack';
 import { UpcomingTournamentCard } from './UpcomingTournamentCard';
@@ -31,10 +39,32 @@ export const DrawScheduleView: React.FC<DrawScheduleViewProps> = ({
   onSelectMatch,
   onPinToNowBar,
 }) => {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('ALL');
-  const [tournamentFilter, setTournamentFilter] = useState<string>('ALL');
-  const [expandedStatsIds, setExpandedStatsIds] = useState<Set<string>>(() => new Set());
+  const initialFilters = useMemo(
+    () =>
+      readStoredJson<{ status: StatusFilter; category: CategoryFilter; tournament: string }>(
+        DRAW_FILTERS_KEY,
+        { status: 'ALL', category: 'ALL', tournament: 'ALL' }
+      ),
+    []
+  );
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialFilters.status);
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(initialFilters.category);
+  const [tournamentFilter, setTournamentFilter] = useState<string>(initialFilters.tournament);
+  const [expandedStatsIds, setExpandedStatsIds] = useState<Set<string>>(() =>
+    readStoredIdSet(EXPANDED_DRAW_STATS_KEY)
+  );
+
+  useEffect(() => {
+    writeStoredJson(DRAW_FILTERS_KEY, {
+      status: statusFilter,
+      category: categoryFilter,
+      tournament: tournamentFilter,
+    });
+  }, [statusFilter, categoryFilter, tournamentFilter]);
+
+  useEffect(() => {
+    writeStoredIdSet(EXPANDED_DRAW_STATS_KEY, expandedStatsIds);
+  }, [expandedStatsIds]);
 
   const toggleMatchStats = (matchId: string) => {
     setExpandedStatsIds((prev) => {
@@ -49,6 +79,7 @@ export const DrawScheduleView: React.FC<DrawScheduleViewProps> = ({
 
   useEffect(() => {
     if (
+      tournaments.length > 0 &&
       tournamentFilter !== 'ALL' &&
       !tournaments.some((t) => t.name === tournamentFilter)
     ) {

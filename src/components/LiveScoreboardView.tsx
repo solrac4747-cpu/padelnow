@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CarFront,
   ChevronDown,
@@ -24,6 +24,11 @@ import {
 import type { useCommentaryFeed } from '../hooks/useCommentaryFeed';
 import type { PadelMatch, UpcomingTournament } from '../padel/types';
 import { triggerHaptic } from '../utils/haptics';
+import {
+  EXPANDED_LIVE_STATS_KEY,
+  readStoredIdSet,
+  writeStoredIdSet,
+} from '../utils/navigationPersistence';
 import { LiveCommentaryFeed } from './LiveCommentaryFeed';
 import { MatchStatsPanel } from './MatchStatsPanel';
 import { PlayerAvatarStack } from './PlayerAvatarStack';
@@ -83,7 +88,13 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
   commentary,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
-  const [expandedMatchIds, setExpandedMatchIds] = useState<Set<string>>(() => new Set());
+  const [expandedMatchIds, setExpandedMatchIds] = useState<Set<string>>(() =>
+    readStoredIdSet(EXPANDED_LIVE_STATS_KEY)
+  );
+
+  useEffect(() => {
+    writeStoredIdSet(EXPANDED_LIVE_STATS_KEY, expandedMatchIds);
+  }, [expandedMatchIds]);
 
   const toggleMatchStats = (matchId: string) => {
     triggerHaptic('point', { enabled: vibrateEnabled });

@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { formatGoogleMatchStats } from '../padel/scoring';
 import type { OfficialStatCategory, OfficialStatRow, OfficialStatScope, PadelMatch } from '../padel/types';
+import {
+  STAT_SCOPE_PREFIX,
+  readStoredString,
+  writeStoredString,
+} from '../utils/navigationPersistence';
 
 interface MatchStatsPanelProps {
   match: PadelMatch;
@@ -26,13 +31,28 @@ export const MatchStatsPanel: React.FC<MatchStatsPanelProps> = ({ match, compact
           },
         ];
 
-  const [selectedScopeTitle, setSelectedScopeTitle] = useState<string>(scopes[0]?.title || 'Match');
+  const scopeKey = `${STAT_SCOPE_PREFIX}${match.id}`;
+  const [selectedScopeTitle, setSelectedScopeTitle] = useState<string>(() => {
+    const saved = readStoredString(scopeKey);
+    if (saved && scopes.some((s) => s.title === saved)) return saved;
+    return scopes[0]?.title || 'Match';
+  });
 
   useEffect(() => {
+    const saved = readStoredString(scopeKey);
+    if (saved && scopes.some((s) => s.title === saved)) {
+      if (saved !== selectedScopeTitle) setSelectedScopeTitle(saved);
+      return;
+    }
     if (!scopes.some((s) => s.title === selectedScopeTitle)) {
       setSelectedScopeTitle(scopes[0]?.title || 'Match');
     }
-  }, [match.id, scopes.length]);
+  }, [match.id, scopes.length, scopeKey]);
+
+  const handleSelectScope = (title: string) => {
+    setSelectedScopeTitle(title);
+    writeStoredString(scopeKey, title, true);
+  };
 
   const activeScope = scopes.find((s) => s.title === selectedScopeTitle) ?? scopes[0];
   const rows = activeScope?.rows ?? [];
@@ -121,7 +141,7 @@ export const MatchStatsPanel: React.FC<MatchStatsPanelProps> = ({ match, compact
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setSelectedScopeTitle(scope.title)}
+                  onClick={() => handleSelectScope(scope.title)}
                   className={`min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap ${
                     active
                       ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'

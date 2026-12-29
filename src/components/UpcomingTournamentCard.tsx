@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, MapPin, Tv } from 'lucide-react';
 import type { UpcomingTournament } from '../padel/types';
+import {
+  CALENDAR_EXPANDED_KEY,
+  readStoredString,
+  writeStoredString,
+} from '../utils/navigationPersistence';
 
 interface UpcomingTournamentCardProps {
   tournaments: UpcomingTournament[];
@@ -63,7 +68,13 @@ export const UpcomingTournamentCard: React.FC<UpcomingTournamentCardProps> = ({
   compact = false,
   onOpenSchedule,
 }) => {
-  const [showAllStops, setShowAllStops] = useState(false);
+  const [showAllStops, setShowAllStops] = useState<boolean>(
+    () => readStoredString(CALENDAR_EXPANDED_KEY) === 'true'
+  );
+
+  useEffect(() => {
+    writeStoredString(CALENDAR_EXPANDED_KEY, String(showAllStops), true);
+  }, [showAllStops]);
 
   if (!tournaments || tournaments.length === 0) return null;
 
