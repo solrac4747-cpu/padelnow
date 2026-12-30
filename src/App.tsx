@@ -542,7 +542,7 @@ export default function App() {
             onPinToNowBar={pinMatch}
             onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
             onOpenNowBarStudio={() => navigateToTab('nowbar')}
-            onOpenSchedule={() => navigateToTab('draw')}
+            onOpenSchedule={() => navigateToTab('tournaments')}
             onOpenAndroidAuto={() => navigateToTab('auto')}
             onOpenWatch4={() => navigateToTab('watch')}
             onOpenFavorites={() => navigateToTab('favorites')}
@@ -572,7 +572,6 @@ export default function App() {
         {activeTab === 'draw' && (
           <DrawScheduleView
             matches={matches}
-            upcomingTournaments={upcomingTournaments}
             pinnedMatchId={pinnedMatchId}
             onSelectMatch={handleSelectMatch}
             onPinToNowBar={pinMatch}

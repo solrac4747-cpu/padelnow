@@ -9,7 +9,7 @@ import {
   formatSetsLine,
   getDeviceTimeZoneLabel,
 } from '../padel/scoring';
-import type { MatchStatus, PadelMatch, TourCategory, UpcomingTournament } from '../padel/types';
+import type { MatchStatus, PadelMatch, TourCategory } from '../padel/types';
 import {
   DRAW_FILTERS_KEY,
   EXPANDED_DRAW_STATS_KEY,
@@ -20,11 +20,9 @@ import {
 } from '../utils/navigationPersistence';
 import { MatchStatsPanel } from './MatchStatsPanel';
 import { PlayerAvatarStack } from './PlayerAvatarStack';
-import { UpcomingTournamentCard } from './UpcomingTournamentCard';
 
 interface DrawScheduleViewProps {
   matches: PadelMatch[];
-  upcomingTournaments?: UpcomingTournament[];
   pinnedMatchId: string;
   onSelectMatch: (matchId: string) => void;
   onPinToNowBar: (matchId: string) => void;
@@ -35,7 +33,6 @@ type CategoryFilter = 'ALL' | TourCategory;
 
 export const DrawScheduleView: React.FC<DrawScheduleViewProps> = ({
   matches,
-  upcomingTournaments = [],
   pinnedMatchId,
   onSelectMatch,
   onPinToNowBar,
@@ -173,10 +170,6 @@ export const DrawScheduleView: React.FC<DrawScheduleViewProps> = ({
           </div>
         </div>
       </div>
-
-      {upcomingTournaments.length > 0 && (
-        <UpcomingTournamentCard tournaments={upcomingTournaments} />
-      )}
 
       {tournaments.length > 1 && (
         <div
