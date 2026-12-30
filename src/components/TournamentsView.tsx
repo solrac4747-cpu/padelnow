@@ -216,19 +216,33 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   onRetry,
 }) => {
   const { lang, t } = useLanguage();
-  const initialFilters = useMemo(
-    () =>
-      readStoredJson<{
-        search: string;
-        category: CategoryFilter;
-        status: StatusFilter;
-      }>(TOURNAMENT_FILTERS_KEY, {
-        search: '',
-        category: 'ALL',
-        status: 'ALL',
-      }),
-    []
-  );
+  const initialFilters = useMemo(() => {
+    const raw = readStoredJson<{
+      search?: unknown;
+      category?: unknown;
+      status?: unknown;
+    }>(TOURNAMENT_FILTERS_KEY, {
+      search: '',
+      category: 'ALL',
+      status: 'ALL',
+    });
+    const validCategories = new Set<CategoryFilter>(['ALL', 'MAJOR', 'P1', 'P2', 'FINALS']);
+    const validStatuses = new Set<StatusFilter>(['ALL', 'UPCOMING', 'LIVE', 'FINAL']);
+    const safeSearch = typeof raw.search === 'string' ? raw.search : '';
+    const safeCategory =
+      typeof raw.category === 'string' && validCategories.has(raw.category as CategoryFilter)
+        ? (raw.category as CategoryFilter)
+        : 'ALL';
+    const safeStatus =
+      typeof raw.status === 'string' && validStatuses.has(raw.status as StatusFilter)
+        ? (raw.status as StatusFilter)
+        : 'ALL';
+    return {
+      search: safeSearch,
+      category: safeCategory,
+      status: safeStatus,
+    };
+  }, []);
 
   const [searchQuery, setSearchQuery] = useState(initialFilters.search);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(initialFilters.category);

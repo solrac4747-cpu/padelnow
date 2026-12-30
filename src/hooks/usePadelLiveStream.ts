@@ -16,54 +16,44 @@ interface StreamPayload {
 
 interface UsePadelLiveStreamOptions {
   enabled: boolean;
-  getIdToken: () => Promise<string | null>;
+  shouldClearCache?: boolean;
+  getIdToken: (forceRefresh?: boolean) => Promise<string | null>;
 }
 
-export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOptions) {
+function readCachedArray<T>(key: string): T[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const cached = localStorage.getItem(key);
+    if (!cached) return [];
+    const parsed = JSON.parse(cached) as unknown;
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function usePadelLiveStream({
+  enabled,
+  shouldClearCache = false,
+  getIdToken,
+}: UsePadelLiveStreamOptions) {
   const [matches, setMatches] = useState<PadelMatch[]>(() => {
-    if (!enabled) return [];
+    if (shouldClearCache) return [];
     try {
       localStorage.removeItem(LEGACY_CACHE_KEY);
-      const cached = localStorage.getItem(CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as PadelMatch[];
-        if (Array.isArray(parsed)) {
-          return parsed;
-        }
-      }
     } catch {
       // ignore storage errors
     }
-    return [];
+    return readCachedArray<PadelMatch>(CACHE_KEY);
   });
 
-  const [upcomingTournaments, setUpcomingTournaments] = useState<UpcomingTournament[]>(() => {
-    if (!enabled) return [];
-    try {
-      const cached = localStorage.getItem(UPCOMING_CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as UpcomingTournament[];
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return [];
-  });
+  const [upcomingTournaments, setUpcomingTournaments] = useState<UpcomingTournament[]>(() =>
+    shouldClearCache ? [] : readCachedArray<UpcomingTournament>(UPCOMING_CACHE_KEY)
+  );
 
-  const [tournamentsCatalog, setTournamentsCatalog] = useState<UpcomingTournament[]>(() => {
-    if (!enabled) return [];
-    try {
-      const cached = localStorage.getItem(CATALOG_CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as UpcomingTournament[];
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return [];
-  });
+  const [tournamentsCatalog, setTournamentsCatalog] = useState<UpcomingTournament[]>(() =>
+    shouldClearCache ? [] : readCachedArray<UpcomingTournament>(CATALOG_CACHE_KEY)
+  );
 
   const [autoLiveEnabled, setAutoLiveEnabled] = useState(true);
   const [streamConnected, setStreamConnected] = useState(false);
@@ -73,6 +63,7 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
 
   const streamAbortRef = useRef<AbortController | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
+  const tournamentsRetryTimerRef = useRef<number | null>(null);
   const lastStreamEventAtRef = useRef<number>(Date.now());
   const activeRef = useRef(enabled);
   const upcomingTournamentsRef = useRef<UpcomingTournament[]>(upcomingTournaments);
@@ -86,7 +77,15 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
     tournamentsCatalogRef.current = tournamentsCatalog;
   }, [tournamentsCatalog]);
 
+  const clearTournamentsRetryTimer = useCallback(() => {
+    if (tournamentsRetryTimerRef.current !== null) {
+      window.clearTimeout(tournamentsRetryTimerRef.current);
+      tournamentsRetryTimerRef.current = null;
+    }
+  }, []);
+
   const clearStateAndCaches = useCallback(() => {
+    clearTournamentsRetryTimer();
     setMatches([]);
     setUpcomingTournaments([]);
     setTournamentsCatalog([]);
@@ -102,7 +101,7 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
     } catch {
       // ignore
     }
-  }, []);
+  }, [clearTournamentsRetryTimer]);
 
   const applyPayload = useCallback((data: StreamPayload) => {
     if (!activeRef.current) return;
@@ -147,12 +146,32 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
   }, []);
 
   const authorizedFetch = useCallback(
-    async (input: string, init?: RequestInit): Promise<Response | null> => {
-      const token = await getIdToken();
-      if (!token) return null;
-      const headers = new Headers(init?.headers);
-      headers.set('Authorization', `Bearer ${token}`);
-      return fetch(input, { ...init, headers });
+    async (
+      input: string,
+      init?: RequestInit
+    ): Promise<{ response: Response | null; missingToken: boolean }> => {
+      let token = await getIdToken(false);
+      if (!token) {
+        await new Promise((resolve) => window.setTimeout(resolve, 300));
+        if (!activeRef.current) return { response: null, missingToken: true };
+        token = await getIdToken(true);
+      }
+      if (!token) return { response: null, missingToken: true };
+
+      const doFetch = async (bearer: string) => {
+        const headers = new Headers(init?.headers);
+        headers.set('Authorization', `Bearer ${bearer}`);
+        return fetch(input, { ...init, headers });
+      };
+
+      const firstRes = await doFetch(token);
+      if (firstRes.status === 401 && activeRef.current) {
+        const refreshed = await getIdToken(true);
+        if (refreshed && refreshed !== token) {
+          return { response: await doFetch(refreshed), missingToken: false };
+        }
+      }
+      return { response: firstRes, missingToken: false };
     },
     [getIdToken]
   );
@@ -161,19 +180,22 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
     async (forceSync = false) => {
       if (!activeRef.current) return;
       try {
-        const res = await authorizedFetch(forceSync ? '/api/sync' : '/api/matches', {
-          method: forceSync ? 'POST' : 'GET',
-          ...(forceSync
-            ? {
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ force: true }),
-              }
-            : {}),
-        });
+        const { response: res } = await authorizedFetch(
+          forceSync ? '/api/sync' : '/api/matches',
+          {
+            method: forceSync ? 'POST' : 'GET',
+            ...(forceSync
+              ? {
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ force: true }),
+                }
+              : {}),
+          }
+        );
         if (res && res.ok) {
           const data = (await res.json()) as StreamPayload;
           applyPayload(data);
-        } else if (res && (res.status === 401 || res.status === 403)) {
+        } else if (res && res.status === 403) {
           clearStateAndCaches();
         }
       } catch {
@@ -188,15 +210,36 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
   );
 
   const refreshTournaments = useCallback(
-    async (force = false) => {
+    async (force = false, retryCount = 0) => {
       if (!activeRef.current) return;
+      clearTournamentsRetryTimer();
       setTournamentsLoading(true);
-      setTournamentsError(null);
+      if (upcomingTournamentsRef.current.length === 0 && tournamentsCatalogRef.current.length === 0) {
+        setTournamentsError(null);
+      }
+
       try {
-        const res = await authorizedFetch(
+        const { response: res, missingToken } = await authorizedFetch(
           force ? '/api/tournaments?force=1' : '/api/tournaments',
           { method: 'GET' }
         );
+
+        if (missingToken) {
+          if (activeRef.current && retryCount < 3) {
+            tournamentsRetryTimerRef.current = window.setTimeout(() => {
+              void refreshTournaments(force, retryCount + 1);
+            }, 1000 * (retryCount + 1));
+            return;
+          }
+          if (
+            upcomingTournamentsRef.current.length === 0 &&
+            tournamentsCatalogRef.current.length === 0
+          ) {
+            setTournamentsError('No se pudo validar tu sesión para cargar los torneos.');
+          }
+          return;
+        }
+
         if (res && res.ok) {
           const data = (await res.json()) as {
             upcomingTournaments?: UpcomingTournament[];
@@ -209,6 +252,7 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
           const nextCatalog = Array.isArray(data.tournamentsCatalog)
             ? data.tournamentsCatalog
             : [];
+
           if (nextUpcoming.length > 0) {
             setUpcomingTournaments(nextUpcoming);
             try {
@@ -225,35 +269,56 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
               // ignore quota errors
             }
           }
+
           if (nextUpcoming.length === 0 && nextCatalog.length === 0) {
-            setTournamentsError(
-              data.lastTournamentsSyncError ||
-                'No se recibieron torneos próximos del servidor en este momento.'
-            );
+            const hasLocalData =
+              upcomingTournamentsRef.current.length > 0 ||
+              tournamentsCatalogRef.current.length > 0;
+            if (!hasLocalData) {
+              setTournamentsError(
+                data.lastTournamentsSyncError ||
+                  'No se recibieron torneos próximos del servidor en este momento.'
+              );
+            }
+            if (activeRef.current && retryCount < 2) {
+              tournamentsRetryTimerRef.current = window.setTimeout(() => {
+                void refreshTournaments(true, retryCount + 1);
+              }, 2500);
+            }
           } else {
             setTournamentsError(null);
           }
-        } else if (res && (res.status === 401 || res.status === 403)) {
+        } else if (res && res.status === 403) {
           clearStateAndCaches();
-        } else {
+        } else if (
+          upcomingTournamentsRef.current.length === 0 &&
+          tournamentsCatalogRef.current.length === 0
+        ) {
           setTournamentsError('No se pudo cargar el calendario oficial de torneos.');
         }
       } catch {
-        setTournamentsError('Sin conexión para cargar el calendario oficial de torneos.');
+        if (
+          upcomingTournamentsRef.current.length === 0 &&
+          tournamentsCatalogRef.current.length === 0
+        ) {
+          setTournamentsError('Sin conexión para cargar el calendario oficial de torneos.');
+        }
       } finally {
         if (activeRef.current) {
           setTournamentsLoading(false);
         }
       }
     },
-    [authorizedFetch, clearStateAndCaches]
+    [authorizedFetch, clearStateAndCaches, clearTournamentsRetryTimer]
   );
 
   const fetchTournamentMatches = useCallback(
     async (slug: string): Promise<PadelMatch[]> => {
       if (!activeRef.current || !slug) return [];
       try {
-        const res = await authorizedFetch(`/api/tournaments/${encodeURIComponent(slug)}/matches`);
+        const { response: res } = await authorizedFetch(
+          `/api/tournaments/${encodeURIComponent(slug)}/matches`
+        );
         if (res && res.ok) {
           const data = (await res.json()) as { slug: string; matches: PadelMatch[] };
           return Array.isArray(data.matches) ? data.matches : [];
@@ -286,12 +351,15 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
     streamAbortRef.current = controller;
 
     try {
-      const token = await getIdToken();
+      let token = await getIdToken(false);
+      if (!token && activeRef.current && !controller.signal.aborted) {
+        token = await getIdToken(true);
+      }
       if (!token || !activeRef.current || controller.signal.aborted) {
         return;
       }
 
-      const res = await fetch('/api/stream', {
+      let res = await fetch('/api/stream', {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -300,9 +368,23 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
         signal: controller.signal,
       });
 
+      if (res.status === 401 && activeRef.current && !controller.signal.aborted) {
+        const refreshed = await getIdToken(true);
+        if (refreshed && refreshed !== token) {
+          res = await fetch('/api/stream', {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${refreshed}`,
+              Accept: 'text/event-stream',
+            },
+            signal: controller.signal,
+          });
+        }
+      }
+
       if (!res.ok || !res.body) {
         setStreamConnected(false);
-        if (res.status === 401 || res.status === 403) {
+        if (res.status === 403) {
           clearStateAndCaches();
           return;
         }
@@ -362,12 +444,31 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
 
     if (!enabled) {
       closeStream();
-      clearStateAndCaches();
+      clearTournamentsRetryTimer();
+      // Only wipe localStorage caches on explicit unauthenticated/pending/revoked states,
+      // never while Firebase Auth is still restoring an existing session on reload.
+      if (shouldClearCache) {
+        clearStateAndCaches();
+      }
       return;
     }
 
-    setIsLoading(true);
-    setTournamentsLoading(true);
+    // Hydrate cached matches & tournaments immediately if state is still empty
+    const cachedMatches = readCachedArray<PadelMatch>(CACHE_KEY);
+    const cachedUpcoming = readCachedArray<UpcomingTournament>(UPCOMING_CACHE_KEY);
+    const cachedCatalog = readCachedArray<UpcomingTournament>(CATALOG_CACHE_KEY);
+    if (cachedMatches.length > 0) {
+      setMatches((prev) => (prev.length > 0 ? prev : cachedMatches));
+    }
+    if (cachedUpcoming.length > 0) {
+      setUpcomingTournaments((prev) => (prev.length > 0 ? prev : cachedUpcoming));
+    }
+    if (cachedCatalog.length > 0) {
+      setTournamentsCatalog((prev) => (prev.length > 0 ? prev : cachedCatalog));
+    }
+
+    setIsLoading(cachedMatches.length === 0);
+    setTournamentsLoading(cachedUpcoming.length === 0 && cachedCatalog.length === 0);
     void refreshMatches(false);
     void refreshTournaments(false);
     void connectStream();
@@ -399,10 +500,20 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
     return () => {
       activeRef.current = false;
       closeStream();
+      clearTournamentsRetryTimer();
       document.removeEventListener('visibilitychange', handleResume);
       window.removeEventListener('online', handleOnline);
     };
-  }, [clearStateAndCaches, closeStream, connectStream, enabled, refreshMatches, refreshTournaments]);
+  }, [
+    clearStateAndCaches,
+    clearTournamentsRetryTimer,
+    closeStream,
+    connectStream,
+    enabled,
+    refreshMatches,
+    refreshTournaments,
+    shouldClearCache,
+  ]);
 
   // Watchdog: if Live Feed is ON and stream goes silent >14s, reconnect & sync via REST
   useEffect(() => {
@@ -426,11 +537,14 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
   const scoreManualPoint = useCallback(
     async (matchId: string, side: 'A' | 'B', shot?: string) => {
       if (!activeRef.current) return;
-      const res = await authorizedFetch(`/api/matches/${encodeURIComponent(matchId)}/point`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ side, shot }),
-      });
+      const { response: res } = await authorizedFetch(
+        `/api/matches/${encodeURIComponent(matchId)}/point`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ side, shot }),
+        }
+      );
       if (res && res.ok) {
         const data = (await res.json()) as StreamPayload;
         applyPayload(data);
@@ -442,9 +556,10 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
   const resetMatch = useCallback(
     async (matchId: string) => {
       if (!activeRef.current) return;
-      const res = await authorizedFetch(`/api/matches/${encodeURIComponent(matchId)}/reset`, {
-        method: 'POST',
-      });
+      const { response: res } = await authorizedFetch(
+        `/api/matches/${encodeURIComponent(matchId)}/reset`,
+        { method: 'POST' }
+      );
       if (res && res.ok) {
         const data = (await res.json()) as StreamPayload;
         applyPayload(data);
@@ -456,7 +571,7 @@ export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOp
   const toggleAutoLive = useCallback(
     async (nextEnabled?: boolean) => {
       if (!activeRef.current) return;
-      const res = await authorizedFetch('/api/stream/toggle', {
+      const { response: res } = await authorizedFetch('/api/stream/toggle', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(typeof nextEnabled === 'boolean' ? { enabled: nextEnabled } : {}),

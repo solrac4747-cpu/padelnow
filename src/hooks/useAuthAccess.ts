@@ -393,11 +393,11 @@ export function useAuthAccess() {
     }
   }, [applyRecordToGate]);
 
-  const getIdToken = useCallback(async (): Promise<string | null> => {
+  const getIdToken = useCallback(async (forceRefresh = false): Promise<string | null> => {
     const current = auth.currentUser;
     if (!current) return null;
     try {
-      return await current.getIdToken();
+      return await current.getIdToken(forceRefresh);
     } catch {
       return null;
     }

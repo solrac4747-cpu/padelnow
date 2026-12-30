@@ -55,6 +55,8 @@ export default function App() {
   } = useAuthAccess();
 
   const isAuthorized = gateState === 'authorized';
+  const shouldClearProtectedCache =
+    gateState === 'unauthenticated' || gateState === 'pending' || gateState === 'revoked';
 
   const [isStandaloneWatchMode] = useState<boolean>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -79,6 +81,7 @@ export default function App() {
     toggleAutoLive,
   } = usePadelLiveStream({
     enabled: isAuthorized,
+    shouldClearCache: shouldClearProtectedCache,
     getIdToken,
   });
 
