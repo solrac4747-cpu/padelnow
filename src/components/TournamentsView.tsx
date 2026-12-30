@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   Award,
   Bell,
   BellRing,
@@ -247,6 +249,17 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   const [searchQuery, setSearchQuery] = useState(initialFilters.search);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(initialFilters.category);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialFilters.status);
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() => {
+    return initialFilters.status === 'UPCOMING' ? 'asc' : 'desc';
+  });
+
+  useEffect(() => {
+    if (statusFilter === 'UPCOMING') {
+      setSortOrder('asc');
+    } else if (statusFilter === 'FINAL') {
+      setSortOrder('desc');
+    }
+  }, [statusFilter]);
 
   const [detailMatches, setDetailMatches] = useState<PadelMatch[]>([]);
   const [isLoadingDetailMatches, setIsLoadingDetailMatches] = useState(false);
@@ -331,11 +344,25 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
     });
   }, [tournaments, searchQuery, categoryFilter, statusFilter]);
 
+  const sortedTournaments = useMemo(() => {
+    const items = [...filteredTournaments];
+    items.sort((a, b) => {
+      const timeA = Date.parse(a.startDateUtc) || 0;
+      const timeB = Date.parse(b.startDateUtc) || 0;
+      if (sortOrder === 'asc') {
+        return timeA - timeB;
+      } else {
+        return timeB - timeA;
+      }
+    });
+    return items;
+  }, [filteredTournaments, sortOrder]);
+
   const groupedByMonth = useMemo(() => {
     const groups: Array<{ key: string; label: string; items: UpcomingTournament[] }> = [];
     const byKey = new Map<string, { key: string; label: string; items: UpcomingTournament[] }>();
 
-    for (const tItem of filteredTournaments) {
+    for (const tItem of sortedTournaments) {
       const d = new Date(tItem.startDateUtc);
       const key = Number.isNaN(d.getTime())
         ? 'tbd'
@@ -350,8 +377,12 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
       group.items.push(tItem);
     }
 
+    if (sortOrder === 'desc') {
+      groups.reverse();
+    }
+
     return groups;
-  }, [filteredTournaments, lang]);
+  }, [sortedTournaments, lang, sortOrder]);
 
   // --- DETAIL VIEW ---
   if (selectedTournament) {
@@ -929,29 +960,45 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('tourn.drawStatusLabel')}>
-            {(
-              [
-                { id: 'ALL', label: t('common.all') },
-                { id: 'UPCOMING', label: t('tourn.upcomingCount') },
-                { id: 'LIVE', label: t('tourn.liveCount') },
-                { id: 'FINAL', label: t('tourn.finalCount') },
-              ] as Array<{ id: StatusFilter; label: string }>
-            ).map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => setStatusFilter(st.id)}
-                aria-pressed={statusFilter === st.id}
-                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  statusFilter === st.id
-                    ? 'bg-slate-200 text-slate-950 dark:bg-slate-800 dark:text-white'
-                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400 dark:border-slate-800 dark:bg-[#090B10] dark:text-slate-400'
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('tourn.drawStatusLabel')}>
+              {(
+                [
+                  { id: 'ALL', label: t('common.all') },
+                  { id: 'UPCOMING', label: t('tourn.upcomingCount') },
+                  { id: 'LIVE', label: t('tourn.liveCount') },
+                  { id: 'FINAL', label: t('tourn.finalCount') },
+                ] as Array<{ id: StatusFilter; label: string }>
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setStatusFilter(st.id)}
+                  aria-pressed={statusFilter === st.id}
+                  className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    statusFilter === st.id
+                      ? 'bg-slate-200 text-slate-950 dark:bg-slate-800 dark:text-white'
+                      : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400 dark:border-slate-800 dark:bg-[#090B10] dark:text-slate-400'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300 dark:hover:border-slate-500"
+              title={sortOrder === 'asc' ? t('tourn.sortOldest') : t('tourn.sortNewest')}
+            >
+              {sortOrder === 'asc' ? (
+                <ArrowUp className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+              ) : (
+                <ArrowDown className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+              )}
+              <span>{sortOrder === 'asc' ? t('tourn.sortOldest') : t('tourn.sortNewest')}</span>
+            </button>
           </div>
         </div>
       </div>

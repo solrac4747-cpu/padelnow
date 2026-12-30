@@ -214,6 +214,8 @@ export const TRANSLATIONS = {
     'tourn.showFewer': 'Ver menos',
     'tourn.allUpcoming': 'Todos los próximos',
     'tourn.upcomingStopsHeader': 'Próximas paradas Premier Padel',
+    'tourn.sortNewest': 'Fecha: Más recientes',
+    'tourn.sortOldest': 'Fecha: Más antiguos',
 
     // Match Stats
     'stats.points': 'Puntos y rachas',
@@ -500,6 +502,8 @@ export const TRANSLATIONS = {
     'tourn.showFewer': 'Show Fewer',
     'tourn.allUpcoming': 'All Upcoming',
     'tourn.upcomingStopsHeader': 'Upcoming Premier Padel Stops',
+    'tourn.sortNewest': 'Date: Newest first',
+    'tourn.sortOldest': 'Date: Oldest first',
 
     // Match Stats
     'stats.points': 'Points & Streaks',
