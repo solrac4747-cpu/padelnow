@@ -1,15 +1,16 @@
-import React from 'react';
-import {
-  Bell,
-  CalendarDays,
-  LogOut,
-  Radio,
-  Settings,
-  ShieldCheck,
-  Smartphone,
-  Star,
-} from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CalendarDays, Menu, Radio, Star } from 'lucide-react';
 import type { AuthUserSummary } from '../padel/authTypes';
+import {
+  clampDrawerDragOffset,
+  hasActiveHorizontalScrollConflict,
+  isInsideLeftEdgeZone,
+  resolveSwipeIntent,
+  shouldCloseDrawerOnRelease,
+  shouldOpenDrawerOnRelease,
+  type SwipeIntent,
+} from '../utils/swipeGesture';
+import { NavigationDrawer } from './NavigationDrawer';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export type AppTab =
@@ -35,18 +36,24 @@ interface HeaderNavProps {
   onSignOut: () => void;
 }
 
-const BASE_NAV_ITEMS: Array<{
+const PRIMARY_NAV_ITEMS: Array<{
   id: AppTab;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'live', label: 'Live', icon: Radio },
-  { id: 'favorites', label: 'Favorites', icon: Star },
   { id: 'draw', label: 'Draw', icon: CalendarDays },
-  { id: 'nowbar', label: 'Now Bar', icon: Smartphone },
-  { id: 'alerts', label: 'Alerts', icon: Bell },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'favorites', label: 'Favorites', icon: Star },
 ];
+
+const DRAWER_SECONDARY_TABS: ReadonlySet<AppTab> = new Set([
+  'nowbar',
+  'alerts',
+  'settings',
+  'admin',
+]);
+
+const DRAWER_WIDTH = 304;
 
 export const HeaderNav: React.FC<HeaderNavProps> = ({
   activeTab,
@@ -59,9 +66,127 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   isSuperAdmin,
   onSignOut,
 }) => {
-  const navItems = isSuperAdmin
-    ? [...BASE_NAV_ITEMS, { id: 'admin' as AppTab, label: 'Admin', icon: ShieldCheck }]
-    : BASE_NAV_ITEMS;
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragTranslateX, setDragTranslateX] = useState<number | null>(null);
+
+  const gestureRef = useRef<{
+    active: boolean;
+    startedOpen: boolean;
+    startX: number;
+    startY: number;
+    startTime: number;
+    lastX: number;
+    intent: SwipeIntent;
+  }>({
+    active: false,
+    startedOpen: false,
+    startX: 0,
+    startY: 0,
+    startTime: 0,
+    lastX: 0,
+    intent: 'undecided',
+  });
+
+  const drawerOpenRef = useRef(drawerOpen);
+  drawerOpenRef.current = drawerOpen;
+
+  const closeDrawer = useCallback(() => {
+    setIsDragging(false);
+    setDragTranslateX(null);
+    setDrawerOpen(false);
+  }, []);
+
+  useEffect(() => {
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      const isOpenNow = drawerOpenRef.current;
+
+      if (!isOpenNow) {
+        if (!isInsideLeftEdgeZone(touch.clientX)) return;
+        if (hasActiveHorizontalScrollConflict(e.target, 'right')) return;
+      }
+
+      gestureRef.current = {
+        active: true,
+        startedOpen: isOpenNow,
+        startX: touch.clientX,
+        startY: touch.clientY,
+        startTime: Date.now(),
+        lastX: touch.clientX,
+        intent: 'undecided',
+      };
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const g = gestureRef.current;
+      if (!g.active || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      const dx = touch.clientX - g.startX;
+      const dy = touch.clientY - g.startY;
+      g.lastX = touch.clientX;
+
+      if (g.intent === 'undecided') {
+        const nextIntent = resolveSwipeIntent(dx, dy);
+        if (nextIntent === 'vertical') {
+          // Yield completely to vertical scrolling
+          g.active = false;
+          setIsDragging(false);
+          setDragTranslateX(null);
+          return;
+        }
+        if (nextIntent === 'horizontal') {
+          // Ignore invalid directions (swiping left when already closed, or right when already open)
+          if ((!g.startedOpen && dx <= 0) || (g.startedOpen && dx >= 0)) {
+            g.active = false;
+            return;
+          }
+          g.intent = 'horizontal';
+          setIsDragging(true);
+        } else {
+          return;
+        }
+      }
+
+      if (g.intent === 'horizontal') {
+        setDragTranslateX(clampDrawerDragOffset(g.startedOpen, dx, DRAWER_WIDTH));
+      }
+    };
+
+    const onTouchEnd = () => {
+      const g = gestureRef.current;
+      if (!g.active) return;
+      g.active = false;
+
+      if (g.intent === 'horizontal') {
+        const dx = g.lastX - g.startX;
+        const duration = Date.now() - g.startTime;
+        if (!g.startedOpen) {
+          setDrawerOpen(shouldOpenDrawerOnRelease(dx, duration, DRAWER_WIDTH));
+        } else {
+          setDrawerOpen(!shouldCloseDrawerOnRelease(dx, duration, DRAWER_WIDTH));
+        }
+      }
+
+      setIsDragging(false);
+      setDragTranslateX(null);
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, []);
+
+  const isDrawerSectionActive = DRAWER_SECONDARY_TABS.has(activeTab);
 
   const alertsButton = (
     <button
@@ -73,32 +198,52 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           : 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
       }`}
     >
-      <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-      <span className="hidden sm:inline">
-        {notificationPermission === 'granted' ? 'Alerts Ready' : 'Enable Alerts'}
-      </span>
+      <span>{notificationPermission === 'granted' ? 'Alerts Ready' : 'Enable Alerts'}</span>
     </button>
   );
 
   return (
     <>
       <header className="relative z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#090B10]/90 md:sticky md:top-0">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 md:h-16">
-          {/* Zone 1: Brand */}
-          <a
-            href="#live"
-            onClick={(e) => {
-              e.preventDefault();
-              onSelectTab('live');
-            }}
-            className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
-          >
-            PadelNow
-          </a>
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-3 sm:px-6 md:h-16">
+          {/* Zone 1: Top-left Hamburger Drawer Trigger + Brand */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen((prev) => !prev)}
+              aria-label="Abrir menú lateral"
+              aria-expanded={drawerOpen}
+              className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition active:scale-[0.96] ${
+                isDrawerSectionActive
+                  ? 'border-emerald-600/40 bg-emerald-600/10 text-emerald-700 dark:border-[#C8F135]/50 dark:bg-[#C8F135]/10 dark:text-[#C8F135]'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 hover:text-slate-950 dark:border-slate-800 dark:bg-[#121620] dark:text-slate-200 dark:hover:border-slate-600'
+              }`}
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+              {(isDrawerSectionActive || unreadAlertCount > 0) && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-600 dark:bg-[#C8F135]"
+                />
+              )}
+            </button>
 
-          {/* Zone 2: Nav links (desktop) */}
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-5">
-            {navItems.map((item) => {
+            <a
+              href="#live"
+              onClick={(e) => {
+                e.preventDefault();
+                onSelectTab('live');
+              }}
+              className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap"
+            >
+              PadelNow
+            </a>
+          </div>
+
+          {/* Zone 2: Desktop Primary Tabs Only (Live, Draw, Favorites) */}
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7">
+            {PRIMARY_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
               const active = activeTab === item.id;
               return (
                 <button
@@ -106,22 +251,17 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                   type="button"
                   onClick={() => onSelectTab(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex h-16 items-center gap-1.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`relative flex h-16 items-center gap-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'text-slate-950 dark:text-[#C8F135]'
                       : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
                   }`}
                 >
-                  {item.id === 'admin' && <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                   {item.label}
                   {item.id === 'favorites' && favoritesFilterActive && (
-                    <span className="ml-1 font-mono-tabular text-xs text-emerald-700 dark:text-[#C8F135]">
+                    <span className="font-mono-tabular text-xs text-emerald-700 dark:text-[#C8F135]">
                       (On)
-                    </span>
-                  )}
-                  {item.id === 'alerts' && unreadAlertCount > 0 && (
-                    <span className="ml-1 font-mono-tabular text-xs text-emerald-700 dark:text-[#C8F135]">
-                      ({unreadAlertCount})
                     </span>
                   )}
                   {active && (
@@ -135,67 +275,42 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Connected User + Primary Action */}
+          {/* Zone 3: Primary Action + Quick Avatar Trigger for Drawer */}
           <div className="flex items-center gap-2.5 shrink-0">
             <PWAInstallButton fallbackAction={alertsButton} />
 
             {user && (
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-1 pl-1.5 pr-2 dark:border-slate-800 dark:bg-[#121620]">
-                <button
-                  type="button"
-                  onClick={() => onSelectTab('settings')}
-                  title={`${user.displayName} (${user.email})`}
-                  className="flex items-center gap-2 text-left"
-                >
-                  {user.photoURL ? (
-                    <img
-                      src={user.photoURL}
-                      alt={user.displayName}
-                      referrerPolicy="no-referrer"
-                      className="h-7 w-7 rounded-full border border-slate-300 object-cover dark:border-slate-700"
-                    />
-                  ) : (
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-extrabold text-white dark:bg-[#C8F135] dark:text-[#090B10]">
-                      {(user.displayName || user.email).slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="hidden xl:block max-w-[140px]">
-                    <p className="truncate text-[11px] font-bold leading-tight text-slate-900 dark:text-white">
-                      {user.displayName}
-                    </p>
-                    <p className="truncate text-[10px] leading-tight text-slate-500 dark:text-slate-400">
-                      {user.email}
-                    </p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  title="Cerrar sesión"
-                  aria-label="Cerrar sesión"
-                  className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-slate-600 transition hover:bg-slate-200 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden lg:inline">Salir</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                aria-label={`Cuenta ${user.displayName} — abrir menú lateral`}
+                className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-slate-300 bg-slate-100 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:hover:border-[#C8F135]"
+              >
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="text-[11px] font-extrabold text-slate-800 dark:text-[#C8F135]">
+                    {(user.displayName || user.email).slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+              </button>
             )}
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Thumb Navigation */}
+      {/* Fixed Bottom Navigation Bar — Primary Sections Only (Live, Draw, Favorites) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe dark:border-slate-800/90 dark:bg-[#090B10]/95 md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe shadow-[0_-8px_24px_rgba(0,0,0,0.08)] dark:border-slate-800 dark:bg-[#090B10]/95 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.5)] md:hidden"
       >
-        <div
-          className={`grid h-16 items-center px-1 ${
-            navItems.length === 7 ? 'grid-cols-7' : 'grid-cols-6'
-          }`}
-        >
-          {navItems.map((item) => {
+        <div className="mx-auto grid h-16 max-w-md grid-cols-3 items-center px-2">
+          {PRIMARY_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -204,14 +319,30 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 type="button"
                 onClick={() => onSelectTab(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[44px] flex-col items-center justify-center gap-1 px-0.5 transition-colors ${
+                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-2 transition-colors ${
                   active
                     ? 'text-slate-950 dark:text-[#C8F135]'
                     : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
-                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-600 dark:bg-[#C8F135]"
+                  />
+                )}
+                <span
+                  className={`flex items-center justify-center rounded-lg px-3 py-1 transition-colors ${
+                    active ? 'bg-emerald-600/12 dark:bg-[#C8F135]/15' : ''
+                  }`}
+                >
+                  <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
+                </span>
+                <span
+                  className={`text-[11px] tracking-tight whitespace-nowrap ${
+                    active ? 'font-extrabold' : 'font-semibold'
+                  }`}
+                >
                   {item.label}
                 </span>
               </button>
@@ -219,6 +350,21 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           })}
         </div>
       </nav>
+
+      {/* Slide-out Left Navigation Drawer */}
+      <NavigationDrawer
+        isOpen={drawerOpen}
+        isDragging={isDragging}
+        dragTranslateX={dragTranslateX}
+        drawerWidth={DRAWER_WIDTH}
+        activeTab={activeTab}
+        unreadAlertCount={unreadAlertCount}
+        user={user}
+        isSuperAdmin={isSuperAdmin}
+        onSelectTab={onSelectTab}
+        onClose={closeDrawer}
+        onSignOut={onSignOut}
+      />
     </>
   );
 };

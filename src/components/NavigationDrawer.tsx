@@ -1,0 +1,256 @@
+import React, { useEffect } from 'react';
+import { Bell, LogOut, Settings, ShieldCheck, Smartphone, X } from 'lucide-react';
+import type { AuthUserSummary } from '../padel/authTypes';
+import type { AppTab } from './HeaderNav';
+
+interface NavigationDrawerProps {
+  isOpen: boolean;
+  isDragging: boolean;
+  dragTranslateX: number | null;
+  drawerWidth: number;
+  activeTab: AppTab;
+  unreadAlertCount: number;
+  user: AuthUserSummary | null;
+  isSuperAdmin: boolean;
+  onSelectTab: (tab: AppTab) => void;
+  onClose: () => void;
+  onSignOut: () => void;
+}
+
+interface DrawerNavItem {
+  id: AppTab;
+  label: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: number;
+}
+
+export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
+  isOpen,
+  isDragging,
+  dragTranslateX,
+  drawerWidth,
+  activeTab,
+  unreadAlertCount,
+  user,
+  isSuperAdmin,
+  onSelectTab,
+  onClose,
+  onSignOut,
+}) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  const items: DrawerNavItem[] = [
+    {
+      id: 'nowbar',
+      label: 'Now Bar',
+      description: 'Vista previa y controles flotantes',
+      icon: Smartphone,
+    },
+    {
+      id: 'alerts',
+      label: 'Alerts',
+      description: 'Alertas en vivo y notificaciones',
+      icon: Bell,
+      badge: unreadAlertCount > 0 ? unreadAlertCount : undefined,
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      description: 'Tema visual, audio y preferencias',
+      icon: Settings,
+    },
+    ...(isSuperAdmin
+      ? [
+          {
+            id: 'admin' as AppTab,
+            label: 'Admin',
+            description: 'Autorizar cuentas y accesos',
+            icon: ShieldCheck,
+          },
+        ]
+      : []),
+  ];
+
+  const resolvedTranslateX =
+    isDragging && dragTranslateX !== null
+      ? dragTranslateX
+      : isOpen
+        ? 0
+        : -drawerWidth;
+
+  const progress = Math.max(0, Math.min(1, 1 + resolvedTranslateX / Math.max(200, drawerWidth)));
+  const isInteractive = isOpen || isDragging;
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 ${
+        isInteractive ? 'pointer-events-auto' : 'pointer-events-none'
+      }`}
+      aria-hidden={!isInteractive}
+    >
+      {/* Backdrop */}
+      <div
+        onClick={onClose}
+        style={{ opacity: progress }}
+        className={`fixed inset-0 bg-black/65 backdrop-blur-[2px] ${
+          isDragging ? '' : 'transition-opacity duration-200 ease-out'
+        }`}
+      />
+
+      {/* Slide-out Left Panel */}
+      <aside
+        role="dialog"
+        aria-modal={isOpen}
+        aria-label="Menú lateral de PadelNow"
+        style={{
+          width: `${drawerWidth}px`,
+          transform: `translate3d(${resolvedTranslateX}px, 0, 0)`,
+        }}
+        className={`fixed inset-y-0 left-0 flex max-w-[86vw] flex-col border-r border-slate-200 bg-white pt-safe pb-safe shadow-2xl dark:border-slate-800 dark:bg-[#0D1017] ${
+          isDragging ? '' : 'transition-transform duration-250 ease-out'
+        }`}
+      >
+        {/* Top Drawer Header & Connected Google Profile */}
+        <div className="border-b border-slate-200 px-4 pt-4 pb-4 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-display text-xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+              PadelNow
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar menú lateral"
+              className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-slate-400 hover:text-slate-950 dark:border-slate-800 dark:bg-[#121620] dark:text-slate-300 dark:hover:border-slate-600 dark:hover:text-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          {user && (
+            <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#121620]">
+              {user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName}
+                  referrerPolicy="no-referrer"
+                  className="h-11 w-11 shrink-0 rounded-full border border-slate-300 object-cover dark:border-slate-700"
+                />
+              ) : (
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-extrabold text-white dark:bg-[#C8F135] dark:text-[#090B10]">
+                  {(user.displayName || user.email).slice(0, 2).toUpperCase()}
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                    {user.displayName}
+                  </p>
+                </div>
+                <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">
+                  {user.email}
+                </p>
+                <span
+                  className={`mt-1.5 inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                    isSuperAdmin
+                      ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]'
+                      : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300'
+                  }`}
+                >
+                  <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
+                  {isSuperAdmin ? 'Super Admin' : 'Autorizado'}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Drawer Navigation Items */}
+        <nav
+          aria-label="Opciones secundarias y configuración"
+          className="flex-1 overflow-y-auto px-3 py-4"
+        >
+          <p className="px-2 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Herramientas y ajustes
+          </p>
+          <div className="space-y-1.5">
+            {items.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectTab(item.id);
+                    onClose();
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition ${
+                    active
+                      ? 'border-emerald-600/40 bg-emerald-600/10 text-slate-950 dark:border-[#C8F135]/50 dark:bg-[#C8F135]/10 dark:text-white'
+                      : 'border-transparent bg-transparent text-slate-700 hover:border-slate-200 hover:bg-slate-100 dark:text-slate-300 dark:hover:border-slate-800 dark:hover:bg-[#121620]'
+                  }`}
+                >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-emerald-600 dark:bg-[#C8F135]"
+                    />
+                  )}
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                      active
+                        ? 'bg-emerald-600 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                        : 'bg-slate-100 text-slate-600 dark:bg-[#121620] dark:text-slate-300'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold">{item.label}</span>
+                      {item.badge !== undefined && (
+                        <span className="rounded-md bg-emerald-600/15 px-1.5 py-0.5 font-mono-tabular text-[11px] font-extrabold text-emerald-700 dark:bg-[#C8F135]/20 dark:text-[#C8F135]">
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                      {item.description}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Bottom Drawer Footer: Sign Out */}
+        <div className="border-t border-slate-200 p-4 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onSignOut();
+            }}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-extrabold text-rose-700 transition hover:bg-rose-500/20 active:scale-[0.99] dark:text-rose-300"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Cerrar sesión
+          </button>
+        </div>
+      </aside>
+    </div>
+  );
+};
