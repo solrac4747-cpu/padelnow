@@ -4,8 +4,10 @@ import { STATIC_OFFICIAL_TOURNAMENTS } from '../padel/staticCatalog';
 
 const LEGACY_CACHE_KEY = 'padelnow.cachedMatches.v1';
 const CACHE_KEY = 'padelnow.cachedMatches.v2';
-const UPCOMING_CACHE_KEY = 'padelnow.upcomingTournaments.v1';
-const CATALOG_CACHE_KEY = 'padelnow.tournamentsCatalog.v1';
+const LEGACY_UPCOMING_CACHE_KEY = 'padelnow.upcomingTournaments.v1';
+const LEGACY_CATALOG_CACHE_KEY = 'padelnow.tournamentsCatalog.v1';
+const UPCOMING_CACHE_KEY = 'padelnow.upcomingTournaments.v2';
+const CATALOG_CACHE_KEY = 'padelnow.tournamentsCatalog.v2';
 
 interface StreamPayload {
   matches: PadelMatch[];
@@ -42,6 +44,8 @@ export function usePadelLiveStream({
     if (shouldClearCache) return [];
     try {
       localStorage.removeItem(LEGACY_CACHE_KEY);
+      localStorage.removeItem(LEGACY_UPCOMING_CACHE_KEY);
+      localStorage.removeItem(LEGACY_CATALOG_CACHE_KEY);
     } catch {
       // ignore storage errors
     }
@@ -100,6 +104,8 @@ export function usePadelLiveStream({
     setTournamentsError(null);
     try {
       localStorage.removeItem(LEGACY_CACHE_KEY);
+      localStorage.removeItem(LEGACY_UPCOMING_CACHE_KEY);
+      localStorage.removeItem(LEGACY_CATALOG_CACHE_KEY);
       localStorage.removeItem(CACHE_KEY);
       localStorage.removeItem(UPCOMING_CACHE_KEY);
       localStorage.removeItem(CATALOG_CACHE_KEY);
@@ -197,11 +203,16 @@ export function usePadelLiveStream({
               : {}),
           }
         );
-        if (res && res.ok) {
+        const isJson = res?.headers.get('content-type')?.toLowerCase().includes('application/json');
+        if (res && res.ok && isJson) {
           const data = (await res.json()) as StreamPayload;
           applyPayload(data);
         } else if (res && res.status === 403) {
           clearStateAndCaches();
+        } else {
+          console.warn(
+            `[PadelNow] ${forceSync ? '/api/sync' : '/api/matches'} returned status ${res?.status ?? 'none'} (${res?.headers.get('content-type') || 'no content-type'})`
+          );
         }
       } catch {
         // ignore transient network errors
@@ -245,39 +256,63 @@ export function usePadelLiveStream({
           return;
         }
 
-        if (res && res.ok) {
+        const isJson = res?.headers.get('content-type')?.toLowerCase().includes('application/json');
+        if (res && res.ok && isJson) {
           const data = (await res.json()) as {
             upcomingTournaments?: UpcomingTournament[];
             tournamentsCatalog?: UpcomingTournament[];
             lastTournamentsSyncError?: string | null;
           };
-          const nextUpcoming = Array.isArray(data.upcomingTournaments) && data.upcomingTournaments.length > 0
-            ? data.upcomingTournaments
-            : STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL');
-          const nextCatalog = Array.isArray(data.tournamentsCatalog) && data.tournamentsCatalog.length > 5
-            ? data.tournamentsCatalog
-            : STATIC_OFFICIAL_TOURNAMENTS;
+          const hasLiveUpcoming =
+            Array.isArray(data.upcomingTournaments) && data.upcomingTournaments.length > 0;
+          const hasLiveCatalog =
+            Array.isArray(data.tournamentsCatalog) && data.tournamentsCatalog.length > 0;
 
-          setUpcomingTournaments(nextUpcoming);
-          setTournamentsCatalog(nextCatalog);
-          setTournamentsError(null);
-          try {
-            localStorage.setItem(UPCOMING_CACHE_KEY, JSON.stringify(nextUpcoming));
-            localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(nextCatalog));
-          } catch {
-            // ignore quota errors
+          if (hasLiveUpcoming) {
+            setUpcomingTournaments(data.upcomingTournaments!);
+            try {
+              localStorage.setItem(UPCOMING_CACHE_KEY, JSON.stringify(data.upcomingTournaments));
+            } catch {
+              // ignore quota errors
+            }
+          } else if (upcomingTournamentsRef.current.length === 0) {
+            setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
           }
+
+          if (hasLiveCatalog) {
+            setTournamentsCatalog(data.tournamentsCatalog!);
+            try {
+              localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(data.tournamentsCatalog));
+            } catch {
+              // ignore quota errors
+            }
+          } else if (tournamentsCatalogRef.current.length === 0) {
+            setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
+          }
+
+          setTournamentsError(null);
         } else {
           const status = res ? res.status : 'network_error';
-          console.warn(`[PadelNow] /api/tournaments failed with status ${status}, using static official catalog`);
-          setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
-          setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
+          const contentType = res?.headers.get('content-type') || 'none';
+          console.warn(
+            `[PadelNow] /api/tournaments failed (status=${status}, content-type=${contentType}); keeping existing/official snapshot`
+          );
+          if (upcomingTournamentsRef.current.length === 0) {
+            setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
+          }
+          if (tournamentsCatalogRef.current.length === 0) {
+            setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
+          }
           setTournamentsError(null);
         }
       } catch (err) {
-        console.warn('[PadelNow] /api/tournaments fetch exception, using static official catalog:', err);
-        setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
-        setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
+        console.warn('[PadelNow] /api/tournaments fetch exception:', err);
+        if (upcomingTournamentsRef.current.length === 0) {
+          setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
+        }
+        if (tournamentsCatalogRef.current.length === 0) {
+          setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
+        }
         setTournamentsError(null);
       } finally {
         if (activeRef.current) {
@@ -291,16 +326,19 @@ export function usePadelLiveStream({
   const fetchTournamentMatches = useCallback(
     async (slug: string): Promise<PadelMatch[]> => {
       if (!activeRef.current || !slug) return [];
+      const endpoint = `/api/tournaments/${encodeURIComponent(slug)}/matches`;
       try {
-        const { response: res } = await authorizedFetch(
-          `/api/tournaments/${encodeURIComponent(slug)}/matches`
-        );
-        if (res && res.ok) {
+        const { response: res } = await authorizedFetch(endpoint);
+        const isJson = res?.headers.get('content-type')?.toLowerCase().includes('application/json');
+        if (res && res.ok && isJson) {
           const data = (await res.json()) as { slug: string; matches: PadelMatch[] };
           return Array.isArray(data.matches) ? data.matches : [];
         }
-      } catch {
-        // ignore transient errors
+        console.warn(
+          `[PadelNow] ${endpoint} failed (status=${res?.status ?? 'none'}, content-type=${res?.headers.get('content-type') || 'none'})`
+        );
+      } catch (err) {
+        console.warn(`[PadelNow] ${endpoint} fetch exception:`, err);
       }
       return [];
     },
@@ -358,13 +396,15 @@ export function usePadelLiveStream({
         }
       }
 
-      if (!res.ok || !res.body) {
+      let receivedSnapshot = false;
+      const isEventStream = res.headers.get('content-type')?.toLowerCase().includes('text/event-stream');
+      if (!res.ok || !res.body || !isEventStream) {
         setStreamConnected(false);
         if (res.status === 403) {
           clearStateAndCaches();
           return;
         }
-        throw new Error(`Stream HTTP ${res.status}`);
+        throw new Error(`Stream HTTP ${res.status} (${res.headers.get('content-type') || 'no content-type'})`);
       }
 
       if (!activeRef.current || controller.signal.aborted) return;
@@ -394,6 +434,7 @@ export function usePadelLiveStream({
           if (dataLines.length > 0) {
             try {
               const parsed = JSON.parse(dataLines.join('\n')) as StreamPayload;
+              receivedSnapshot = true;
               applyPayload(parsed);
             } catch {
               // ignore malformed SSE chunk
@@ -401,16 +442,19 @@ export function usePadelLiveStream({
           }
         }
       }
+      if (activeRef.current && !controller.signal.aborted) {
+        setStreamConnected(false);
+        const delayMs = receivedSnapshot ? 25000 : 10000;
+        reconnectTimerRef.current = window.setTimeout(() => {
+          void connectStream();
+        }, delayMs);
+      }
     } catch {
       if (!controller.signal.aborted && activeRef.current) {
         setStreamConnected(false);
-      }
-    } finally {
-      if (activeRef.current && !controller.signal.aborted) {
-        setStreamConnected(false);
         reconnectTimerRef.current = window.setTimeout(() => {
           void connectStream();
-        }, 4000);
+        }, 12000);
       }
     }
   }, [applyPayload, clearStateAndCaches, closeStream, getIdToken]);
