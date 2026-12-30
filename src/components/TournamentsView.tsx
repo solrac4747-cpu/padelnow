@@ -359,27 +359,42 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   }, [filteredTournaments, sortOrder]);
 
   const groupedByMonth = useMemo(() => {
-    const groups: Array<{ key: string; label: string; items: UpcomingTournament[] }> = [];
-    const byKey = new Map<string, { key: string; label: string; items: UpcomingTournament[] }>();
+    const groups: Array<{
+      key: string;
+      monthValue: number;
+      label: string;
+      items: UpcomingTournament[];
+    }> = [];
+    const byKey = new Map<
+      string,
+      { key: string; monthValue: number; label: string; items: UpcomingTournament[] }
+    >();
 
     for (const tItem of sortedTournaments) {
       const d = new Date(tItem.startDateUtc);
-      const key = Number.isNaN(d.getTime())
-        ? 'tbd'
-        : `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      const isValid = !Number.isNaN(d.getTime());
+      const key = isValid
+        ? `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+        : 'tbd';
+      const monthValue = isValid ? d.getUTCFullYear() * 12 + d.getUTCMonth() : -1;
       const label = getMonthGroupLabel(tItem.startDateUtc, lang);
       let group = byKey.get(key);
       if (!group) {
-        group = { key, label, items: [] };
+        group = { key, monthValue, label, items: [] };
         byKey.set(key, group);
         groups.push(group);
       }
       group.items.push(tItem);
     }
 
-    if (sortOrder === 'desc') {
-      groups.reverse();
-    }
+    groups.sort((a, b) => {
+      if (a.key === 'tbd' && b.key === 'tbd') return 0;
+      if (a.key === 'tbd') return 1;
+      if (b.key === 'tbd') return -1;
+      return sortOrder === 'asc'
+        ? a.monthValue - b.monthValue
+        : b.monthValue - a.monthValue;
+    });
 
     return groups;
   }, [sortedTournaments, lang, sortOrder]);
