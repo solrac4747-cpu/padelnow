@@ -163,6 +163,15 @@ function getCountdownLabel(
   return lang === 'es' ? `Próximo · En ${days} días` : `Upcoming · In ${days} days`;
 }
 
+function formatTournamentLocation(city: string | undefined, country: string): string {
+  const c = (city || '').trim();
+  const co = (country || '').trim();
+  if (c && co && c.toLowerCase() !== co.toLowerCase()) {
+    return `${c}, ${co}`;
+  }
+  return c || co;
+}
+
 function getMonthGroupLabel(startDateUtc: string, lang: AppLanguage): string {
   const d = new Date(startDateUtc);
   if (Number.isNaN(d.getTime())) return lang === 'es' ? 'Por confirmar' : 'TBD';
@@ -1149,7 +1158,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                               </span>
                             )}
                             <span className="truncate text-xs font-semibold text-slate-600 dark:text-slate-400">
-                              {tItem.country}
+                              {formatTournamentLocation(tItem.city, tItem.country)}
                             </span>
                           </div>
 
