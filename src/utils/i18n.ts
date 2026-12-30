@@ -65,6 +65,12 @@ export const TRANSLATIONS = {
     'drawer.alertsDesc': 'Alertas en vivo y notificaciones',
     'drawer.settingsDesc': 'Idioma, tema visual y audio',
     'drawer.adminDesc': 'Autorizar cuentas y accesos',
+    'drawer.invite': 'Invitar',
+    'drawer.inviteCopied': 'Enlace copiado',
+    'drawer.inviteCopyError': 'No se pudo copiar el enlace',
+    'drawer.inviteShareTitle': 'PadelNow · Premier Padel en vivo',
+    'drawer.inviteShareText':
+      'Únete a PadelNow para seguir marcadores en vivo y torneos de Premier Padel.',
 
     // Login & Pending Approval
     'login.privateAccess': 'Acceso privado',
@@ -345,6 +351,12 @@ export const TRANSLATIONS = {
     'drawer.alertsDesc': 'Live alerts and push notifications',
     'drawer.settingsDesc': 'Language, theme, and audio',
     'drawer.adminDesc': 'Approve accounts and access',
+    'drawer.invite': 'Invite',
+    'drawer.inviteCopied': 'Link copied',
+    'drawer.inviteCopyError': 'Could not copy link',
+    'drawer.inviteShareTitle': 'PadelNow · Live Premier Padel',
+    'drawer.inviteShareText':
+      'Join PadelNow to follow live Premier Padel scores and tournaments.',
 
     // Login & Pending Approval
     'login.privateAccess': 'Private Access',

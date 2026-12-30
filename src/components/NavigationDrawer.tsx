@@ -1,8 +1,41 @@
-import React, { useEffect } from 'react';
-import { Bell, LogOut, Settings, ShieldCheck, Smartphone, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Bell, Check, LogOut, Settings, Share2, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AuthUserSummary } from '../padel/authTypes';
 import type { AppTab } from './HeaderNav';
+
+const PADELNOW_INVITE_URL = 'https://padelnow.ai.studio/';
+
+async function copyTextWithFallback(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back to execCommand below for restricted WebViews
+  }
+
+  try {
+    if (typeof document === 'undefined') return false;
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied;
+  } catch {
+    return false;
+  }
+}
 
 interface NavigationDrawerProps {
   isOpen: boolean;
@@ -41,6 +74,48 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 }) => {
   const { t } = useLanguage();
   const isInteractive = isOpen || isDragging;
+  const [inviteToast, setInviteToast] = useState<'copied' | 'error' | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showInviteToast = useCallback((kind: 'copied' | 'error') => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setInviteToast(kind);
+    toastTimerRef.current = window.setTimeout(() => {
+      setInviteToast(null);
+      toastTimerRef.current = null;
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleInvite = useCallback(async () => {
+    const shareTitle = t('drawer.inviteShareTitle');
+    const shareText = t('drawer.inviteShareText');
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: PADELNOW_INVITE_URL,
+        });
+        return;
+      } catch {
+        // User canceled or WebView share failed — fall back to copying the clean link
+      }
+    }
+
+    const ok = await copyTextWithFallback(PADELNOW_INVITE_URL);
+    showInviteToast(ok ? 'copied' : 'error');
+  }, [showInviteToast, t]);
 
   // Lock background vertical & horizontal scroll while drawer is open or being dragged
   useEffect(() => {
@@ -264,8 +339,25 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           </div>
         </nav>
 
-        {/* Bottom Drawer Footer: Sign Out */}
-        <div className="shrink-0 border-t border-slate-200 p-4 dark:border-slate-800">
+        {/* Bottom Drawer Footer: Sign Out & Invite */}
+        <div className="shrink-0 space-y-2 border-t border-slate-200 p-4 dark:border-slate-800">
+          {inviteToast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${
+                inviteToast === 'copied'
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/50 dark:bg-[#C8F135]/15 dark:text-[#C8F135]'
+                  : 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+              }`}
+            >
+              {inviteToast === 'copied' && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              <span>
+                {inviteToast === 'copied' ? t('drawer.inviteCopied') : t('drawer.inviteCopyError')}
+              </span>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -274,8 +366,24 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             }}
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-extrabold text-rose-700 transition hover:bg-rose-500/20 active:scale-[0.99] dark:text-rose-300"
           >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            {t('common.signOut')}
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{t('common.signOut')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleInvite()}
+            aria-label={t('drawer.invite')}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-600/40 bg-emerald-600/10 px-4 py-2.5 text-xs font-extrabold text-emerald-700 transition hover:bg-emerald-600/20 active:scale-[0.99] dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135] dark:hover:bg-[#C8F135]/20"
+          >
+            {inviteToast === 'copied' ? (
+              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="truncate">
+              {inviteToast === 'copied' ? t('drawer.inviteCopied') : t('drawer.invite')}
+            </span>
           </button>
         </div>
       </aside>
