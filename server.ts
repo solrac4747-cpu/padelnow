@@ -1,7 +1,10 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getApp as getAdminApp, getApps as getAdminApps, initializeApp as initializeAdminApp } from 'firebase-admin/app';
+import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { PLAYER_PROFILES, buildPairPlayers } from './src/padel/players.ts';
 import {
   applyPremierPadelSocketUpdate,
@@ -25,6 +28,22 @@ import type {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+interface FirebaseAppletConfigFile {
+  projectId: string;
+  firestoreDatabaseId?: string;
+}
+
+const firebaseAppletConfig: FirebaseAppletConfigFile = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'firebase-applet-config.json'), 'utf8')
+);
+
+const firebaseAdminApp =
+  getAdminApps().length > 0
+    ? getAdminApp()
+    : initializeAdminApp({ projectId: firebaseAppletConfig.projectId });
+const firebaseAdminAuth = getAdminAuth(firebaseAdminApp);
+const SUPER_ADMIN_EMAIL = 'solrac4747@gmail.com';
 
 const PORT = Number(process.env.PORT) || 3000;
 const RAPIDAPI_KEY = (process.env.RAPIDAPI_KEY || '').trim();
@@ -1648,34 +1667,97 @@ setInterval(() => {
   }
 }, 20000);
 
+async function verifyCallerAccess(
+  req: express.Request,
+  requireAdmin = false
+): Promise<
+  | { ok: true; uid: string; email: string; role: 'super_admin' | 'member' }
+  | { ok: false; statusCode: number; error: string }
+> {
+  const authHeader = req.headers.authorization || '';
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+  const idToken = match?.[1]?.trim();
+
+  if (!idToken) {
+    return { ok: false, statusCode: 401, error: 'missing_auth_token' };
+  }
+
+  let decoded;
+  try {
+    decoded = await firebaseAdminAuth.verifyIdToken(idToken);
+  } catch {
+    return { ok: false, statusCode: 401, error: 'invalid_auth_token' };
+  }
+
+  const email = typeof decoded.email === 'string' ? decoded.email.trim().toLowerCase() : '';
+  if (!email || decoded.email_verified !== true) {
+    return { ok: false, statusCode: 403, error: 'email_not_verified' };
+  }
+
+  if (email === SUPER_ADMIN_EMAIL) {
+    return { ok: true, uid: decoded.uid, email, role: 'super_admin' };
+  }
+
+  if (requireAdmin) {
+    return { ok: false, statusCode: 403, error: 'super_admin_required' };
+  }
+
+  const dbId = firebaseAppletConfig.firestoreDatabaseId || '(default)';
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    firebaseAppletConfig.projectId
+  )}/databases/${encodeURIComponent(dbId)}/documents/users/${encodeURIComponent(decoded.uid)}`;
+
+  try {
+    const firestoreRes = await fetch(docUrl, {
+      headers: { Authorization: `Bearer ${idToken}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!firestoreRes.ok) {
+      return { ok: false, statusCode: 403, error: 'approval_required' };
+    }
+    const docJson: any = await firestoreRes.json();
+    const userStatus = docJson?.fields?.status?.stringValue;
+    if (userStatus !== 'approved') {
+      return { ok: false, statusCode: 403, error: `status_${userStatus || 'pending'}` };
+    }
+    return { ok: true, uid: decoded.uid, email, role: 'member' };
+  } catch {
+    return { ok: false, statusCode: 503, error: 'access_verification_unavailable' };
+  }
+}
+
+const requireApprovedAccess: express.RequestHandler = async (req, res, next) => {
+  const result = await verifyCallerAccess(req, false);
+  if (!result.ok) {
+    res.status(result.statusCode).json({ error: result.error });
+    return;
+  }
+  next();
+};
+
+const requireSuperAdminAccess: express.RequestHandler = async (req, res, next) => {
+  const result = await verifyCallerAccess(req, true);
+  if (!result.ok) {
+    res.status(result.statusCode).json({ error: result.error });
+    return;
+  }
+  next();
+};
+
 async function startServer() {
   const app = express();
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => {
-    const activeMatches = getActiveOrNextMatches();
     res.json({
       ok: true,
+      service: 'PadelNow',
       mode: activeDataMode,
-      tournamentSlug: activeTournamentSlug,
-      nextTournament: upcomingTournaments.find((t) => t.isNext) ?? upcomingTournaments[0] ?? null,
-      upcomingTournamentsCount: upcomingTournaments.length,
-      socketConnected: premierPadelSocketConnected,
-      autoLiveEnabled,
-      liveCount: activeMatches.filter((m) => m.status === 'LIVE').length,
-      upcomingCount: activeMatches.filter((m) => m.status === 'UPCOMING').length,
-      finalCount: activeMatches.filter((m) => m.status === 'FINAL').length,
-      matchesWithStatsCount: activeMatches.filter((m) => (m.officialStats?.length ?? 0) > 0).length,
-      totalMatches: activeMatches.length,
-      realMatchesCount: matches.length,
-      usingFallback: matches.length === 0,
-      quotaCooldownUntil,
       lastSyncAt,
-      lastSyncError,
     });
   });
 
-  app.get('/api/debug/raw', (_req, res) => {
+  app.get('/api/debug/raw', requireSuperAdminAccess, (_req, res) => {
     res.json({
       mode: activeDataMode,
       tournamentSlug: activeTournamentSlug,
@@ -1691,7 +1773,7 @@ async function startServer() {
     });
   });
 
-  app.get('/api/matches', async (_req, res) => {
+  app.get('/api/matches', requireApprovedAccess, async (_req, res) => {
     const minInterval = getMinSyncIntervalMs();
     if (autoLiveEnabled && Date.now() - lastSyncAt > minInterval) {
       await syncPremierPadelMatches(false);
@@ -1699,7 +1781,7 @@ async function startServer() {
     res.json(buildStreamPayload());
   });
 
-  app.post('/api/sync', async (req, res) => {
+  app.post('/api/sync', requireApprovedAccess, async (req, res) => {
     const force = req.body?.force === true;
     await syncPremierPadelMatches(force);
     res.json({
@@ -1709,7 +1791,7 @@ async function startServer() {
     });
   });
 
-  app.get('/api/stream', (req, res) => {
+  app.get('/api/stream', requireApprovedAccess, (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -1730,7 +1812,7 @@ async function startServer() {
     });
   });
 
-  app.post('/api/matches/:id/point', (req, res) => {
+  app.post('/api/matches/:id/point', requireApprovedAccess, (req, res) => {
     const { id } = req.params;
     const side = req.body?.side === 'B' ? 'B' : 'A';
     const shot = typeof req.body?.shot === 'string' ? req.body.shot : 'Smash X3';
@@ -1753,14 +1835,14 @@ async function startServer() {
     res.json({ match: matches[idx], matches: getActiveOrNextMatches(), autoLiveEnabled });
   });
 
-  app.post('/api/matches/:id/reset', async (_req, res) => {
+  app.post('/api/matches/:id/reset', requireApprovedAccess, async (_req, res) => {
     matches = [];
     await syncPremierPadelMatches(true);
     broadcastState('update');
     res.json({ matches: getActiveOrNextMatches(), autoLiveEnabled });
   });
 
-  app.post('/api/stream/toggle', async (req, res) => {
+  app.post('/api/stream/toggle', requireApprovedAccess, async (req, res) => {
     if (typeof req.body?.enabled === 'boolean') {
       autoLiveEnabled = req.body.enabled;
     } else {

@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserAccessRecord": {
+      "title": "UserAccessRecord",
+      "description": "Authenticated Google user profile and authorization status for PadelNow access control.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized lowercase Google email address",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google profile",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Google profile avatar URL (empty string if absent)",
+          "maxLength": 512
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "member"],
+          "description": "Application access role"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "revoked"],
+          "description": "Authorization status gating tournament and live score visibility"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of first sign-in / access request"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status or profile update"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of most recent login"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "role",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "lastLoginAt"
+      ]
+    },
+    "PreauthorizedEmail": {
+      "title": "PreauthorizedEmail",
+      "description": "Email allowlist entry managed exclusively by Super Admin so invited users are approved on first sign-in.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized lowercase email pre-authorized for immediate access",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "UID of the Super Admin who pre-authorized the email",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional admin label or invitation note",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when email was pre-authorized"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["email", "addedBy", "note", "createdAt", "updatedAt"]
+    },
+    "TournamentRecord": {
+      "title": "TournamentRecord",
+      "description": "Access-gated Premier Padel tournament summary readable only by approved users or Super Admin.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Official tournament identifier slug",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "description": "Official tournament name",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["Major", "P1", "P2", "Finals", "Tour"],
+          "description": "Premier Padel tournament tier"
+        },
+        "city": {
+          "type": "string",
+          "description": "Host city",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["live", "upcoming", "completed"],
+          "description": "Tournament phase"
+        },
+        "dateLabel": {
+          "type": "string",
+          "description": "Formatted schedule window",
+          "maxLength": 64
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of Super Admin updating the snapshot",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of snapshot sync"
+        }
+      },
+      "required": ["slug", "name", "tier", "city", "status", "dateLabel", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccessRecord" },
+      "description": "Signed-in Google accounts and their pending/approved/revoked access state."
+    },
+    "/preauthorizedEmails/{emailKey}": {
+      "schema": { "$ref": "#/entities/PreauthorizedEmail" },
+      "description": "SHA-256 hex keyed pre-authorized emails managed by solrac4747@gmail.com."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/TournamentRecord" },
+      "description": "Protected tournament summary collection accessible only to approved users and Super Admin."
+    }
+  }
+}

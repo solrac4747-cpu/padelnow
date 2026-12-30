@@ -1,6 +1,7 @@
 import React from 'react';
-import { Bell, CarFront, Moon, Pause, Play, Power, Smartphone, Sun } from 'lucide-react';
+import { Bell, CarFront, LogOut, Moon, Pause, Play, Power, ShieldCheck, Smartphone, Sun } from 'lucide-react';
 import type { AppTheme } from '../hooks/useTheme';
+import type { AuthUserSummary } from '../padel/authTypes';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsViewProps {
@@ -17,6 +18,9 @@ interface SettingsViewProps {
   onOpenAlerts: () => void;
   onOpenNowBar: () => void;
   onOpenAndroidAuto: () => void;
+  user: AuthUserSummary | null;
+  isSuperAdmin: boolean;
+  onSignOut: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -33,6 +37,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenAlerts,
   onOpenNowBar,
   onOpenAndroidAuto,
+  user,
+  isSuperAdmin,
+  onSignOut,
 }) => {
   const notificationsGranted = notificationPermission === 'granted';
 
@@ -46,6 +53,49 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           Settings
         </h1>
       </div>
+
+      {user && (
+        <section
+          aria-label="Cuenta conectada con Google"
+          className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:flex-row sm:items-center"
+        >
+          <div className="flex min-w-0 items-center gap-3.5">
+            {user.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt={user.displayName}
+                referrerPolicy="no-referrer"
+                className="h-12 w-12 shrink-0 rounded-full border border-slate-300 object-cover dark:border-slate-700"
+              />
+            ) : (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-extrabold text-white dark:bg-[#C8F135] dark:text-[#090B10]">
+                {(user.displayName || user.email).slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate text-base font-bold text-slate-900 dark:text-white">
+                  {user.displayName}
+                </p>
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
+                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  {isSuperAdmin ? 'Super Admin' : 'Cuenta autorizada'}
+                </span>
+              </div>
+              <p className="truncate text-xs text-slate-600 dark:text-slate-400">{user.email}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-extrabold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Cerrar sesión
+          </button>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Theme Appearance Card */}

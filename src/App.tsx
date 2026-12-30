@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Bell, X } from 'lucide-react';
+import { Bell, Loader2, X } from 'lucide-react';
+import { AdminAccessView } from './components/AdminAccessView';
 import { AlertsConfigView } from './components/AlertsConfigView';
 import { AndroidAutoView } from './components/AndroidAutoView';
 import { DrawScheduleView } from './components/DrawScheduleView';
 import { FavoritesView } from './components/FavoritesView';
 import { HeaderNav, type AppTab } from './components/HeaderNav';
 import { LiveScoreboardView } from './components/LiveScoreboardView';
+import { LoginGateView } from './components/LoginGateView';
 import { MinimalTopNowBar } from './components/MinimalTopNowBar';
 import { NowBarStudioView } from './components/NowBarStudioView';
+import { PendingApprovalView } from './components/PendingApprovalView';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { SettingsView } from './components/SettingsView';
 import { Watch4View } from './components/Watch4View';
+import { useAuthAccess } from './hooks/useAuthAccess';
 import { useCommentaryFeed } from './hooks/useCommentaryFeed';
 import { useFavorites } from './hooks/useFavorites';
 import { useNowBarBridge } from './hooks/useNowBarBridge';
@@ -27,6 +31,22 @@ import {
 export default function App() {
   const { theme, setTheme } = useTheme();
 
+  const {
+    gateState,
+    user,
+    isSuperAdmin,
+    authError,
+    isSigningIn,
+    isCheckingStatus,
+    statusFeedback,
+    signInWithGoogle,
+    signOutUser,
+    verifyAccessStatus,
+    getIdToken,
+  } = useAuthAccess();
+
+  const isAuthorized = gateState === 'authorized';
+
   const [isStandaloneWatchMode] = useState<boolean>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('mode') === 'watch';
@@ -42,7 +62,10 @@ export default function App() {
     scoreManualPoint,
     resetMatch,
     toggleAutoLive,
-  } = usePadelLiveStream();
+  } = usePadelLiveStream({
+    enabled: isAuthorized,
+    getIdToken,
+  });
 
   const {
     prefs,
@@ -87,28 +110,35 @@ export default function App() {
     readInitialFeaturedMatchId()
   );
 
-  // Persist active tab & optional focused match to localStorage + URL query/hash without polluting browser history
+  // Prevent non-admin users from landing on the Admin tab
   useEffect(() => {
+    if (isAuthorized && !isSuperAdmin && activeTab === 'admin') {
+      setActiveTab('live');
+    }
+  }, [activeTab, isAuthorized, isSuperAdmin]);
+
+  // Persist active tab & optional focused match only once authorized so auth redirects don't wipe saved navigation
+  useEffect(() => {
+    if (!isAuthorized) return;
     persistActiveTab(activeTab, activeTab === 'live' ? featuredMatchId : undefined);
-  }, [activeTab, featuredMatchId]);
+  }, [activeTab, featuredMatchId, isAuthorized]);
 
   useEffect(() => {
-    if (featuredMatchId) {
-      persistFeaturedMatchId(featuredMatchId);
-    }
-  }, [featuredMatchId]);
+    if (!isAuthorized || !featuredMatchId) return;
+    persistFeaturedMatchId(featuredMatchId);
+  }, [featuredMatchId, isAuthorized]);
 
   // Support hash-based navigation changes inside Android WebViews
   useEffect(() => {
     const onHashChange = () => {
       const fromHash = parseValidTab(window.location.hash);
-      if (fromHash) {
+      if (fromHash && (fromHash !== 'admin' || isSuperAdmin)) {
         setActiveTab(fromHash);
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [isSuperAdmin]);
 
   useEffect(() => {
     const pool = visibleMatches;
@@ -130,6 +160,48 @@ export default function App() {
     setActiveTab('alerts');
   };
 
+  if (gateState === 'initializing' || gateState === 'checking_profile') {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-slate-900 dark:bg-[#090B10] dark:text-slate-100">
+        <div className="w-full max-w-xs rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-lg dark:border-slate-800 dark:bg-[#121620]">
+          <Loader2
+            className="mx-auto h-7 w-7 animate-spin text-emerald-600 dark:text-[#C8F135]"
+            aria-hidden="true"
+          />
+          <p className="mt-3 font-display text-lg font-extrabold text-slate-900 dark:text-white">
+            PadelNow
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {gateState === 'initializing' ? 'Recuperando sesión...' : 'Verificando permisos...'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (gateState === 'unauthenticated') {
+    return (
+      <LoginGateView
+        onSignInWithGoogle={() => void signInWithGoogle()}
+        isSigningIn={isSigningIn}
+        authError={authError}
+      />
+    );
+  }
+
+  if ((gateState === 'pending' || gateState === 'revoked') && user) {
+    return (
+      <PendingApprovalView
+        user={user}
+        status={gateState}
+        isChecking={isCheckingStatus}
+        feedback={statusFeedback}
+        onVerifyStatus={() => void verifyAccessStatus()}
+        onSignOut={() => void signOutUser()}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 transition-colors duration-150 dark:bg-[#090B10] dark:text-slate-100 md:pb-12">
       {!isStandaloneWatchMode && (
@@ -140,30 +212,37 @@ export default function App() {
           onEnableAlerts={() => void handleEnableAlerts()}
           unreadAlertCount={alertHistory.length}
           favoritesFilterActive={favorites.filterScoreboardOnly}
+          user={user}
+          isSuperAdmin={isSuperAdmin}
+          onSignOut={() => void signOutUser()}
         />
       )}
 
-      {!isStandaloneWatchMode && activeTab !== 'auto' && activeTab !== 'watch' && pinnedMatch && (
-        <MinimalTopNowBar
-          nowBarEnabled={nowBarEnabled}
-          pinnedMatch={pinnedMatch}
-          vibrateEnabled={prefs.vibrateEnabled}
-          hasMultipleCourts={matches.length > 1}
-          autoRotateEnabled={autoRotateEnabled}
-          matchIndex={Math.max(
-            0,
-            matches.findIndex((m) => m.id === pinnedMatch.id)
-          )}
-          totalMatches={matches.length}
-          onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
-          onToggleAutoRotate={setAutoRotateEnabled}
-          onCycleCourt={(direction) => cyclePinnedMatch(direction ?? 'next')}
-          onSpeakScore={() => announceMatchScore(pinnedMatch)}
-          onFocusMatch={handleSelectMatch}
-          onOpenStudio={() => setActiveTab('nowbar')}
-          onPauseChange={setRotationPaused}
-        />
-      )}
+      {!isStandaloneWatchMode &&
+        activeTab !== 'auto' &&
+        activeTab !== 'watch' &&
+        activeTab !== 'admin' &&
+        pinnedMatch && (
+          <MinimalTopNowBar
+            nowBarEnabled={nowBarEnabled}
+            pinnedMatch={pinnedMatch}
+            vibrateEnabled={prefs.vibrateEnabled}
+            hasMultipleCourts={matches.length > 1}
+            autoRotateEnabled={autoRotateEnabled}
+            matchIndex={Math.max(
+              0,
+              matches.findIndex((m) => m.id === pinnedMatch.id)
+            )}
+            totalMatches={matches.length}
+            onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
+            onToggleAutoRotate={setAutoRotateEnabled}
+            onCycleCourt={(direction) => cyclePinnedMatch(direction ?? 'next')}
+            onSpeakScore={() => announceMatchScore(pinnedMatch)}
+            onFocusMatch={handleSelectMatch}
+            onOpenStudio={() => setActiveTab('nowbar')}
+            onPauseChange={setRotationPaused}
+          />
+        )}
 
       <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-5">
         {activeTab === 'live' && (
@@ -341,7 +420,14 @@ export default function App() {
             onOpenAlerts={() => setActiveTab('alerts')}
             onOpenNowBar={() => setActiveTab('nowbar')}
             onOpenAndroidAuto={() => setActiveTab('auto')}
+            user={user}
+            isSuperAdmin={isSuperAdmin}
+            onSignOut={() => void signOutUser()}
           />
+        )}
+
+        {activeTab === 'admin' && isSuperAdmin && user && (
+          <AdminAccessView currentUser={user} />
         )}
       </main>
 

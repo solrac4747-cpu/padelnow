@@ -1,0 +1,224 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default-deny everything unless explicitly authorized below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+
+    function authEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser() && authEmailLower() == 'solrac4747@gmail.com';
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function emailToKey(email) {
+      return hashing.sha256(email.lower().utf8()).toHexString().lower();
+    }
+
+    function isEmailPreauthorized(email) {
+      return exists(/databases/$(database)/documents/preauthorizedEmails/$(emailToKey(email)));
+    }
+
+    function isApprovedMember() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    function isAuthorizedViewer() {
+      return isSuperAdmin() || isApprovedMember();
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserAccessRecord(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'role',
+          'status',
+          'createdAt',
+          'updatedAt',
+          'lastLoginAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'role',
+          'status',
+          'createdAt',
+          'updatedAt',
+          'lastLoginAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254 && data.email == data.email.lower()
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 512
+        && data.role in ['super_admin', 'member']
+        && data.status in ['pending', 'approved', 'revoked']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.lastLoginAt is timestamp;
+    }
+
+    function isValidPreauthorizedEmail(data) {
+      return data.keys().hasAll(['email', 'addedBy', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'addedBy', 'note', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254 && data.email == data.email.lower()
+        && isValidId(data.addedBy)
+        && data.note is string && data.note.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTournamentRecord(data) {
+      return data.keys().hasAll(['slug', 'name', 'tier', 'city', 'status', 'dateLabel', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'name', 'tier', 'city', 'status', 'dateLabel', 'updatedBy', 'updatedAt'])
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 120
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.tier in ['Major', 'P1', 'P2', 'Finals', 'Tour']
+        && data.city is string && data.city.size() <= 100
+        && data.status in ['live', 'upcoming', 'completed']
+        && data.dateLabel is string && data.dateLabel.size() <= 64
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules: /users/{uid} ---
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidUserAccessRecord(incoming())
+        && uid == request.auth.uid
+        && incoming().uid == request.auth.uid
+        && incoming().email == authEmailLower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastLoginAt == request.time
+        && (
+          (isSuperAdmin() && incoming().role == 'super_admin' && incoming().status == 'approved')
+          || (
+            !isSuperAdmin()
+            && incoming().role == 'member'
+            && (
+              incoming().status == 'pending'
+              || (incoming().status == 'approved' && isEmailPreauthorized(incoming().email))
+            )
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidUserAccessRecord(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isSuperAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'displayName', 'photoURL', 'updatedAt', 'lastLoginAt'])
+            && (
+              existing().email != 'solrac4747@gmail.com'
+              || (incoming().role == 'super_admin' && incoming().status == 'approved')
+            )
+          )
+          || (
+            isOwner(uid)
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'lastLoginAt', 'updatedAt'])
+            && incoming().lastLoginAt == request.time
+          )
+        );
+
+      allow delete: if isSuperAdmin() && isValidId(uid) && existing().email != 'solrac4747@gmail.com';
+    }
+
+    // --- Collection Rules: /preauthorizedEmails/{emailKey} ---
+    match /preauthorizedEmails/{emailKey} {
+      allow get: if isValidId(emailKey)
+        && (
+          isSuperAdmin()
+          || (isVerifiedUser() && emailKey == emailToKey(authEmailLower()))
+        );
+      allow list: if isSuperAdmin();
+
+      allow create: if isSuperAdmin()
+        && isValidId(emailKey)
+        && isValidPreauthorizedEmail(incoming())
+        && emailKey == emailToKey(incoming().email)
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSuperAdmin()
+        && isValidId(emailKey)
+        && isValidPreauthorizedEmail(incoming())
+        && incoming().email == existing().email
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'updatedAt']);
+
+      allow delete: if isSuperAdmin() && isValidId(emailKey);
+    }
+
+    // --- Collection Rules: /tournaments/{tournamentId} ---
+    match /tournaments/{tournamentId} {
+      allow get: if isValidId(tournamentId) && isAuthorizedViewer();
+      allow list: if isAuthorizedViewer();
+
+      allow create: if isSuperAdmin()
+        && isValidId(tournamentId)
+        && isValidTournamentRecord(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSuperAdmin()
+        && isValidId(tournamentId)
+        && isValidTournamentRecord(incoming())
+        && incoming().slug == existing().slug
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tier', 'city', 'status', 'dateLabel', 'updatedBy', 'updatedAt']);
+
+      allow delete: if isSuperAdmin() && isValidId(tournamentId);
+    }
+  }
+}

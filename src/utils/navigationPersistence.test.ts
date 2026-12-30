@@ -11,6 +11,8 @@ test('parseValidTab accepts known tabs across query and hash formats', () => {
   assert.equal(parseValidTab('#nowbar'), 'nowbar');
   assert.equal(parseValidTab('#/Settings'), 'settings');
   assert.equal(parseValidTab('favorites'), 'favorites');
+  assert.equal(parseValidTab('admin'), 'admin');
+  assert.equal(parseValidTab('#admin'), 'admin');
   assert.equal(parseValidTab('unknown-route'), null);
   assert.equal(parseValidTab(''), null);
 });

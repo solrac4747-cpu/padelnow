@@ -16,6 +16,7 @@ const VALID_TABS: ReadonlySet<AppTab> = new Set<AppTab>([
   'nowbar',
   'alerts',
   'settings',
+  'admin',
   'auto',
   'watch',
 ]);

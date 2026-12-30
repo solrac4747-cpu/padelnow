@@ -12,8 +12,14 @@ interface StreamPayload {
   serverTime: number;
 }
 
-export function usePadelLiveStream() {
+interface UsePadelLiveStreamOptions {
+  enabled: boolean;
+  getIdToken: () => Promise<string | null>;
+}
+
+export function usePadelLiveStream({ enabled, getIdToken }: UsePadelLiveStreamOptions) {
   const [matches, setMatches] = useState<PadelMatch[]>(() => {
+    if (!enabled) return [];
     try {
       localStorage.removeItem(LEGACY_CACHE_KEY);
       const cached = localStorage.getItem(CACHE_KEY);
@@ -30,6 +36,7 @@ export function usePadelLiveStream() {
   });
 
   const [upcomingTournaments, setUpcomingTournaments] = useState<UpcomingTournament[]>(() => {
+    if (!enabled) return [];
     try {
       const cached = localStorage.getItem(UPCOMING_CACHE_KEY);
       if (cached) {
@@ -44,12 +51,29 @@ export function usePadelLiveStream() {
 
   const [autoLiveEnabled, setAutoLiveEnabled] = useState(true);
   const [streamConnected, setStreamConnected] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const eventSourceRef = useRef<EventSource | null>(null);
+  const [isLoading, setIsLoading] = useState(enabled);
+
+  const streamAbortRef = useRef<AbortController | null>(null);
+  const reconnectTimerRef = useRef<number | null>(null);
   const lastStreamEventAtRef = useRef<number>(Date.now());
-  const activeRef = useRef(true);
+  const activeRef = useRef(enabled);
+
+  const clearStateAndCaches = useCallback(() => {
+    setMatches([]);
+    setUpcomingTournaments([]);
+    setStreamConnected(false);
+    setIsLoading(false);
+    try {
+      localStorage.removeItem(LEGACY_CACHE_KEY);
+      localStorage.removeItem(CACHE_KEY);
+      localStorage.removeItem(UPCOMING_CACHE_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const applyPayload = useCallback((data: StreamPayload) => {
+    if (!activeRef.current) return;
     lastStreamEventAtRef.current = Date.now();
     if (Array.isArray(data.matches)) {
       const cleanMatches = data.matches;
@@ -80,86 +104,163 @@ export function usePadelLiveStream() {
     setIsLoading(false);
   }, []);
 
-  const refreshMatches = useCallback(async (forceSync = false) => {
-    try {
-      const res = await fetch(forceSync ? '/api/sync' : '/api/matches', {
-        method: forceSync ? 'POST' : 'GET',
-        ...(forceSync ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force: true }) } : {}),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as StreamPayload;
-        applyPayload(data);
-      }
-    } catch {
-      // ignore transient network errors
-    } finally {
-      setIsLoading(false);
-    }
-  }, [applyPayload]);
+  const authorizedFetch = useCallback(
+    async (input: string, init?: RequestInit): Promise<Response | null> => {
+      const token = await getIdToken();
+      if (!token) return null;
+      const headers = new Headers(init?.headers);
+      headers.set('Authorization', `Bearer ${token}`);
+      return fetch(input, { ...init, headers });
+    },
+    [getIdToken]
+  );
 
-  const connectEventSource = useCallback(() => {
-    if (!activeRef.current) return;
-    if (eventSourceRef.current) {
-      try {
-        eventSourceRef.current.close();
-      } catch {
-        // ignore
-      }
-    }
-
-    const es = new EventSource('/api/stream');
-    eventSourceRef.current = es;
-
-    const handleMessage = (event: MessageEvent<string>) => {
+  const refreshMatches = useCallback(
+    async (forceSync = false) => {
       if (!activeRef.current) return;
       try {
-        const parsed = JSON.parse(event.data) as StreamPayload;
-        applyPayload(parsed);
-        setStreamConnected(true);
-      } catch {
-        // ignore malformed chunk
-      }
-    };
-
-    es.addEventListener('snapshot', handleMessage as EventListener);
-    es.addEventListener('update', handleMessage as EventListener);
-    es.onopen = () => {
-      if (activeRef.current) setStreamConnected(true);
-    };
-    es.onerror = () => {
-      if (activeRef.current) setStreamConnected(false);
-    };
-  }, [applyPayload]);
-
-  useEffect(() => {
-    activeRef.current = true;
-
-    fetch('/api/matches')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: StreamPayload | null) => {
-        if (activeRef.current && data) {
+        const res = await authorizedFetch(forceSync ? '/api/sync' : '/api/matches', {
+          method: forceSync ? 'POST' : 'GET',
+          ...(forceSync
+            ? {
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ force: true }),
+              }
+            : {}),
+        });
+        if (res && res.ok) {
+          const data = (await res.json()) as StreamPayload;
           applyPayload(data);
+        } else if (res && (res.status === 401 || res.status === 403)) {
+          clearStateAndCaches();
         }
-      })
-      .catch(() => {
-        if (activeRef.current) setIsLoading(false);
+      } catch {
+        // ignore transient network errors
+      } finally {
+        if (activeRef.current) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [applyPayload, authorizedFetch, clearStateAndCaches]
+  );
+
+  const closeStream = useCallback(() => {
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    if (streamAbortRef.current) {
+      streamAbortRef.current.abort();
+      streamAbortRef.current = null;
+    }
+    setStreamConnected(false);
+  }, []);
+
+  const connectStream = useCallback(async () => {
+    if (!activeRef.current) return;
+    closeStream();
+
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
+
+    try {
+      const token = await getIdToken();
+      if (!token || !activeRef.current || controller.signal.aborted) {
+        return;
+      }
+
+      const res = await fetch('/api/stream', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'text/event-stream',
+        },
+        signal: controller.signal,
       });
 
-    connectEventSource();
+      if (!res.ok || !res.body) {
+        setStreamConnected(false);
+        if (res.status === 401 || res.status === 403) {
+          clearStateAndCaches();
+          return;
+        }
+        throw new Error(`Stream HTTP ${res.status}`);
+      }
+
+      if (!activeRef.current || controller.signal.aborted) return;
+      setStreamConnected(true);
+      lastStreamEventAtRef.current = Date.now();
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (activeRef.current && !controller.signal.aborted) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let boundaryIndex = buffer.indexOf('\n\n');
+        while (boundaryIndex !== -1) {
+          const rawEvent = buffer.slice(0, boundaryIndex);
+          buffer = buffer.slice(boundaryIndex + 2);
+          boundaryIndex = buffer.indexOf('\n\n');
+
+          const dataLines = rawEvent
+            .split('\n')
+            .filter((line) => line.startsWith('data:'))
+            .map((line) => line.slice(5).trim());
+
+          if (dataLines.length > 0) {
+            try {
+              const parsed = JSON.parse(dataLines.join('\n')) as StreamPayload;
+              applyPayload(parsed);
+            } catch {
+              // ignore malformed SSE chunk
+            }
+          }
+        }
+      }
+    } catch {
+      if (!controller.signal.aborted && activeRef.current) {
+        setStreamConnected(false);
+      }
+    } finally {
+      if (activeRef.current && !controller.signal.aborted) {
+        setStreamConnected(false);
+        reconnectTimerRef.current = window.setTimeout(() => {
+          void connectStream();
+        }, 4000);
+      }
+    }
+  }, [applyPayload, clearStateAndCaches, closeStream, getIdToken]);
+
+  useEffect(() => {
+    activeRef.current = enabled;
+
+    if (!enabled) {
+      closeStream();
+      clearStateAndCaches();
+      return;
+    }
+
+    setIsLoading(true);
+    void refreshMatches(false);
+    void connectStream();
 
     const handleResume = () => {
+      if (!activeRef.current) return;
       if (document.visibilityState === 'visible') {
-        if (
-          !eventSourceRef.current ||
-          eventSourceRef.current.readyState === EventSource.CLOSED
-        ) {
-          connectEventSource();
+        if (!streamAbortRef.current || streamAbortRef.current.signal.aborted) {
+          void connectStream();
         }
         void refreshMatches(false);
       }
     };
     const handleOnline = () => {
-      connectEventSource();
+      if (!activeRef.current) return;
+      void connectStream();
       void refreshMatches(false);
     };
 
@@ -168,74 +269,75 @@ export function usePadelLiveStream() {
 
     return () => {
       activeRef.current = false;
-      eventSourceRef.current?.close();
-      eventSourceRef.current = null;
+      closeStream();
       document.removeEventListener('visibilitychange', handleResume);
       window.removeEventListener('online', handleOnline);
     };
-  }, [applyPayload, connectEventSource, refreshMatches]);
+  }, [clearStateAndCaches, closeStream, connectStream, enabled, refreshMatches]);
 
-  // Watchdog: if Live Feed is ON and SSE closes or goes silent >14s, reconnect & sync via REST
+  // Watchdog: if Live Feed is ON and stream goes silent >14s, reconnect & sync via REST
   useEffect(() => {
-    if (!autoLiveEnabled) return;
+    if (!enabled || !autoLiveEnabled) return;
     const timer = window.setInterval(() => {
-      const es = eventSourceRef.current;
-      if (!es || es.readyState === EventSource.CLOSED) {
-        connectEventSource();
+      if (!activeRef.current) return;
+      if (!streamAbortRef.current || streamAbortRef.current.signal.aborted) {
+        void connectStream();
       }
       if (Date.now() - lastStreamEventAtRef.current > 14000) {
         void refreshMatches(false);
       }
     }, 10000);
     return () => window.clearInterval(timer);
-  }, [autoLiveEnabled, connectEventSource, refreshMatches]);
+  }, [autoLiveEnabled, connectStream, enabled, refreshMatches]);
 
   const scoreManualPoint = useCallback(
     async (matchId: string, side: 'A' | 'B', shot?: string) => {
-      const res = await fetch(`/api/matches/${encodeURIComponent(matchId)}/point`, {
+      if (!activeRef.current) return;
+      const res = await authorizedFetch(`/api/matches/${encodeURIComponent(matchId)}/point`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ side, shot }),
       });
-      if (res.ok) {
+      if (res && res.ok) {
         const data = (await res.json()) as StreamPayload;
         applyPayload(data);
       }
     },
-    [applyPayload]
+    [applyPayload, authorizedFetch]
   );
 
   const resetMatch = useCallback(
     async (matchId: string) => {
-      const res = await fetch(`/api/matches/${encodeURIComponent(matchId)}/reset`, {
+      if (!activeRef.current) return;
+      const res = await authorizedFetch(`/api/matches/${encodeURIComponent(matchId)}/reset`, {
         method: 'POST',
       });
-      if (res.ok) {
+      if (res && res.ok) {
         const data = (await res.json()) as StreamPayload;
         applyPayload(data);
       }
     },
-    [applyPayload]
+    [applyPayload, authorizedFetch]
   );
 
-  const toggleAutoLive = useCallback(async (enabled?: boolean) => {
-    const res = await fetch('/api/stream/toggle', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(typeof enabled === 'boolean' ? { enabled } : {}),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as StreamPayload;
-      applyPayload(data);
-      if (
-        data.autoLiveEnabled &&
-        (!eventSourceRef.current ||
-          eventSourceRef.current.readyState === EventSource.CLOSED)
-      ) {
-        connectEventSource();
+  const toggleAutoLive = useCallback(
+    async (nextEnabled?: boolean) => {
+      if (!activeRef.current) return;
+      const res = await authorizedFetch('/api/stream/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(typeof nextEnabled === 'boolean' ? { enabled: nextEnabled } : {}),
+      });
+      if (res && res.ok) {
+        const data = (await res.json()) as StreamPayload;
+        applyPayload(data);
+        if (data.autoLiveEnabled && !streamConnected) {
+          void connectStream();
+        }
       }
-    }
-  }, [applyPayload, connectEventSource]);
+    },
+    [applyPayload, authorizedFetch, connectStream, streamConnected]
+  );
 
   return {
     matches,
