@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../hooks/useLanguage';
 import { formatGoogleMatchStats } from '../padel/scoring';
 import type { OfficialStatCategory, OfficialStatRow, OfficialStatScope, PadelMatch } from '../padel/types';
+import type { TranslationKey } from '../utils/i18n';
 import {
   STAT_SCOPE_PREFIX,
   readStoredString,
@@ -12,15 +14,16 @@ interface MatchStatsPanelProps {
   compact?: boolean;
 }
 
-const CATEGORY_TITLES: Record<OfficialStatCategory, string> = {
-  points: 'Points & Streaks',
-  service: 'Service',
-  return: 'Return',
+const CATEGORY_TITLE_KEYS: Record<OfficialStatCategory, TranslationKey> = {
+  points: 'stats.points',
+  service: 'stats.service',
+  return: 'stats.return',
 };
 
 const CATEGORY_ORDER: OfficialStatCategory[] = ['points', 'service', 'return'];
 
 export const MatchStatsPanel: React.FC<MatchStatsPanelProps> = ({ match, compact = false }) => {
+  const { t } = useLanguage();
   const scopes: OfficialStatScope[] =
     match.officialStatScopes && match.officialStatScopes.length > 0
       ? match.officialStatScopes
@@ -68,10 +71,10 @@ export const MatchStatsPanel: React.FC<MatchStatsPanelProps> = ({ match, compact
     return (
       <p className="py-3 text-center text-xs text-slate-600 dark:text-slate-400">
         {match.status === 'LIVE'
-          ? `Match in ${(match.statusLabel || 'live play').toLowerCase()} — official match statistics will appear live once the first points are played.`
+          ? t('stats.waitingLive')
           : match.status === 'FINAL'
-            ? 'Detailed official match statistics are not available for this completed tie.'
-            : `Official match statistics will stream live once play begins on ${match.court}.`}
+            ? t('stats.unavailableFinal')
+            : `${t('stats.waitingUpcoming')} ${match.court}.`}
       </p>
     );
   }
@@ -164,7 +167,7 @@ export const MatchStatsPanel: React.FC<MatchStatsPanelProps> = ({ match, compact
             return (
               <div key={cat} className="space-y-3">
                 <p className="border-b border-slate-200 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  {CATEGORY_TITLES[cat]}
+                  {t(CATEGORY_TITLE_KEYS[cat])}
                 </p>
                 <div className="space-y-2.5">{catRows.map(renderStatRow)}</div>
               </div>

@@ -22,6 +22,7 @@ import {
   getSituationLabel,
 } from '../padel/scoring';
 import type { useCommentaryFeed } from '../hooks/useCommentaryFeed';
+import { useLanguage } from '../hooks/useLanguage';
 import type { PadelMatch, UpcomingTournament } from '../padel/types';
 import { triggerHaptic } from '../utils/haptics';
 import {
@@ -87,6 +88,7 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
   onToggleAutoLive,
   commentary,
 }) => {
+  const { lang, t } = useLanguage();
   const [imgFailed, setImgFailed] = useState(false);
   const [expandedMatchIds, setExpandedMatchIds] = useState<Set<string>>(() =>
     readStoredIdSet(EXPANDED_LIVE_STATS_KEY)
@@ -122,10 +124,10 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-          {featured ? featured.tournament : 'Premier Padel Tour · Live Courts'}
+          {featured ? featured.tournament : t('live.defaultSubtitle')}
         </p>
         <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
-          Live Centre Court Scoreboard
+          {t('live.title')}
         </h1>
       </div>
 
@@ -146,7 +148,9 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
             }`}
             aria-hidden="true"
           />
-          {favoritesFilterActive ? `Favorites Only (${matches.length})` : 'Favorites Filter'}
+          {favoritesFilterActive
+            ? `${t('live.favoritesOnly')} (${matches.length})`
+            : t('live.favoritesFilter')}
         </button>
         <button
           type="button"
@@ -156,12 +160,12 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
           {autoLiveEnabled ? (
             <>
               <Pause className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-              Pause Live Feed
+              {t('live.pauseFeed')}
             </>
           ) : (
             <>
               <Play className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-              Resume Live Feed
+              {t('live.resumeFeed')}
             </>
           )}
         </button>
@@ -179,7 +183,7 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
           }`}
         >
           <Power className="h-3.5 w-3.5" aria-hidden="true" />
-          {nowBarEnabled ? 'Now Bar: ON' : 'Now Bar: OFF'}
+          {nowBarEnabled ? t('live.nowBarOn') : t('live.nowBarOff')}
         </button>
         <button
           type="button"
@@ -187,7 +191,7 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-[#1A202E] dark:text-white dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
         >
           <Smartphone className="h-3.5 w-3.5 text-[#C8F135]" aria-hidden="true" />
-          Now Bar View
+          {lang === 'es' ? 'Vista Now Bar' : 'Now Bar View'}
         </button>
         <button
           type="button"
@@ -226,13 +230,21 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
           <Star className="mx-auto h-7 w-7 text-slate-400 dark:text-slate-500" aria-hidden="true" />
           <h2 className="mt-3 font-display text-xl font-bold text-slate-900 dark:text-white">
             {favoritesFilterActive
-              ? 'No matches match your saved Favorites'
-              : 'No matches available right now'}
+              ? lang === 'es'
+                ? 'Ningún partido coincide con tus Favoritos'
+                : 'No matches match your saved Favorites'
+              : lang === 'es'
+                ? 'No hay partidos disponibles ahora mismo'
+                : 'No matches available right now'}
           </h2>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
             {favoritesFilterActive
-              ? 'Save players or tournaments in the Favorites tab, or switch back to view all active courts.'
-              : 'Live scores will appear here once tournament play starts.'}
+              ? lang === 'es'
+                ? 'Guarda jugadores o torneos en Favoritos o vuelve a mostrar todas las pistas activas.'
+                : 'Save players or tournaments in the Favorites tab, or switch back to view all active courts.'
+              : lang === 'es'
+                ? 'Los marcadores en vivo aparecerán aquí cuando comience el torneo.'
+                : 'Live scores will appear here once tournament play starts.'}
           </p>
           {favoritesFilterActive && (
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
@@ -241,14 +253,16 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                 onClick={onOpenFavorites}
                 className="min-h-[44px] rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
               >
-                Manage Favorites
+                {lang === 'es' ? 'Gestionar Favoritos' : 'Manage Favorites'}
               </button>
               <button
                 type="button"
                 onClick={handleToggleFavFilter}
                 className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
               >
-                Show All Matches ({totalMatchesCount})
+                {lang === 'es'
+                  ? `Ver todos (${totalMatchesCount})`
+                  : `Show All Matches (${totalMatchesCount})`}
               </button>
             </div>
           )}
@@ -368,20 +382,20 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
               }`}
             >
               <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-              {isPinned ? 'Pinned to Now Bar' : 'Pin to Now Bar'}
+              {isPinned ? t('live.pinned') : t('live.pinNowBar')}
             </button>
           </div>
 
           {/* Scoreboard Rows */}
           <div className="mt-5 space-y-3 sm:mt-6 sm:space-y-4">
             <div className="grid grid-cols-[1fr_auto_auto] items-center gap-2 text-xs font-medium text-slate-300 sm:gap-8">
-              <span>Pair</span>
+              <span>{lang === 'es' ? 'Pareja' : 'Pair'}</span>
               <div className="grid w-[68px] grid-cols-3 gap-1 text-center sm:w-36 sm:gap-4">
                 <span>S1</span>
                 <span>S2</span>
                 <span>S3</span>
               </div>
-              <span className="w-10 text-right sm:w-20">Game</span>
+              <span className="w-10 text-right sm:w-20">{lang === 'es' ? 'Juego' : 'Game'}</span>
             </div>
 
             {/* Team A Row */}
@@ -482,9 +496,18 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                   : featured.lastPointSummary}
               </p>
               <p className="text-xs text-slate-300">
-                S26 Now Bar Chip: <span className="font-mono-tabular text-white">{nowBarPreview.compactChip}</span>
+                {lang === 'es' ? 'Chip Now Bar:' : 'S26 Now Bar Chip:'}{' '}
+                <span className="font-mono-tabular text-white">{nowBarPreview.compactChip}</span>
                 <span aria-hidden="true"> · </span>
-                <span>{streamConnected ? 'Real-time stream connected' : 'Reconnecting stream'}</span>
+                <span>
+                  {streamConnected
+                    ? lang === 'es'
+                      ? 'Transmisión en tiempo real conectada'
+                      : 'Real-time stream connected'
+                    : lang === 'es'
+                      ? 'Reconectando transmisión'
+                      : 'Reconnecting stream'}
+                </span>
               </p>
             </div>
 
@@ -496,7 +519,7 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-600 bg-[#1A202E] px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#C8F135] active:scale-[0.97] disabled:opacity-40 whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5 text-[#C8F135]" aria-hidden="true" />
-                Point {featured.teamA.shortCode}
+                {lang === 'es' ? 'Punto' : 'Point'} {featured.teamA.shortCode}
               </button>
               <button
                 type="button"
@@ -505,7 +528,7 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-600 bg-[#1A202E] px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#C8F135] active:scale-[0.97] disabled:opacity-40 whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5 text-[#C8F135]" aria-hidden="true" />
-                Point {featured.teamB.shortCode}
+                {lang === 'es' ? 'Punto' : 'Point'} {featured.teamB.shortCode}
               </button>
               <button
                 type="button"
@@ -514,7 +537,7 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-600 bg-[#090B10] px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-400 hover:text-white active:scale-[0.97] whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset
+                {lang === 'es' ? 'Reiniciar' : 'Reset'}
               </button>
             </div>
           </div>
@@ -609,10 +632,12 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                Full Match Statistics
+                {lang === 'es' ? 'Estadísticas completas del partido' : 'Full Match Statistics'}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Points, service &amp; return metrics across full match and individual sets
+                {lang === 'es'
+                  ? 'Puntos, saque y resto en el partido completo y por cada set'
+                  : 'Points, service & return metrics across full match and individual sets'}
               </p>
             </div>
           </div>
@@ -646,12 +671,22 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
         <section aria-label="All tournament courts" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {favoritesFilterActive ? 'Other Favorite Courts' : 'Other Courts & Sessions'}
+              {favoritesFilterActive
+                ? lang === 'es'
+                  ? 'Otras pistas favoritas'
+                  : 'Other Favorite Courts'
+                : lang === 'es'
+                  ? 'Otras pistas y sesiones'
+                  : 'Other Courts & Sessions'}
             </h2>
             <span className="text-xs text-slate-600 dark:text-slate-400">
               {favoritesFilterActive
-                ? `Filtered to Favorites (${matches.length} of ${totalMatchesCount} matches)`
-                : 'Select a court to inspect or pin to your S26 Now Bar'}
+                ? lang === 'es'
+                  ? `Filtrado a Favoritos (${matches.length} de ${totalMatchesCount} partidos)`
+                  : `Filtered to Favorites (${matches.length} of ${totalMatchesCount} matches)`
+                : lang === 'es'
+                  ? 'Selecciona una pista para inspeccionarla o fijarla en Now Bar'
+                  : 'Select a court to inspect or pin to your S26 Now Bar'}
             </span>
           </div>
 
@@ -766,17 +801,17 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                       onClick={() => onSelectMatch(match.id)}
                       className="min-h-[44px] text-xs font-semibold text-slate-700 transition hover:text-slate-950 dark:text-slate-300 dark:hover:text-white whitespace-nowrap"
                     >
-                      Focus
+                      {lang === 'es' ? 'Ver' : 'Focus'}
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleMatchStats(match.id)}
                       aria-expanded={isExpanded}
                       aria-controls={statsPanelId}
-                      aria-label={`${isExpanded ? 'Hide' : 'Show'} match statistics for ${match.teamA.shortCode} vs ${match.teamB.shortCode}`}
+                      aria-label={`${isExpanded ? t('live.hideStats') : t('live.viewStats')} ${match.teamA.shortCode} vs ${match.teamB.shortCode}`}
                       className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-slate-700 transition hover:text-slate-950 dark:text-slate-300 dark:hover:text-white whitespace-nowrap"
                     >
-                      {isExpanded ? 'Hide Stats' : 'Match Stats'}
+                      {isExpanded ? t('live.hideStats') : t('live.viewStats')}
                       {isExpanded ? (
                         <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
@@ -795,7 +830,7 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                     }`}
                   >
                     <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-                    {pinned ? 'On Now Bar' : 'Pin Now Bar'}
+                    {pinned ? t('live.pinned') : t('live.pinNowBar')}
                   </button>
                 </div>
               </article>
@@ -807,14 +842,18 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
         favoritesFilterActive && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
             <span>
-              Showing {matches.length} of {totalMatchesCount} tournament matches matching your saved Favorites.
+              {lang === 'es'
+                ? `Mostrando ${matches.length} de ${totalMatchesCount} partidos que coinciden con tus Favoritos.`
+                : `Showing ${matches.length} of ${totalMatchesCount} tournament matches matching your saved Favorites.`}
             </span>
             <button
               type="button"
               onClick={handleToggleFavFilter}
               className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-white"
             >
-              Show All Matches ({totalMatchesCount})
+              {lang === 'es'
+                ? `Ver todos (${totalMatchesCount})`
+                : `Show All Matches (${totalMatchesCount})`}
             </button>
           </div>
         )

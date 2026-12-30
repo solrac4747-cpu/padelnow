@@ -1,0 +1,603 @@
+export type AppLanguage = 'es' | 'en';
+
+export const LANG_STORAGE_KEY = 'padelnow_lang';
+
+export function parseStoredLanguage(raw: string | null | undefined): AppLanguage | null {
+  if (!raw) return null;
+  const norm = raw.trim().toLowerCase();
+  if (norm === 'es' || norm.startsWith('es-')) return 'es';
+  if (norm === 'en' || norm.startsWith('en-')) return 'en';
+  return null;
+}
+
+export function getInitialLanguage(): AppLanguage {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = parseStoredLanguage(localStorage.getItem(LANG_STORAGE_KEY));
+      if (saved) return saved;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'es';
+}
+
+export const TRANSLATIONS = {
+  es: {
+    // Common
+    'common.on': 'ON',
+    'common.off': 'OFF',
+    'common.all': 'Todos',
+    'common.live': 'En vivo',
+    'common.upcoming': 'Próximo',
+    'common.final': 'Finalizado',
+    'common.men': 'Masculino',
+    'common.women': 'Femenino',
+    'common.allTours': 'Todas',
+    'common.signOut': 'Cerrar sesión',
+    'common.superAdmin': 'Super Admin',
+    'common.authorized': 'Autorizado',
+    'common.back': 'Volver',
+    'common.retry': 'Reintentar carga',
+    'common.clearFilters': 'Limpiar filtros',
+    'common.prev': 'Ant',
+    'common.next': 'Sig',
+    'common.vs': 'vs',
+    'common.dismiss': 'Cerrar notificación',
+    'common.loadingSession': 'Recuperando sesión...',
+    'common.checkingAccess': 'Verificando permisos...',
+
+    // Navigation & Drawer
+    'nav.live': 'Live',
+    'nav.draw': 'Draw',
+    'nav.tournaments': 'Torneos',
+    'nav.favorites': 'Favoritos',
+    'nav.nowbar': 'Now Bar',
+    'nav.alerts': 'Alertas',
+    'nav.settings': 'Ajustes',
+    'nav.admin': 'Admin',
+    'nav.alertsReady': 'Alertas activas',
+    'nav.enableAlerts': 'Activar alertas',
+    'nav.openMenu': 'Abrir menú lateral',
+    'nav.closeMenu': 'Cerrar menú lateral',
+    'drawer.sectionTitle': 'Herramientas y ajustes',
+    'drawer.nowbarDesc': 'Vista previa y controles flotantes',
+    'drawer.alertsDesc': 'Alertas en vivo y notificaciones',
+    'drawer.settingsDesc': 'Idioma, tema visual y audio',
+    'drawer.adminDesc': 'Autorizar cuentas y accesos',
+
+    // Login & Pending Approval
+    'login.privateAccess': 'Acceso privado',
+    'login.title': 'Marcadores en vivo y estadísticas Premier Padel',
+    'login.desc':
+      'Inicia sesión con tu cuenta de Google para acceder a resultados en tiempo real, calendario oficial y Now Bar. Tu sesión permanecerá guardada en este dispositivo.',
+    'login.continueGoogle': 'Continuar con Google',
+    'login.connecting': 'Conectando con Google...',
+    'login.footnote':
+      'Las cuentas nuevas quedan pendientes de autorización por el administrador salvo pre-autorización previa.',
+    'pending.badgePending': 'Pendiente',
+    'pending.badgeRevoked': 'Acceso restringido',
+    'pending.title': 'Esperando autorización',
+    'pending.descPendingPrefix': 'Tu cuenta',
+    'pending.descPendingSuffix':
+      'ha sido registrada correctamente y está pendiente de aprobación por el administrador para acceder a los marcadores en vivo, calendario y Now Bar.',
+    'pending.descRevokedPrefix': 'Tu cuenta',
+    'pending.descRevokedSuffix':
+      'no tiene permiso activo en este momento. Cuando el administrador vuelva a autorizarla, entrarás automáticamente a la información de torneos.',
+    'pending.realtimeNote':
+      'Suscripción en tiempo real activa: accederás automáticamente al aprobarse.',
+    'pending.checkStatus': 'Verificar estado',
+    'pending.checking': 'Verificando...',
+
+    // Settings
+    'settings.subtitle': 'Idioma, pantalla, accesibilidad y preferencias del dispositivo',
+    'settings.title': 'Ajustes',
+    'settings.languageTitle': 'Idioma de la interfaz',
+    'settings.languageDesc': 'Cambia al instante todos los textos de PadelNow entre español e inglés.',
+    'settings.langEs': 'Español',
+    'settings.langEn': 'English',
+    'settings.langActive': 'Activo',
+    'settings.themeTitle': 'Tema visual',
+    'settings.themeDesc': 'Alterna entre modo nocturno de bajo brillo y modo día para exteriores.',
+    'settings.midnightMode': 'Modo Noche',
+    'settings.midnightDesc': 'Superficie oscura optimizada para pistas indoor, noche y pantallas AMOLED.',
+    'settings.dayMode': 'Modo Día',
+    'settings.dayDesc': 'Alto contraste claro pensado para ver el marcador bajo luz solar directa.',
+    'settings.dayModeOn': 'Modo Día: ON',
+    'settings.midnightModeOn': 'Modo Noche: ON',
+    'settings.bridgeTitle': 'Transmisión y puente de dispositivo',
+    'settings.autoLiveTitle': 'Actualización en vivo automática',
+    'settings.autoLiveDesc': 'Recibe cambios de marcador punto a punto automáticamente.',
+    'settings.nowBarTitle': 'Now Bar flotante y pantalla de bloqueo',
+    'settings.nowBarDesc': 'Muestra u oculta la barra flotante de marcador en vivo.',
+    'settings.mediaBridgeTitle': 'Controles multimedia Bluetooth (Coche / Reloj)',
+    'settings.mediaBridgeDesc':
+      'Permite cambiar de pista desde el volante o reloj. Déjalo OFF para ver solo tarjetas deportivas limpias.',
+    'settings.notificationsTitle': 'Notificaciones del navegador',
+    'settings.statusPrefix': 'Estado:',
+    'settings.configure': 'Configurar',
+    'settings.openNowBar': 'Abrir vista Now Bar',
+    'settings.openAndroidAuto': 'Abrir modo Android Auto',
+    'settings.authorizedAccount': 'Cuenta autorizada',
+
+    // Live Scoreboard
+    'live.defaultSubtitle': 'Premier Padel Tour · Pistas en vivo',
+    'live.title': 'Marcador en vivo',
+    'live.favoritesOnly': 'Solo favoritos',
+    'live.favoritesFilter': 'Filtro favoritos',
+    'live.pauseFeed': 'Pausar Live Feed',
+    'live.resumeFeed': 'Reanudar Live Feed',
+    'live.nowBarOn': 'Now Bar: ON',
+    'live.nowBarOff': 'Now Bar: OFF',
+    'live.viewStats': 'Ver estadísticas',
+    'live.hideStats': 'Ocultar estadísticas',
+    'live.pinNowBar': 'Fijar en Now Bar',
+    'live.pinned': 'Fijado',
+
+    // Draw / Order of Play
+    'draw.title': 'Orden de juego y resultados',
+    'draw.allTournaments': 'Todos los torneos',
+    'draw.statusAll': 'Todos',
+    'draw.statusLive': 'En vivo',
+    'draw.statusUpcoming': 'Próximos',
+    'draw.statusFinal': 'Finalizados',
+
+    // Tournaments
+    'tourn.subtitle': 'Calendario oficial Premier Padel · Major, P1, P2 y Tour Finals',
+    'tourn.title': 'Torneos',
+    'tourn.liveCount': 'En curso',
+    'tourn.upcomingCount': 'Próximos',
+    'tourn.finalCount': 'Finalizados',
+    'tourn.searchPlaceholder':
+      'Buscar torneo por ciudad, país o nombre (ej. Abu Dhabi, Miami, Madrid)...',
+    'tourn.backToList': 'Volver a Torneos',
+    'tourn.openDraw': 'Ver cuadro en vivo (Draw)',
+    'tourn.loading': 'Cargando calendario oficial de Premier Padel...',
+    'tourn.emptyFallback': 'Aún no se pudieron cargar los torneos próximos.',
+    'tourn.noMatchesFilter': 'No se encontraron torneos con ese criterio de búsqueda o filtro.',
+    'tourn.viewDetail': 'Ver detalle →',
+    'tourn.inProgress': 'En curso',
+    'tourn.finished': 'Finalizado',
+    'tourn.upcoming': 'Próximo',
+    'tourn.startsToday': 'Empieza hoy',
+    'tourn.startsTomorrow': 'Empieza mañana',
+    'tourn.startsInDays': 'Próximo · En {days} días',
+    'tourn.venue': 'Sede',
+    'tourn.venueTbd': 'Recinto oficial por confirmar',
+    'tourn.dates': 'Fechas',
+    'tourn.surface': 'Superficie',
+    'tourn.categories': 'Categorías',
+    'tourn.categoriesValue': 'Masculina y Femenina (Cuadros Oficiales)',
+    'tourn.tickets': 'Entradas',
+    'tourn.fipPointsTitle': 'Puntos Ranking FIP',
+    'tourn.menAndWomen': 'Masculino y Femenino',
+    'tourn.champions': 'Campeones',
+    'tourn.finalists': 'Finalistas',
+    'tourn.semifinals': 'Semifinales',
+    'tourn.quarterfinals': 'Cuartos',
+    'tourn.drawStatusTitle': 'Estado del cuadro y detalles',
+    'tourn.drawStatusLabel': 'Estado del cuadro',
+    'tourn.drawFinal': 'Cuadro finalizado',
+    'tourn.drawLive': 'En juego ahora',
+    'tourn.drawUpcoming': 'Por sortear / Próximamente',
+    'tourn.modalities': 'Modalidades',
+    'tourn.modalitiesValue': 'Main Draw Masculino y Femenino',
+    'tourn.prizeMoney': 'Prize Money',
+    'tourn.officialBall': 'Pelota oficial',
+    'tourn.keyDatesTitle': 'Fechas clave del cuadro principal',
+    'tourn.keyDatesDesc':
+      'Los cruces oficiales se publicarán al realizarse el sorteo oficial en sede.',
+    'tourn.mainDrawStart': 'Inicio Cuadro Principal',
+    'tourn.estSemis': 'Semifinales estimadas',
+    'tourn.championshipFinals': 'Finales de Campeonato',
+    'tourn.reminderActive': 'Recordatorio activo en Alertas',
+    'tourn.enableReminder': 'Activar recordatorio en Alertas',
+    'tourn.goAlerts': 'Ir a configurar Alertas',
+    'tourn.matchesTitle': 'Partidos y resultados',
+    'tourn.matchesSubtitle': 'Marcadores oficiales por set y acceso directo a Draw o Now Bar.',
+    'tourn.loadingMatches': 'Cargando partidos oficiales del torneo...',
+    'tourn.noMatchesYet':
+      'No hay partidos publicados disponibles para este torneo en este momento.',
+    'tourn.viewStats': 'Ver Stats',
+    'tourn.goDraw': 'Ir a Draw',
+    'tourn.season': 'Temporada',
+    'tourn.stopSingular': 'parada',
+    'tourn.stopPlural': 'paradas',
+    'tourn.nextTournamentBadge': 'Próximo torneo',
+    'tourn.viewCalendar': 'Ver calendario',
+    'tourn.showFewer': 'Ver menos',
+    'tourn.allUpcoming': 'Todos los próximos',
+    'tourn.upcomingStopsHeader': 'Próximas paradas Premier Padel',
+
+    // Match Stats
+    'stats.points': 'Puntos y rachas',
+    'stats.service': 'Saque',
+    'stats.return': 'Resto',
+    'stats.matchScope': 'Partido',
+    'stats.title': 'Estadísticas del partido',
+    'stats.unavailableFinal':
+      'Las estadísticas oficiales detalladas no están disponibles para este partido finalizado.',
+    'stats.waitingLive':
+      'Las estadísticas oficiales se mostrarán en vivo cuando se jueguen los primeros puntos.',
+    'stats.waitingUpcoming':
+      'Las estadísticas oficiales se transmitirán en vivo cuando comience el partido en',
+
+    // Favorites
+    'fav.subtitle': 'Lista personalizada · Jugadores y torneos',
+    'fav.title': 'Favoritos',
+    'fav.filterOn': 'Filtro marcador: ON',
+    'fav.filterOff': 'Filtrar solo favoritos',
+    'fav.openScoreboard': 'Ir al marcador en vivo',
+    'fav.savePlayers': 'Guardar jugadores',
+    'fav.savedHint': 'guardados · Los partidos de tus jugadores aparecerán en tu feed filtrado.',
+
+    // Alerts
+    'alerts.subtitle': 'Canales en tiempo real · Notificaciones push',
+    'alerts.title': 'Reglas de alertas e historial',
+    'alerts.permissionPrefix': 'Permiso navegador:',
+    'alerts.sendTest': 'Enviar alerta de prueba',
+    'alerts.frequencyTitle': 'Frecuencia de alertas',
+    'alerts.sound': 'Sonido de notificación',
+    'alerts.haptic': 'Vibración háptica',
+    'alerts.btBridge': 'Puente BT coche/reloj',
+    'alerts.followedPairs': 'Parejas seguidas de Premier Padel',
+    'alerts.followedPairsDesc':
+      'Recibe alertas automáticas cuando jueguen estas parejas, aunque otra pista esté fijada.',
+    'alerts.freq.crucial_only.label': 'Solo puntos cruciales',
+    'alerts.freq.crucial_only.desc':
+      'Break points, puntos de oro, set points, match points y cierre de sets.',
+    'alerts.freq.games_sets.label': 'Juegos y sets',
+    'alerts.freq.games_sets.desc':
+      'Cada juego completado, tie-break, set y punto crucial.',
+    'alerts.freq.every_point.label': 'Cada punto en vivo',
+    'alerts.freq.every_point.desc':
+      'Actualizaciones punto a punto en tiempo real para la pista fijada.',
+    'alerts.freq.sets_final.label': 'Solo sets y final',
+    'alerts.freq.sets_final.desc':
+      'Modo silencioso: avisa únicamente al terminar un set o el partido.',
+
+    // Now Bar Studio & Top Pill
+    'nowbar.subtitle': 'Samsung Galaxy S26 Ultra · Tarjeta deportiva y píldora en vivo',
+    'nowbar.title': 'Now Bar deportivo y estadísticas',
+    'nowbar.pillMode': 'Píldora',
+    'nowbar.cardMode': 'Tarjeta y Stats',
+    'nowbar.turnedOff': 'Now Bar desactivada',
+    'nowbar.enable': 'Activar',
+    'nowbar.offBanner': 'Now Bar OFF · Mostrar marcador en vivo',
+    'nowbar.turnOff': 'Apagar',
+    'nowbar.minimal': 'Minimizar',
+    'nowbar.autoCycle': 'Rotación auto',
+    'nowbar.pinnedFixed': 'Fijado',
+    'nowbar.setupTitle': 'Configuración de tarjeta deportiva en vivo',
+    'nowbar.setupDesc':
+      'Muestra el marcador en tiempo real, sets y estadísticas (Winners, Break Points, 1er Saque %) con estilo deportivo limpio.',
+    'nowbar.step1Title': '01. Instala PadelNow en la pantalla de inicio',
+    'nowbar.step1Desc':
+      'Ábrela en Chrome o Samsung Internet e instálala como app independiente para notificaciones persistentes en pantalla de bloqueo.',
+    'nowbar.step1Fallback': 'Menú del navegador → Añadir a pantalla de inicio',
+    'nowbar.step2Title': '02. Fijar tarjeta de marcador y estadísticas',
+    'nowbar.step2Desc':
+      'Actualiza una sola notificación deportiva en la pantalla de bloqueo con sets, punto actual y estadísticas en vivo.',
+    'nowbar.sendStatsCard': 'Enviar tarjeta de stats',
+    'nowbar.step3Title': '03. Controles multimedia Bluetooth (Opcional)',
+    'nowbar.step3Desc':
+      'Déjalo en OFF para tarjetas deportivas limpias. Actívalo solo si quieres cambiar de pista desde el coche o Galaxy Watch.',
+    'nowbar.testCrucialAlert': 'Probar alerta crucial',
+    'nowbar.step4Title': '04. Ajuste de tarjetas en One UI',
+    'nowbar.step4Desc':
+      'En tu Galaxy: Ajustes → Notificaciones → Pantalla de bloqueo → Tarjetas para ver marcador y estadísticas expandidas.',
+    'nowbar.showRef': 'Ver referencia técnica Android 16',
+    'nowbar.hideRef': 'Ocultar referencia técnica Android 16',
+    'nowbar.selectCourtTitle': 'Seleccionar pista fijada en Now Bar',
+    'nowbar.selectCourtDesc':
+      'El partido fijado se mantiene hasta que elijas otro o actives la rotación automática.',
+    'nowbar.autoRotateOn': 'Rotación auto: ON',
+    'nowbar.locked': 'Partido fijo',
+    'nowbar.noMatchesTitle': 'No hay partidos disponibles para Now Bar',
+    'nowbar.noMatchesDesc':
+      'Los partidos en vivo o programados de Premier Padel aparecerán aquí cuando estén disponibles.',
+    'nowbar.focusMatch': 'Ver partido',
+    'nowbar.cardSetup': 'Configurar tarjeta',
+
+    // Admin
+    'admin.subtitle': 'Panel exclusivo de Super Administrador',
+    'admin.title': 'Control de acceso y usuarios',
+  },
+  en: {
+    // Common
+    'common.on': 'ON',
+    'common.off': 'OFF',
+    'common.all': 'All',
+    'common.live': 'Live',
+    'common.upcoming': 'Upcoming',
+    'common.final': 'Final',
+    'common.men': 'Men',
+    'common.women': 'Women',
+    'common.allTours': 'All Tours',
+    'common.signOut': 'Sign out',
+    'common.superAdmin': 'Super Admin',
+    'common.authorized': 'Approved',
+    'common.back': 'Back',
+    'common.retry': 'Retry loading',
+    'common.clearFilters': 'Clear filters',
+    'common.prev': 'Prev',
+    'common.next': 'Next',
+    'common.vs': 'vs',
+    'common.dismiss': 'Dismiss notification',
+    'common.loadingSession': 'Restoring session...',
+    'common.checkingAccess': 'Checking access...',
+
+    // Navigation & Drawer
+    'nav.live': 'Live',
+    'nav.draw': 'Draw',
+    'nav.tournaments': 'Tournaments',
+    'nav.favorites': 'Favorites',
+    'nav.nowbar': 'Now Bar',
+    'nav.alerts': 'Alerts',
+    'nav.settings': 'Settings',
+    'nav.admin': 'Admin',
+    'nav.alertsReady': 'Alerts Ready',
+    'nav.enableAlerts': 'Enable Alerts',
+    'nav.openMenu': 'Open side menu',
+    'nav.closeMenu': 'Close side menu',
+    'drawer.sectionTitle': 'Tools & Settings',
+    'drawer.nowbarDesc': 'Preview and floating score controls',
+    'drawer.alertsDesc': 'Live alerts and push notifications',
+    'drawer.settingsDesc': 'Language, theme, and audio',
+    'drawer.adminDesc': 'Approve accounts and access',
+
+    // Login & Pending Approval
+    'login.privateAccess': 'Private Access',
+    'login.title': 'Live Premier Padel scores & official stats',
+    'login.desc':
+      'Sign in with your Google account to access real-time scores, official tournament calendar, and Now Bar. Your session stays saved on this device.',
+    'login.continueGoogle': 'Continue with Google',
+    'login.connecting': 'Connecting to Google...',
+    'login.footnote':
+      'New accounts remain pending approval by the administrator unless pre-authorized.',
+    'pending.badgePending': 'Pending',
+    'pending.badgeRevoked': 'Restricted',
+    'pending.title': 'Waiting for approval',
+    'pending.descPendingPrefix': 'Your account',
+    'pending.descPendingSuffix':
+      'has been registered and is pending approval from the administrator to access live scores, calendar, and Now Bar.',
+    'pending.descRevokedPrefix': 'Your account',
+    'pending.descRevokedSuffix':
+      'does not currently have active access. Once the administrator re-authorizes it, you will enter the app automatically.',
+    'pending.realtimeNote':
+      'Real-time subscription active: you will enter automatically once approved.',
+    'pending.checkStatus': 'Check status',
+    'pending.checking': 'Checking...',
+
+    // Settings
+    'settings.subtitle': 'Language, display, accessibility & device preferences',
+    'settings.title': 'Settings',
+    'settings.languageTitle': 'Interface language',
+    'settings.languageDesc': 'Switch all PadelNow interface labels instantly between Spanish and English.',
+    'settings.langEs': 'Español',
+    'settings.langEn': 'English',
+    'settings.langActive': 'Active',
+    'settings.themeTitle': 'Display Theme',
+    'settings.themeDesc': 'Switch between low-glare arena night mode and outdoor daylight legibility.',
+    'settings.midnightMode': 'Midnight Mode',
+    'settings.midnightDesc': 'Obsidian dark surface optimized for indoor arenas, night sessions, and AMOLED.',
+    'settings.dayMode': 'Day Mode',
+    'settings.dayDesc': 'High-contrast crisp surface engineered for direct sunlight viewing.',
+    'settings.dayModeOn': 'Day Mode: ON',
+    'settings.midnightModeOn': 'Midnight Mode: ON',
+    'settings.bridgeTitle': 'Live Stream & Device Bridge',
+    'settings.autoLiveTitle': 'Auto Live Ticker',
+    'settings.autoLiveDesc': 'Stream real-time point updates automatically.',
+    'settings.nowBarTitle': 'Floating & Lock-Screen Now Bar',
+    'settings.nowBarDesc': 'Show or hide the floating live score Now Bar.',
+    'settings.mediaBridgeTitle': 'Bluetooth Car & Watch Media Bridge (Optional)',
+    'settings.mediaBridgeDesc':
+      'Enables steering-wheel & Watch skip controls. Keep OFF for clean Sports Score Cards.',
+    'settings.notificationsTitle': 'Browser Notifications',
+    'settings.statusPrefix': 'Status:',
+    'settings.configure': 'Configure',
+    'settings.openNowBar': 'Open Now Bar Preview',
+    'settings.openAndroidAuto': 'Open Android Auto Mode',
+    'settings.authorizedAccount': 'Authorized account',
+
+    // Live Scoreboard
+    'live.defaultSubtitle': 'Premier Padel Tour · Live Courts',
+    'live.title': 'Live Centre Court Scoreboard',
+    'live.favoritesOnly': 'Favorites Only',
+    'live.favoritesFilter': 'Favorites Filter',
+    'live.pauseFeed': 'Pause Live Feed',
+    'live.resumeFeed': 'Resume Live Feed',
+    'live.nowBarOn': 'Now Bar: ON',
+    'live.nowBarOff': 'Now Bar: OFF',
+    'live.viewStats': 'View Stats',
+    'live.hideStats': 'Hide Stats',
+    'live.pinNowBar': 'Pin to Now Bar',
+    'live.pinned': 'Pinned',
+
+    // Draw / Order of Play
+    'draw.title': 'Order of Play & Results',
+    'draw.allTournaments': 'All Tournaments',
+    'draw.statusAll': 'All',
+    'draw.statusLive': 'Live',
+    'draw.statusUpcoming': 'Upcoming',
+    'draw.statusFinal': 'Final',
+
+    // Tournaments
+    'tourn.subtitle': 'Official Premier Padel calendar · Major, P1, P2 & Tour Finals',
+    'tourn.title': 'Tournaments',
+    'tourn.liveCount': 'Live',
+    'tourn.upcomingCount': 'Upcoming',
+    'tourn.finalCount': 'Finished',
+    'tourn.searchPlaceholder':
+      'Search by city, country, or name (e.g. Abu Dhabi, Miami, Madrid)...',
+    'tourn.backToList': 'Back to Tournaments',
+    'tourn.openDraw': 'View Live Draw',
+    'tourn.loading': 'Loading official Premier Padel calendar...',
+    'tourn.emptyFallback': 'Could not load upcoming tournaments yet.',
+    'tourn.noMatchesFilter': 'No tournaments match that search or filter.',
+    'tourn.viewDetail': 'View details →',
+    'tourn.inProgress': 'In Progress',
+    'tourn.finished': 'Finished',
+    'tourn.upcoming': 'Upcoming',
+    'tourn.startsToday': 'Starts today',
+    'tourn.startsTomorrow': 'Starts tomorrow',
+    'tourn.startsInDays': 'Upcoming · In {days} days',
+    'tourn.venue': 'Venue',
+    'tourn.venueTbd': 'Official venue TBD',
+    'tourn.dates': 'Dates',
+    'tourn.surface': 'Surface',
+    'tourn.categories': 'Categories',
+    'tourn.categoriesValue': "Men's & Women's (Official Draws)",
+    'tourn.tickets': 'Tickets',
+    'tourn.fipPointsTitle': 'FIP Ranking Points',
+    'tourn.menAndWomen': "Men & Women",
+    'tourn.champions': 'Champions',
+    'tourn.finalists': 'Finalists',
+    'tourn.semifinals': 'Semifinals',
+    'tourn.quarterfinals': 'Quarterfinals',
+    'tourn.drawStatusTitle': 'Draw Status & Details',
+    'tourn.drawStatusLabel': 'Draw status',
+    'tourn.drawFinal': 'Draw completed',
+    'tourn.drawLive': 'In progress now',
+    'tourn.drawUpcoming': 'To be drawn / Upcoming',
+    'tourn.modalities': 'Draws',
+    'tourn.modalitiesValue': "Men's & Women's Main Draw",
+    'tourn.prizeMoney': 'Prize Money',
+    'tourn.officialBall': 'Official ball',
+    'tourn.keyDatesTitle': 'Key main draw dates',
+    'tourn.keyDatesDesc':
+      'Official matchups will be published after the on-site draw.',
+    'tourn.mainDrawStart': 'Main Draw Start',
+    'tourn.estSemis': 'Estimated Semifinals',
+    'tourn.championshipFinals': 'Championship Finals',
+    'tourn.reminderActive': 'Reminder active in Alerts',
+    'tourn.enableReminder': 'Enable reminder in Alerts',
+    'tourn.goAlerts': 'Configure Alerts',
+    'tourn.matchesTitle': 'Matches & Results',
+    'tourn.matchesSubtitle': 'Official set scores with direct access to Draw or Now Bar.',
+    'tourn.loadingMatches': 'Loading official tournament matches...',
+    'tourn.noMatchesYet':
+      'No published matches are available for this tournament yet.',
+    'tourn.viewStats': 'View Stats',
+    'tourn.goDraw': 'Go to Draw',
+    'tourn.season': 'Season',
+    'tourn.stopSingular': 'stop',
+    'tourn.stopPlural': 'stops',
+    'tourn.nextTournamentBadge': 'Next Tournament',
+    'tourn.viewCalendar': 'View Calendar',
+    'tourn.showFewer': 'Show Fewer',
+    'tourn.allUpcoming': 'All Upcoming',
+    'tourn.upcomingStopsHeader': 'Upcoming Premier Padel Stops',
+
+    // Match Stats
+    'stats.points': 'Points & Streaks',
+    'stats.service': 'Service',
+    'stats.return': 'Return',
+    'stats.matchScope': 'Match',
+    'stats.title': 'Match Stats',
+    'stats.unavailableFinal':
+      'Detailed official match statistics are not available for this completed tie.',
+    'stats.waitingLive':
+      'Official match statistics will appear live once the first points are played.',
+    'stats.waitingUpcoming':
+      'Official match statistics will stream live once play begins on',
+
+    // Favorites
+    'fav.subtitle': 'Personalized Watchlist · Players & Tournaments',
+    'fav.title': 'Favorites',
+    'fav.filterOn': 'Scoreboard Filter: ON',
+    'fav.filterOff': 'Filter Scoreboard Only',
+    'fav.openScoreboard': 'Open Live Scoreboard',
+    'fav.savePlayers': 'Save Players',
+    'fav.savedHint': 'saved · Matches with any saved player appear in your filtered feed.',
+
+    // Alerts
+    'alerts.subtitle': 'Real-Time Push Channels · Notification Engine',
+    'alerts.title': 'Notification Rules & Alert Feed',
+    'alerts.permissionPrefix': 'Browser Permission:',
+    'alerts.sendTest': 'Send Test Notification',
+    'alerts.frequencyTitle': 'Alert Trigger Frequency',
+    'alerts.sound': 'Notification Sound',
+    'alerts.haptic': 'Haptic Vibrate',
+    'alerts.btBridge': 'Car/Watch BT Bridge',
+    'alerts.followedPairs': 'Followed Premier Padel Pairs',
+    'alerts.followedPairsDesc':
+      'Receive automatic alerts whenever these pairs play, even if another court is pinned.',
+    'alerts.freq.crucial_only.label': 'Crucial Points Only',
+    'alerts.freq.crucial_only.desc':
+      'Break points, Golden points, Set points, Match points, and Set results.',
+    'alerts.freq.games_sets.label': 'Games & Sets',
+    'alerts.freq.games_sets.desc':
+      'Every completed game, tie-break, set, and crucial point.',
+    'alerts.freq.every_point.label': 'Every Live Point',
+    'alerts.freq.every_point.desc':
+      'Real-time point-by-point updates for the pinned court.',
+    'alerts.freq.sets_final.label': 'Set & Match Results',
+    'alerts.freq.sets_final.desc':
+      'Quiet mode: notify only when a set or match finishes.',
+
+    // Now Bar Studio & Top Pill
+    'nowbar.subtitle': 'Samsung Galaxy S26 Ultra · Sports Live Score & Stats Card',
+    'nowbar.title': 'Live Sports Now Bar & Stats Card',
+    'nowbar.pillMode': 'Score Pill',
+    'nowbar.cardMode': 'Score & Stats Card',
+    'nowbar.turnedOff': 'Now Bar is turned off',
+    'nowbar.enable': 'Enable',
+    'nowbar.offBanner': 'Now Bar OFF · Show Live Score & Stats',
+    'nowbar.turnOff': 'Turn Off',
+    'nowbar.minimal': 'Minimal',
+    'nowbar.autoCycle': 'Auto-Cycle',
+    'nowbar.pinnedFixed': 'Pinned Fixed',
+    'nowbar.setupTitle': 'Google-Style Live Score & Stats Setup',
+    'nowbar.setupDesc':
+      'Display real-time match scores, set breakdowns, and live padel statistics (Winners, Break Points, 1st Serve %) like a clean sports score card.',
+    'nowbar.step1Title': '01. Install PadelNow to Home Screen',
+    'nowbar.step1Desc':
+      'Open in Chrome or Samsung Internet and install as a standalone app for persistent lock-screen sports notifications.',
+    'nowbar.step1Fallback': 'Browser Menu → Add to Home screen',
+    'nowbar.step2Title': '02. Pin Live Score & Stats Notification Card',
+    'nowbar.step2Desc':
+      'Updates a single sports notification on your lock screen with set score, game point, Winners, Break Points, and 1st Serve %.',
+    'nowbar.sendStatsCard': 'Send Live Stats Card',
+    'nowbar.step3Title': '03. Bluetooth Car / Watch Media Controls (Optional)',
+    'nowbar.step3Desc':
+      'Leave OFF for clean sports score cards. Turn ON only if you want car steering-wheel or Watch buttons to cycle courts.',
+    'nowbar.testCrucialAlert': 'Test Crucial Alert',
+    'nowbar.step4Title': '04. One UI Lock Screen Cards Settings',
+    'nowbar.step4Desc':
+      'On your Galaxy: Settings → Notifications → Lock screen notifications → Cards to display expanded scores and stats.',
+    'nowbar.showRef': 'View Android 16 Sports Live Update Reference',
+    'nowbar.hideRef': 'Hide Android 16 Sports Live Update Reference',
+    'nowbar.selectCourtTitle': 'Select Court Pinned to Now Bar',
+    'nowbar.selectCourtDesc':
+      'Pinned matches stay locked until you choose another court or turn on auto-rotate.',
+    'nowbar.autoRotateOn': 'Auto-Rotate: ON',
+    'nowbar.locked': 'Pinned Match: Locked',
+    'nowbar.noMatchesTitle': 'No matches available for Now Bar',
+    'nowbar.noMatchesDesc':
+      'Scheduled or live Premier Padel matches will appear here when available.',
+    'nowbar.focusMatch': 'Focus Match',
+    'nowbar.cardSetup': 'Live Card Setup',
+
+    // Admin
+    'admin.subtitle': 'Super Admin Console',
+    'admin.title': 'Access Control & Users',
+  },
+} as const;
+
+export type TranslationKey = keyof typeof TRANSLATIONS.es;
+
+export function translate(
+  lang: AppLanguage,
+  key: TranslationKey,
+  vars?: Record<string, string | number>
+): string {
+  const dict = TRANSLATIONS[lang] ?? TRANSLATIONS.es;
+  let text: string = dict[key] ?? TRANSLATIONS.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      text = text.replace(`{${k}}`, String(v));
+    }
+  }
+  return text;
+}

@@ -1,5 +1,18 @@
 import React from 'react';
-import { Bell, CarFront, LogOut, Moon, Pause, Play, Power, ShieldCheck, Smartphone, Sun } from 'lucide-react';
+import {
+  Bell,
+  CarFront,
+  Globe,
+  LogOut,
+  Moon,
+  Pause,
+  Play,
+  Power,
+  ShieldCheck,
+  Smartphone,
+  Sun,
+} from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
 import type { AppTheme } from '../hooks/useTheme';
 import type { AuthUserSummary } from '../padel/authTypes';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -41,22 +54,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   isSuperAdmin,
   onSignOut,
 }) => {
+  const { lang, setLang, t } = useLanguage();
   const notificationsGranted = notificationPermission === 'granted';
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div>
         <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-          Display, Accessibility & Galaxy S26 Ultra Preferences
+          {t('settings.subtitle')}
         </p>
         <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
-          Settings
+          {t('settings.title')}
         </h1>
       </div>
 
       {user && (
         <section
-          aria-label="Cuenta conectada con Google"
+          aria-label={t('settings.authorizedAccount')}
           className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:flex-row sm:items-center"
         >
           <div className="flex min-w-0 items-center gap-3.5">
@@ -79,7 +93,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </p>
                 <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
                   <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                  {isSuperAdmin ? 'Super Admin' : 'Cuenta autorizada'}
+                  {isSuperAdmin ? t('common.superAdmin') : t('settings.authorizedAccount')}
                 </span>
               </div>
               <p className="truncate text-xs text-slate-600 dark:text-slate-400">{user.email}</p>
@@ -92,24 +106,97 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-extrabold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
-            Cerrar sesión
+            {t('common.signOut')}
           </button>
         </section>
       )}
 
+      {/* Language Selector Card */}
+      <section
+        aria-label={t('settings.languageTitle')}
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:p-6"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <Globe
+                className="h-4 w-4 shrink-0 text-emerald-700 dark:text-[#C8F135]"
+                aria-hidden="true"
+              />
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {t('settings.languageTitle')}
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+              {t('settings.languageDesc')}
+            </p>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label={t('settings.languageTitle')}
+            className="grid grid-cols-2 gap-2.5 sm:w-auto sm:min-w-[260px]"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={lang === 'es'}
+              onClick={() => setLang('es')}
+              className={`flex min-h-[46px] items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left transition ${
+                lang === 'es'
+                  ? 'border-emerald-600 bg-emerald-600/10 text-slate-950 dark:border-[#C8F135] dark:bg-[#C8F135]/10 dark:text-white'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 dark:border-slate-800 dark:bg-[#090B10] dark:text-slate-300 dark:hover:border-slate-600'
+              }`}
+            >
+              <span className="flex items-center gap-2 text-xs font-extrabold">
+                <span aria-hidden="true">🇪🇸</span>
+                {t('settings.langEs')}
+              </span>
+              {lang === 'es' && (
+                <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white dark:bg-[#C8F135] dark:text-[#090B10]">
+                  {t('common.on')}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={lang === 'en'}
+              onClick={() => setLang('en')}
+              className={`flex min-h-[46px] items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left transition ${
+                lang === 'en'
+                  ? 'border-emerald-600 bg-emerald-600/10 text-slate-950 dark:border-[#C8F135] dark:bg-[#C8F135]/10 dark:text-white'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 dark:border-slate-800 dark:bg-[#090B10] dark:text-slate-300 dark:hover:border-slate-600'
+              }`}
+            >
+              <span className="flex items-center gap-2 text-xs font-extrabold">
+                <span aria-hidden="true">🇬🇧</span>
+                {t('settings.langEn')}
+              </span>
+              {lang === 'en' && (
+                <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white dark:bg-[#C8F135] dark:text-[#090B10]">
+                  {t('common.on')}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Theme Appearance Card */}
         <section
-          aria-label="Display theme settings"
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none lg:col-span-7"
+          aria-label={t('settings.themeTitle')}
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:p-6 lg:col-span-7"
         >
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
             <div>
               <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                Display Theme
+                {t('settings.themeTitle')}
               </h2>
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                Switch between outdoor sunlight legibility and low-glare arena viewing.
+                {t('settings.themeDesc')}
               </p>
             </div>
 
@@ -117,19 +204,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="button"
               role="switch"
               aria-checked={theme === 'day'}
-              aria-label="Switch between Midnight Mode and Day Mode"
+              aria-label={t('settings.themeTitle')}
               onClick={() => onChangeTheme(theme === 'midnight' ? 'day' : 'midnight')}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e] whitespace-nowrap"
             >
               {theme === 'day' ? (
                 <>
                   <Sun className="h-4 w-4" aria-hidden="true" />
-                  Day Mode: ON
+                  {t('settings.dayModeOn')}
                 </>
               ) : (
                 <>
                   <Moon className="h-4 w-4" aria-hidden="true" />
-                  Midnight Mode: ON
+                  {t('settings.midnightModeOn')}
                 </>
               )}
             </button>
@@ -152,7 +239,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]"
                     aria-hidden="true"
                   />
-                  <span>Midnight Mode</span>
+                  <span>{t('settings.midnightMode')}</span>
                 </div>
                 <span
                   className={`rounded-md px-2.5 py-0.5 text-xs font-extrabold ${
@@ -161,11 +248,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                   }`}
                 >
-                  {theme === 'midnight' ? 'ON' : 'OFF'}
+                  {theme === 'midnight' ? t('common.on') : t('common.off')}
                 </span>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Obsidian court surface optimized for indoor arenas, night sessions, and AMOLED battery efficiency.
+                {t('settings.midnightDesc')}
               </p>
             </button>
 
@@ -187,7 +274,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     }`}
                     aria-hidden="true"
                   />
-                  <span>Day Mode</span>
+                  <span>{t('settings.dayMode')}</span>
                 </div>
                 <span
                   className={`rounded-md px-2.5 py-0.5 text-xs font-extrabold ${
@@ -196,11 +283,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                   }`}
                 >
-                  {theme === 'day' ? 'ON' : 'OFF'}
+                  {theme === 'day' ? t('common.on') : t('common.off')}
                 </span>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                High-contrast crisp paper surface engineered for outdoor courtside viewing in direct sunlight.
+                {t('settings.dayDesc')}
               </p>
             </button>
           </div>
@@ -208,28 +295,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Live Stream & Device Integration Shortcuts */}
         <section
-          aria-label="Device and stream settings"
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none lg:col-span-5 space-y-5"
+          aria-label={t('settings.bridgeTitle')}
+          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:p-6 lg:col-span-5"
         >
           <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-            Live Stream & Device Bridge
+            {t('settings.bridgeTitle')}
           </h2>
 
           <div className="divide-y divide-slate-200 dark:divide-slate-800">
             <div className="flex items-center justify-between gap-4 py-3.5 first:pt-0">
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Auto Live Ticker
+                  {t('settings.autoLiveTitle')}
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Stream real-time point updates automatically.
+                  {t('settings.autoLiveDesc')}
                 </p>
               </div>
               <button
                 type="button"
                 aria-pressed={autoLiveEnabled}
                 onClick={onToggleAutoLive}
-                className={`inline-flex min-h-[44px] min-w-[76px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
+                className={`inline-flex min-h-[44px] min-w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
                   autoLiveEnabled
                     ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
                     : 'border border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
@@ -238,71 +325,72 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 {autoLiveEnabled ? (
                   <>
                     <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                    ON
+                    {t('common.on')}
                   </>
                 ) : (
                   <>
                     <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    OFF
+                    {t('common.off')}
                   </>
                 )}
               </button>
             </div>
 
             <div className="flex items-center justify-between gap-4 py-3.5">
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Floating &amp; Lock-Screen Now Bar
+                  {t('settings.nowBarTitle')}
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Show or hide the protruding live score Now Bar and OS media pill.
+                  {t('settings.nowBarDesc')}
                 </p>
               </div>
               <button
                 type="button"
                 aria-pressed={nowBarEnabled}
                 onClick={() => onToggleNowBar(!nowBarEnabled)}
-                className={`inline-flex min-h-[44px] min-w-[76px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
+                className={`inline-flex min-h-[44px] min-w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
                   nowBarEnabled
                     ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
                     : 'border border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
                 }`}
               >
                 <Power className="h-3.5 w-3.5" aria-hidden="true" />
-                {nowBarEnabled ? 'ON' : 'OFF'}
+                {nowBarEnabled ? t('common.on') : t('common.off')}
               </button>
             </div>
 
             <div className="flex items-center justify-between gap-4 py-3.5">
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Bluetooth Car &amp; Watch Media Bridge (Optional)
+                  {t('settings.mediaBridgeTitle')}
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Enables steering-wheel &amp; Watch skip controls (appears as a media widget on phone). Keep OFF for clean Sports Score Cards.
+                  {t('settings.mediaBridgeDesc')}
                 </p>
               </div>
               <button
                 type="button"
                 aria-pressed={mediaBridgeActive}
                 onClick={() => onToggleMediaBridge(!mediaBridgeActive)}
-                className={`min-h-[44px] min-w-[76px] rounded-lg px-3.5 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
+                className={`min-h-[44px] min-w-[72px] shrink-0 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
                   mediaBridgeActive
                     ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
                     : 'border border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
                 }`}
               >
-                {mediaBridgeActive ? 'ON' : 'OFF'}
+                {mediaBridgeActive ? t('common.on') : t('common.off')}
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-4 py-3.5">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+              <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Browser Notifications
+                  {t('settings.notificationsTitle')}
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Status: <span className="font-semibold">{notificationPermission}</span>
+                  {t('settings.statusPrefix')}{' '}
+                  <span className="font-semibold">{notificationPermission}</span>
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -310,14 +398,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   aria-pressed={notificationsGranted}
                   onClick={onRequestPermission}
-                  className={`inline-flex min-h-[44px] min-w-[76px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
+                  className={`inline-flex min-h-[44px] min-w-[72px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
                     notificationsGranted
                       ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
                       : 'border border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
                   }`}
                 >
                   <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                  {notificationsGranted ? 'ON' : 'OFF'}
+                  {notificationsGranted ? t('common.on') : t('common.off')}
                 </button>
                 {notificationsGranted && (
                   <button
@@ -325,7 +413,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     onClick={onOpenAlerts}
                     className="min-h-[44px] rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200 whitespace-nowrap"
                   >
-                    Configure
+                    {t('settings.configure')}
                   </button>
                 )}
               </div>
@@ -339,7 +427,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-900 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-white whitespace-nowrap"
                 >
                   <Smartphone className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-                  Open Now Bar Preview
+                  {t('settings.openNowBar')}
                 </button>
                 <button
                   type="button"
@@ -347,7 +435,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-900 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-white whitespace-nowrap"
                 >
                   <CarFront className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-                  Open Android Auto Mode
+                  {t('settings.openAndroidAuto')}
                 </button>
               </div>
 

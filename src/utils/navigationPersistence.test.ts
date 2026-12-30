@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  areNavSnapshotsEqual,
+  buildNavHistoryState,
   buildTabUrl,
+  parseNavHistoryState,
   parseValidTab,
   resolveInitialTab,
 } from './navigationPersistence.ts';
@@ -81,4 +84,53 @@ test('buildTabUrl uses WebView-safe query params without changing pathname or br
     'settings'
   );
   assert.equal(urlStripMatchOnOtherTab, '/?tab=settings');
+});
+
+test('buildNavHistoryState and parseNavHistoryState round-trip valid snapshots safely', () => {
+  const state = buildNavHistoryState({
+    tab: 'tournaments',
+    selectedTournamentSlug: 'abu-dhabi-p1-2027',
+    featuredMatchId: 'ignored-on-tournaments',
+    drawerOpen: true,
+    depth: 3,
+  });
+
+  assert.deepEqual(state, {
+    tab: 'tournaments',
+    selectedTournamentSlug: 'abu-dhabi-p1-2027',
+    drawerOpen: true,
+    isPadelNow: true,
+    depth: 3,
+  });
+
+  const parsed = parseNavHistoryState(state);
+  assert.deepEqual(parsed, state);
+
+  assert.equal(parseNavHistoryState(null), null);
+  assert.equal(parseNavHistoryState({ tab: 'live' }), null);
+  assert.equal(parseNavHistoryState({ isPadelNow: true, tab: 'invalid-tab' }), null);
+
+  const negativeDepth = parseNavHistoryState({
+    isPadelNow: true,
+    tab: 'live',
+    featuredMatchId: 'pp-101',
+    depth: -5,
+  });
+  assert.equal(negativeDepth?.depth, 0);
+  assert.equal(negativeDepth?.featuredMatchId, 'pp-101');
+});
+
+test('areNavSnapshotsEqual detects differences in tab, match, tournament, or drawer state', () => {
+  const base = { tab: 'live' as const, featuredMatchId: 'm1', selectedTournamentSlug: '', drawerOpen: false };
+  assert.equal(areNavSnapshotsEqual(base, { tab: 'live', featuredMatchId: 'm1' }), true);
+  assert.equal(areNavSnapshotsEqual(base, { tab: 'live', featuredMatchId: 'm1', drawerOpen: true }), false);
+  assert.equal(areNavSnapshotsEqual(base, { tab: 'live', featuredMatchId: 'm2' }), false);
+  assert.equal(areNavSnapshotsEqual(base, { tab: 'draw', featuredMatchId: 'm1' }), false);
+  assert.equal(
+    areNavSnapshotsEqual(
+      { tab: 'tournaments', selectedTournamentSlug: 'gijon-p2' },
+      { tab: 'tournaments', selectedTournamentSlug: 'cancun-p2' }
+    ),
+    false
+  );
 });

@@ -24,6 +24,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { useLanguage } from '../hooks/useLanguage';
 import type {
   AccessStatus,
   AuthUserSummary,
@@ -68,6 +69,7 @@ function formatDateTime(ms: number): string {
 }
 
 export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser }) => {
+  const { lang, t } = useLanguage();
   const [users, setUsers] = useState<UserAccessRecord[]>([]);
   const [preauthorized, setPreauthorized] = useState<PreauthorizedEmailRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -290,22 +292,24 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Super Admin · {currentUser.email}
+            {t('common.superAdmin')} · {currentUser.email}
           </div>
           <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
-            Control de Acceso
+            {t('admin.title')}
           </h1>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            Autoriza, revoca o pre-autoriza cuentas de Google en tiempo real.
+            {lang === 'es'
+              ? 'Autoriza, revoca o pre-autoriza cuentas de Google en tiempo real.'
+              : 'Approve, revoke, or pre-authorize Google accounts in real time.'}
           </p>
         </div>
 
         <div className="grid grid-cols-4 gap-2.5">
           {[
             { label: 'Total', value: counts.total, tone: 'text-slate-900 dark:text-white' },
-            { label: 'Pendientes', value: counts.pending, tone: 'text-amber-600 dark:text-amber-300' },
-            { label: 'Aprobados', value: counts.approved, tone: 'text-emerald-600 dark:text-[#C8F135]' },
-            { label: 'Revocados', value: counts.revoked, tone: 'text-rose-600 dark:text-rose-400' },
+            { label: lang === 'es' ? 'Pendientes' : 'Pending', value: counts.pending, tone: 'text-amber-600 dark:text-amber-300' },
+            { label: lang === 'es' ? 'Aprobados' : 'Approved', value: counts.approved, tone: 'text-emerald-600 dark:text-[#C8F135]' },
+            { label: lang === 'es' ? 'Revocados' : 'Revoked', value: counts.revoked, tone: 'text-rose-600 dark:text-rose-400' },
           ].map((stat) => (
             <div
               key={stat.label}
@@ -341,7 +345,9 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
         <div className="flex items-center gap-2">
           <MailPlus className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-            Pre-autorizar correos antes del primer inicio de sesión
+            {lang === 'es'
+              ? 'Pre-autorizar correos antes del primer inicio de sesión'
+              : 'Pre-authorize emails before first sign-in'}
           </h2>
         </div>
 
@@ -352,7 +358,7 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
             value={preauthEmailInput}
             onChange={(e) => setPreauthEmailInput(e.target.value)}
             placeholder="invitado@gmail.com"
-            aria-label="Correo electrónico a pre-autorizar"
+            aria-label={lang === 'es' ? 'Correo electrónico a pre-autorizar' : 'Email to pre-authorize'}
             className="min-h-[44px] rounded-xl border border-slate-300 bg-slate-50 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#090B10] dark:text-white dark:focus:border-[#C8F135] md:col-span-5"
           />
           <input
@@ -360,8 +366,8 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
             maxLength={160}
             value={preauthNoteInput}
             onChange={(e) => setPreauthNoteInput(e.target.value)}
-            placeholder="Nota opcional (ej. Entrenador / VIP)"
-            aria-label="Nota opcional"
+            placeholder={lang === 'es' ? 'Nota opcional (ej. Entrenador / VIP)' : 'Optional note (e.g. Coach / VIP)'}
+            aria-label={lang === 'es' ? 'Nota opcional' : 'Optional note'}
             className="min-h-[44px] rounded-xl border border-slate-300 bg-slate-50 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#090B10] dark:text-white dark:focus:border-[#C8F135] md:col-span-4"
           />
           <button
@@ -369,7 +375,13 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
             disabled={isSavingPreauth}
             className="min-h-[44px] rounded-xl bg-slate-950 px-4 text-xs font-extrabold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e] md:col-span-3"
           >
-            {isSavingPreauth ? 'Guardando...' : 'Pre-autorizar correo'}
+            {isSavingPreauth
+              ? lang === 'es'
+                ? 'Guardando...'
+                : 'Saving...'
+              : lang === 'es'
+                ? 'Pre-autorizar correo'
+                : 'Pre-authorize email'}
           </button>
         </form>
 
@@ -413,19 +425,19 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por nombre o correo..."
-              aria-label="Buscar usuarios"
+              placeholder={lang === 'es' ? 'Buscar por nombre o correo...' : 'Search by name or email...'}
+              aria-label={lang === 'es' ? 'Buscar usuarios' : 'Search users'}
               className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#090B10] dark:text-white dark:focus:border-[#C8F135]"
             />
           </div>
 
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={lang === 'es' ? 'Filtrar por estado' : 'Filter by status'}>
             {(
               [
-                { id: 'all', label: `Todos (${counts.total})` },
-                { id: 'pending', label: `Pendientes (${counts.pending})` },
-                { id: 'approved', label: `Aprobados (${counts.approved})` },
-                { id: 'revoked', label: `Revocados (${counts.revoked})` },
+                { id: 'all', label: `${t('common.all')} (${counts.total})` },
+                { id: 'pending', label: `${lang === 'es' ? 'Pendientes' : 'Pending'} (${counts.pending})` },
+                { id: 'approved', label: `${lang === 'es' ? 'Aprobados' : 'Approved'} (${counts.approved})` },
+                { id: 'revoked', label: `${lang === 'es' ? 'Revocados' : 'Revoked'} (${counts.revoked})` },
               ] as Array<{ id: StatusFilter; label: string }>
             ).map((tab) => {
               const active = statusFilter === tab.id;
@@ -451,7 +463,9 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
         <div className="mt-5 space-y-3">
           {filteredUsers.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-              No hay cuentas que coincidan con el filtro actual.
+              {lang === 'es'
+                ? 'No hay cuentas que coincidan con el filtro actual.'
+                : 'No accounts match the current filter.'}
             </div>
           ) : (
             filteredUsers.map((u) => {
@@ -503,7 +517,7 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
                         {u.email}
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        Solicitud: {formatDateTime(u.createdAtMs)}
+                        {lang === 'es' ? 'Solicitud:' : 'Requested:'} {formatDateTime(u.createdAtMs)}
                       </p>
                     </div>
                   </div>
@@ -512,7 +526,7 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
                     {isSelfSuperAdmin ? (
                       <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-500 dark:border-slate-800 dark:bg-[#121620] dark:text-slate-400">
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#C8F135]" aria-hidden="true" />
-                        Acceso permanente
+                        {lang === 'es' ? 'Acceso permanente' : 'Permanent access'}
                       </span>
                     ) : (
                       <>
@@ -524,7 +538,7 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
                             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-500 disabled:opacity-50 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
                           >
                             <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                            Autorizar
+                            {lang === 'es' ? 'Autorizar' : 'Approve'}
                           </button>
                         )}
 
@@ -536,7 +550,7 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
                             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-700 transition hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-300"
                           >
                             <UserX className="h-3.5 w-3.5" aria-hidden="true" />
-                            Revocar
+                            {lang === 'es' ? 'Revocar' : 'Revoke'}
                           </button>
                         )}
 
@@ -548,7 +562,7 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
                               onClick={() => void handleDeleteUser(u)}
                               className="min-h-[40px] rounded-lg bg-rose-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-rose-500 disabled:opacity-50"
                             >
-                              Confirmar
+                              {lang === 'es' ? 'Confirmar' : 'Confirm'}
                             </button>
                             <button
                               type="button"
@@ -556,7 +570,7 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
                               onClick={() => setConfirmDeleteUid(null)}
                               className="min-h-[40px] rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
                             >
-                              Cancelar
+                              {lang === 'es' ? 'Cancelar' : 'Cancel'}
                             </button>
                           </div>
                         ) : (
@@ -567,7 +581,7 @@ export const AdminAccessView: React.FC<AdminAccessViewProps> = ({ currentUser })
                             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Eliminar
+                            {lang === 'es' ? 'Eliminar' : 'Delete'}
                           </button>
                         )}
                       </>

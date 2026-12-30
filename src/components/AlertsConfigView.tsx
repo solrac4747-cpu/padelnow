@@ -1,6 +1,8 @@
 import React from 'react';
 import { Bell, Send, Volume2 } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
 import type { AlertEvent, AlertFrequency, AlertPreferences, PadelMatch } from '../padel/types';
+import type { TranslationKey } from '../utils/i18n';
 
 interface AlertsConfigViewProps {
   prefs: AlertPreferences;
@@ -14,26 +16,30 @@ interface AlertsConfigViewProps {
   onToggleMediaBridge: (enabled: boolean) => void;
 }
 
-const FREQUENCY_OPTIONS: Array<{ id: AlertFrequency; label: string; desc: string }> = [
+const FREQUENCY_OPTIONS: Array<{
+  id: AlertFrequency;
+  labelKey: TranslationKey;
+  descKey: TranslationKey;
+}> = [
   {
     id: 'crucial_only',
-    label: 'Crucial Points Only',
-    desc: 'Break points, Golden points, Set points, Match points, and Set results.',
+    labelKey: 'alerts.freq.crucial_only.label',
+    descKey: 'alerts.freq.crucial_only.desc',
   },
   {
     id: 'games_sets',
-    label: 'Games & Sets',
-    desc: 'Every completed game, tie-break, set, and crucial point.',
+    labelKey: 'alerts.freq.games_sets.label',
+    descKey: 'alerts.freq.games_sets.desc',
   },
   {
     id: 'every_point',
-    label: 'Every Live Point',
-    desc: 'Real-time point-by-point updates for the pinned court.',
+    labelKey: 'alerts.freq.every_point.label',
+    descKey: 'alerts.freq.every_point.desc',
   },
   {
     id: 'sets_final',
-    label: 'Set & Match Results',
-    desc: 'Quiet mode: notify only when a set or match finishes.',
+    labelKey: 'alerts.freq.sets_final.label',
+    descKey: 'alerts.freq.sets_final.desc',
   },
 ];
 
@@ -48,6 +54,7 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
   mediaBridgeActive,
   onToggleMediaBridge,
 }) => {
+  const { t } = useLanguage();
   const pairs = React.useMemo(() => {
     const map = new Map<string, { id: string; names: string; countries: string }>();
     for (const m of matches) {
@@ -76,10 +83,10 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-            Real-Time Push Channels · Galaxy S26 Ultra Notification Engine
+            {t('alerts.subtitle')}
           </p>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
-            Notification Rules & Alert Feed
+            {t('alerts.title')}
           </h1>
         </div>
 
@@ -95,7 +102,7 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
             }`}
           >
             <Bell className="h-4 w-4" aria-hidden="true" />
-            Browser Permission: {notificationsGranted ? 'ON' : 'OFF'}
+            {t('alerts.permissionPrefix')} {notificationsGranted ? t('common.on') : t('common.off')}
           </button>
 
           <button
@@ -104,21 +111,22 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
             className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-white dark:hover:border-[#C8F135] whitespace-nowrap"
           >
             <Send className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-            Send Test Notification
+            {t('alerts.sendTest')}
           </button>
         </div>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:p-6">
             <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
               <div>
                 <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                  Alert Trigger Frequency
+                  {t('alerts.frequencyTitle')}
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Browser permission: <span className="font-semibold text-slate-900 dark:text-slate-200">{permission}</span>
+                  {t('alerts.permissionPrefix')}{' '}
+                  <span className="font-semibold text-slate-900 dark:text-slate-200">{permission}</span>
                 </p>
               </div>
 
@@ -133,7 +141,7 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
                     : 'border border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
                 }`}
               >
-                {prefs.enabled ? 'ON' : 'OFF'}
+                {prefs.enabled ? t('common.on') : t('common.off')}
               </button>
             </div>
 
@@ -153,7 +161,7 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-bold">{opt.label}</p>
+                      <p className="text-sm font-bold">{t(opt.labelKey)}</p>
                       <span
                         className={`rounded-md px-2.5 py-0.5 text-xs font-extrabold shrink-0 ${
                           active
@@ -161,11 +169,11 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
                             : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                         }`}
                       >
-                        {active ? 'ON' : 'OFF'}
+                        {active ? t('common.on') : t('common.off')}
                       </span>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {opt.desc}
+                      {t(opt.descKey)}
                     </p>
                   </button>
                 );
@@ -184,7 +192,7 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
                 }`}
               >
                 <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Notification Sound: {prefs.soundEnabled ? 'ON' : 'OFF'}
+                {t('alerts.sound')}: {prefs.soundEnabled ? t('common.on') : t('common.off')}
               </button>
 
               <button
@@ -197,7 +205,7 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
                     : 'border-slate-300 bg-slate-200 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
                 }`}
               >
-                Haptic Vibrate: {prefs.vibrateEnabled ? 'ON' : 'OFF'}
+                {t('alerts.haptic')}: {prefs.vibrateEnabled ? t('common.on') : t('common.off')}
               </button>
 
               <button
@@ -210,17 +218,17 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
                     : 'border-slate-300 bg-slate-200 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
                 }`}
               >
-                Car/Watch BT Media Bridge: {mediaBridgeActive ? 'ON' : 'OFF'}
+                {t('alerts.btBridge')}: {mediaBridgeActive ? t('common.on') : t('common.off')}
               </button>
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:p-6">
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-              Followed Premier Padel Pairs
+              {t('alerts.followedPairs')}
             </h2>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Receive automatic alerts whenever these pairs play, even if another court is pinned.
+              {t('alerts.followedPairsDesc')}
             </p>
 
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
@@ -251,7 +259,7 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
                           : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                       }`}
                     >
-                      {followed ? 'ON' : 'OFF'}
+                      {followed ? t('common.on') : t('common.off')}
                     </span>
                   </button>
                 );
@@ -262,26 +270,23 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
 
         <section
           aria-label="Recent alert log"
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none lg:col-span-5"
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:p-6 lg:col-span-5"
         >
           <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-            Live Alert History
+            {t('nav.alerts')}
           </h2>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            Real-time events dispatched to your notification channel and Now Bar.
+            {t('alerts.subtitle')}
           </p>
 
           {alertHistory.length === 0 ? (
             <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-6 text-center dark:border-slate-800 dark:bg-[#090B10]">
               <p className="text-sm text-slate-700 dark:text-slate-300">
-                No alerts triggered yet in this session.
-              </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-500">
-                Score a point on Live view or click Send Test Notification above.
+                {t('alerts.sendTest')}
               </p>
             </div>
           ) : (
-            <div className="mt-4 divide-y divide-slate-200 dark:divide-slate-800/80 max-h-[520px] overflow-y-auto">
+            <div className="mt-4 max-h-[520px] divide-y divide-slate-200 overflow-y-auto dark:divide-slate-800/80">
               {alertHistory.map((item) => (
                 <div key={item.id} className="py-3.5 first:pt-0 last:pb-0">
                   <div className="flex items-center justify-between gap-2 text-xs">

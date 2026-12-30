@@ -17,12 +17,14 @@ import {
   Tv,
   Users,
 } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
 import {
   getTournamentFipPoints,
   resolveOfficialBroadcastLink,
 } from '../padel/premierPadelApi';
 import { formatSetsLine } from '../padel/scoring';
 import type { MatchStatus, PadelMatch, UpcomingTournament } from '../padel/types';
+import type { AppLanguage } from '../utils/i18n';
 import {
   readStoredJson,
   TOURNAMENT_FILTERS_KEY,
@@ -83,12 +85,19 @@ function getTierBadgeStyle(tier: 'MAJOR' | 'P1' | 'P2' | 'FINALS'): string {
   return 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/15 dark:text-[#C8F135]';
 }
 
-function formatTournamentDateRange(startUtc: string, endUtc: string): string {
+function formatTournamentDateRange(
+  startUtc: string,
+  endUtc: string,
+  lang: AppLanguage
+): string {
+  const locale = lang === 'es' ? 'es-ES' : 'en-GB';
   const start = new Date(startUtc);
   const end = new Date(endUtc);
-  if (Number.isNaN(start.getTime())) return 'Fechas por confirmar';
+  if (Number.isNaN(start.getTime())) {
+    return lang === 'es' ? 'Fechas por confirmar' : 'Dates TBD';
+  }
   if (Number.isNaN(end.getTime())) {
-    return start.toLocaleDateString('es-ES', {
+    return start.toLocaleDateString(locale, {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -102,7 +111,7 @@ function formatTournamentDateRange(startUtc: string, endUtc: string): string {
   if (sameMonth) {
     const startDay = start.getUTCDate();
     const endDay = end.getUTCDate();
-    const monthYear = end.toLocaleDateString('es-ES', {
+    const monthYear = end.toLocaleDateString(locale, {
       month: 'short',
       year: 'numeric',
       timeZone: 'UTC',
@@ -110,12 +119,12 @@ function formatTournamentDateRange(startUtc: string, endUtc: string): string {
     return `${startDay}–${endDay} ${monthYear.charAt(0).toUpperCase() + monthYear.slice(1)}`;
   }
 
-  const startLabel = start.toLocaleDateString('es-ES', {
+  const startLabel = start.toLocaleDateString(locale, {
     day: '2-digit',
     month: 'short',
     timeZone: 'UTC',
   });
-  const endLabel = end.toLocaleDateString('es-ES', {
+  const endLabel = end.toLocaleDateString(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -124,8 +133,9 @@ function formatTournamentDateRange(startUtc: string, endUtc: string): string {
   return `${startLabel} – ${endLabel}`;
 }
 
-function formatSingleUtcDate(utcMs: number): string {
-  return new Date(utcMs).toLocaleDateString('es-ES', {
+function formatSingleUtcDate(utcMs: number, lang: AppLanguage): string {
+  const locale = lang === 'es' ? 'es-ES' : 'en-GB';
+  return new Date(utcMs).toLocaleDateString(locale, {
     weekday: 'short',
     day: '2-digit',
     month: 'short',
@@ -134,22 +144,26 @@ function formatSingleUtcDate(utcMs: number): string {
   });
 }
 
-function getSpanishCountdownLabel(t: UpcomingTournament, nowMs = Date.now()): string {
-  const status = getTournamentStatus(t, nowMs);
-  if (status === 'LIVE') return 'En curso';
-  if (status === 'FINAL') return 'Finalizado';
-  const startMs = Date.parse(t.startDateUtc);
-  if (!Number.isFinite(startMs)) return 'Próximo';
+function getCountdownLabel(
+  tItem: UpcomingTournament,
+  lang: AppLanguage,
+  nowMs = Date.now()
+): string {
+  const status = getTournamentStatus(tItem, nowMs);
+  if (status === 'LIVE') return lang === 'es' ? 'En curso' : 'In Progress';
+  if (status === 'FINAL') return lang === 'es' ? 'Finalizado' : 'Finished';
+  const startMs = Date.parse(tItem.startDateUtc);
+  if (!Number.isFinite(startMs)) return lang === 'es' ? 'Próximo' : 'Upcoming';
   const days = Math.max(0, Math.ceil((startMs - nowMs) / (24 * 3600 * 1000)));
-  if (days === 0) return 'Empieza hoy';
-  if (days === 1) return 'Empieza mañana';
-  return `Próximo · En ${days} días`;
+  if (days === 0) return lang === 'es' ? 'Empieza hoy' : 'Starts today';
+  if (days === 1) return lang === 'es' ? 'Empieza mañana' : 'Starts tomorrow';
+  return lang === 'es' ? `Próximo · En ${days} días` : `Upcoming · In ${days} days`;
 }
 
-function getMonthGroupLabel(startDateUtc: string): string {
+function getMonthGroupLabel(startDateUtc: string, lang: AppLanguage): string {
   const d = new Date(startDateUtc);
-  if (Number.isNaN(d.getTime())) return 'Por confirmar';
-  const raw = d.toLocaleDateString('es-ES', {
+  if (Number.isNaN(d.getTime())) return lang === 'es' ? 'Por confirmar' : 'TBD';
+  const raw = d.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -201,6 +215,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   loadError = null,
   onRetry,
 }) => {
+  const { lang, t } = useLanguage();
   const initialFilters = useMemo(
     () =>
       readStoredJson<{
@@ -306,23 +321,23 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
     const groups: Array<{ key: string; label: string; items: UpcomingTournament[] }> = [];
     const byKey = new Map<string, { key: string; label: string; items: UpcomingTournament[] }>();
 
-    for (const t of filteredTournaments) {
-      const d = new Date(t.startDateUtc);
+    for (const tItem of filteredTournaments) {
+      const d = new Date(tItem.startDateUtc);
       const key = Number.isNaN(d.getTime())
         ? 'tbd'
         : `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-      const label = getMonthGroupLabel(t.startDateUtc);
+      const label = getMonthGroupLabel(tItem.startDateUtc, lang);
       let group = byKey.get(key);
       if (!group) {
         group = { key, label, items: [] };
         byKey.set(key, group);
         groups.push(group);
       }
-      group.items.push(t);
+      group.items.push(tItem);
     }
 
     return groups;
-  }, [filteredTournaments]);
+  }, [filteredTournaments, lang]);
 
   // --- DETAIL VIEW ---
   if (selectedTournament) {
@@ -332,9 +347,10 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
     const broadcast = resolveOfficialBroadcastLink(selectedTournament);
     const dateRange = formatTournamentDateRange(
       selectedTournament.startDateUtc,
-      selectedTournament.endDateUtc
+      selectedTournament.endDateUtc,
+      lang
     );
-    const countdownText = getSpanishCountdownLabel(selectedTournament);
+    const countdownText = getCountdownLabel(selectedTournament, lang);
 
     const startMs = Date.parse(selectedTournament.startDateUtc);
     const endMs = Date.parse(selectedTournament.endDateUtc);
@@ -367,7 +383,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
             className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-extrabold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-white dark:hover:border-[#C8F135]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Volver a Torneos
+            {t('tourn.backToList')}
           </button>
 
           <button
@@ -375,7 +391,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
             onClick={onOpenDraw}
             className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-400 dark:border-slate-800 dark:bg-[#121620] dark:text-slate-200"
           >
-            Ver cuadro en vivo (Draw)
+            {t('tourn.openDraw')}
           </button>
         </div>
 
@@ -420,7 +436,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   </span>
                   {selectedTournament.year && (
                     <span className="font-mono-tabular text-xs font-bold text-slate-500 dark:text-slate-400">
-                      Temporada {selectedTournament.year}
+                      {t('tourn.season')} {selectedTournament.year}
                     </span>
                   )}
                 </div>
@@ -433,8 +449,8 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   <p className="inline-flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
                     <span>
-                      <strong>Sede:</strong>{' '}
-                      {[selectedTournament.venue || 'Recinto oficial por confirmar', selectedTournament.city, selectedTournament.country]
+                      <strong>{t('tourn.venue')}:</strong>{' '}
+                      {[selectedTournament.venue || t('tourn.venueTbd'), selectedTournament.city, selectedTournament.country]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
@@ -442,21 +458,21 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   <p className="inline-flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
                     <span>
-                      <strong>Fechas:</strong> {dateRange}
+                      <strong>{t('tourn.dates')}:</strong> {dateRange}
                       {selectedTournament.timezoneName ? ` (${selectedTournament.timezoneName})` : ''}
                     </span>
                   </p>
                   <p className="inline-flex items-center gap-1.5">
                     <Layers className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
                     <span>
-                      <strong>Superficie:</strong>{' '}
+                      <strong>{t('tourn.surface')}:</strong>{' '}
                       {selectedTournament.surface || 'Mondo Supercourt'}
                     </span>
                   </p>
                   <p className="inline-flex items-center gap-1.5">
                     <Users className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
                     <span>
-                      <strong>Categorías:</strong> Masculina y Femenina (Cuadros Oficiales)
+                      <strong>{t('tourn.categories')}:</strong> {t('tourn.categoriesValue')}
                     </span>
                   </p>
                 </div>
@@ -483,7 +499,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
                 >
                   <Ticket className="h-4 w-4" aria-hidden="true" />
-                  Entradas
+                  {t('tourn.tickets')}
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               )}
@@ -501,20 +517,20 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
               <div className="flex items-center gap-2">
                 <Award className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
                 <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                  Puntos Ranking FIP ({fipPoints.tierLabel})
+                  {t('tourn.fipPointsTitle')} ({fipPoints.tierLabel})
                 </h2>
               </div>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Masculino &amp; Femenino
+                {t('tourn.menAndWomen')}
               </span>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { label: 'Campeones', pts: fipPoints.winner, highlight: true },
-                { label: 'Finalistas', pts: fipPoints.finalist, highlight: false },
-                { label: 'Semifinales', pts: fipPoints.semifinalist, highlight: false },
-                { label: 'Cuartos', pts: fipPoints.quarterfinalist, highlight: false },
+                { label: t('tourn.champions'), pts: fipPoints.winner, highlight: true },
+                { label: t('tourn.finalists'), pts: fipPoints.finalist, highlight: false },
+                { label: t('tourn.semifinals'), pts: fipPoints.semifinalist, highlight: false },
+                { label: t('tourn.quarterfinals'), pts: fipPoints.quarterfinalist, highlight: false },
               ].map((tierBox) => (
                 <div
                   key={tierBox.label}
@@ -534,7 +550,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                         : 'text-slate-900 dark:text-white'
                     }`}
                   >
-                    {tierBox.pts.toLocaleString('es-ES')}
+                    {tierBox.pts.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US')}
                     <span className="ml-1 text-[11px] font-bold">pts</span>
                   </p>
                 </div>
@@ -544,35 +560,35 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#121620] lg:col-span-5">
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-              Estado del cuadro y detalles
+              {t('tourn.drawStatusTitle')}
             </h2>
             <dl className="mt-3.5 space-y-2.5 text-xs">
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 dark:border-slate-800">
-                <dt className="text-slate-500 dark:text-slate-400">Estado del cuadro</dt>
+                <dt className="text-slate-500 dark:text-slate-400">{t('tourn.drawStatusLabel')}</dt>
                 <dd className="font-bold text-slate-900 dark:text-white">
                   {phase === 'FINAL'
-                    ? 'Cuadro finalizado'
+                    ? t('tourn.drawFinal')
                     : phase === 'LIVE'
-                      ? 'En juego ahora'
-                      : 'Por sortear / Próximamente'}
+                      ? t('tourn.drawLive')
+                      : t('tourn.drawUpcoming')}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 dark:border-slate-800">
-                <dt className="text-slate-500 dark:text-slate-400">Modalidades</dt>
+                <dt className="text-slate-500 dark:text-slate-400">{t('tourn.modalities')}</dt>
                 <dd className="font-semibold text-slate-900 dark:text-white">
-                  Main Draw Masculino y Femenino
+                  {t('tourn.modalitiesValue')}
                 </dd>
               </div>
               {selectedTournament.prizeMoney && (
                 <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 dark:border-slate-800">
-                  <dt className="text-slate-500 dark:text-slate-400">Prize Money</dt>
+                  <dt className="text-slate-500 dark:text-slate-400">{t('tourn.prizeMoney')}</dt>
                   <dd className="font-mono-tabular font-bold text-emerald-700 dark:text-[#C8F135]">
                     {selectedTournament.prizeMoney}
                   </dd>
                 </div>
               )}
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-500 dark:text-slate-400">Pelota oficial</dt>
+                <dt className="text-slate-500 dark:text-slate-400">{t('tourn.officialBall')}</dt>
                 <dd className="font-semibold text-slate-900 dark:text-white">
                   {selectedTournament.balls || 'Wilson Premier Padel'}
                 </dd>
@@ -584,45 +600,45 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
         {/* Matches & Results OR Upcoming Countdown & Reminder */}
         {phase === 'UPCOMING' ? (
           <section
-            aria-label="Cuenta regresiva y recordatorio"
+            aria-label={t('tourn.keyDatesTitle')}
             className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#121620]"
           >
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-[#C8F135]">
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Torneo próximo · {countdownText}
+                  {t('tourn.upcoming')} · {countdownText}
                 </div>
                 <h2 className="mt-1.5 font-display text-2xl font-extrabold text-slate-900 dark:text-white">
-                  Fechas clave del cuadro principal
+                  {t('tourn.keyDatesTitle')}
                 </h2>
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                  Los cruces oficiales se publicarán al realizarse el sorteo oficial en sede.
+                  {t('tourn.keyDatesDesc')}
                 </p>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#090B10]">
                     <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      Inicio Cuadro Principal
+                      {t('tourn.mainDrawStart')}
                     </p>
                     <p className="mt-1 font-mono-tabular text-xs font-bold text-slate-900 dark:text-white">
-                      {Number.isFinite(startMs) ? formatSingleUtcDate(startMs) : dateRange}
+                      {Number.isFinite(startMs) ? formatSingleUtcDate(startMs, lang) : dateRange}
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#090B10]">
                     <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      Semifinales estimadas
+                      {t('tourn.estSemis')}
                     </p>
                     <p className="mt-1 font-mono-tabular text-xs font-bold text-slate-900 dark:text-white">
-                      {Number.isFinite(semiMs) ? formatSingleUtcDate(semiMs) : 'Por confirmar'}
+                      {Number.isFinite(semiMs) ? formatSingleUtcDate(semiMs, lang) : lang === 'es' ? 'Por confirmar' : 'TBD'}
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#090B10]">
                     <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      Finales de Campeonato
+                      {t('tourn.championshipFinals')}
                     </p>
                     <p className="mt-1 font-mono-tabular text-xs font-bold text-emerald-700 dark:text-[#C8F135]">
-                      {Number.isFinite(endMs) ? formatSingleUtcDate(endMs) : dateRange}
+                      {Number.isFinite(endMs) ? formatSingleUtcDate(endMs, lang) : dateRange}
                     </p>
                   </div>
                 </div>
@@ -642,12 +658,12 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   {isReminderSaved ? (
                     <>
                       <BellRing className="h-4 w-4" aria-hidden="true" />
-                      Recordatorio activo en Alerts
+                      {t('tourn.reminderActive')}
                     </>
                   ) : (
                     <>
                       <Bell className="h-4 w-4" aria-hidden="true" />
-                      Activar recordatorio en Alerts
+                      {t('tourn.enableReminder')}
                     </>
                   )}
                 </button>
@@ -657,7 +673,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   onClick={onOpenAlerts}
                   className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
                 >
-                  Ir a configurar Alerts
+                  {t('tourn.goAlerts')}
                 </button>
               </div>
             </div>
@@ -678,7 +694,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                       <PlayerAvatarStack pair={champ.pair} size="sm" variant="card" />
                       <div className="min-w-0">
                         <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-[#C8F135]">
-                          Campeones · {champ.category}
+                          {t('tourn.champions')} · {champ.category}
                         </p>
                         <p className="truncate text-sm font-extrabold text-slate-950 dark:text-white">
                           {champ.pair.names}
@@ -698,10 +714,10 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
               <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
                 <div>
                   <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                    Partidos y resultados ({detailMatches.length})
+                    {t('tourn.matchesTitle')} ({detailMatches.length})
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Marcadores oficiales por set y acceso directo a Draw o Now Bar.
+                    {t('tourn.matchesSubtitle')}
                   </p>
                 </div>
               </div>
@@ -709,11 +725,11 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
               {isLoadingDetailMatches ? (
                 <div className="flex items-center justify-center gap-2.5 p-10 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <Loader2 className="h-4 w-4 animate-spin text-[#C8F135]" aria-hidden="true" />
-                  Cargando partidos oficiales del torneo...
+                  {t('tourn.loadingMatches')}
                 </div>
               ) : detailMatches.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                  No hay partidos publicados disponibles para este torneo en este momento.
+                  {t('tourn.noMatchesYet')}
                 </div>
               ) : (
                 <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
@@ -788,7 +804,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                                   onClick={() => onSelectMatch(match.id)}
                                   className="min-h-[38px] rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-900 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
                                 >
-                                  Ver Stats
+                                  {t('tourn.viewStats')}
                                 </button>
                                 <button
                                   type="button"
@@ -801,7 +817,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                                   }`}
                                 >
                                   <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-                                  {isPinned ? 'Fijado' : 'Now Bar'}
+                                  {isPinned ? t('live.pinned') : 'Now Bar'}
                                 </button>
                               </>
                             ) : (
@@ -810,7 +826,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                                 onClick={onOpenDraw}
                                 className="min-h-[38px] rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
                               >
-                                Ir a Draw
+                                {t('tourn.goDraw')}
                               </button>
                             )}
                           </div>
@@ -833,24 +849,24 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-            Calendario oficial Premier Padel · Major, P1, P2 y Tour Finals
+            {t('tourn.subtitle')}
           </p>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
-            Tournaments
+            {t('tourn.title')}
           </h1>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
           {counts.live > 0 && (
             <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 font-bold text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
-              {counts.live} En curso
+              {counts.live} {t('tourn.liveCount')}
             </span>
           )}
           <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-700 dark:border-slate-800 dark:bg-[#121620] dark:text-slate-200">
-            {counts.upcoming} Próximos
+            {counts.upcoming} {t('tourn.upcomingCount')}
           </span>
           <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-600 dark:border-slate-800 dark:bg-[#121620] dark:text-slate-400">
-            {counts.final} Finalizados
+            {counts.final} {t('tourn.finalCount')}
           </span>
         </div>
       </div>
@@ -866,17 +882,17 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar torneo por ciudad, país o nombre (ej. Abu Dhabi, Miami, Madrid)..."
-            aria-label="Buscar torneos por ciudad o nombre"
+            placeholder={t('tourn.searchPlaceholder')}
+            aria-label={t('tourn.searchPlaceholder')}
             className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#090B10] dark:text-white dark:focus:border-[#C8F135]"
           />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por categoría">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('tourn.categories')}>
             {(
               [
-                { id: 'ALL', label: 'Todos' },
+                { id: 'ALL', label: t('common.all') },
                 { id: 'MAJOR', label: 'Major' },
                 { id: 'P1', label: 'P1' },
                 { id: 'P2', label: 'P2' },
@@ -899,13 +915,13 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por estado">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('tourn.drawStatusLabel')}>
             {(
               [
-                { id: 'ALL', label: 'Todos' },
-                { id: 'UPCOMING', label: 'Próximos' },
-                { id: 'LIVE', label: 'En curso' },
-                { id: 'FINAL', label: 'Finalizados' },
+                { id: 'ALL', label: t('common.all') },
+                { id: 'UPCOMING', label: t('tourn.upcomingCount') },
+                { id: 'LIVE', label: t('tourn.liveCount') },
+                { id: 'FINAL', label: t('tourn.finalCount') },
               ] as Array<{ id: StatusFilter; label: string }>
             ).map((st) => (
               <button
@@ -931,13 +947,13 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-[#121620]">
           <Loader2 className="h-6 w-6 animate-spin text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-            Cargando calendario oficial de Premier Padel...
+            {t('tourn.loading')}
           </p>
         </div>
       ) : tournaments.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-[#121620]">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-            {loadError || 'Aún no se pudieron cargar los torneos próximos.'}
+            {loadError || t('tourn.emptyFallback')}
           </p>
           {onRetry && (
             <button
@@ -945,14 +961,14 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
               onClick={onRetry}
               className="mt-4 min-h-[42px] rounded-xl bg-slate-950 px-5 py-2 text-xs font-extrabold text-white transition hover:bg-slate-800 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
             >
-              Reintentar carga
+              {t('common.retry')}
             </button>
           )}
         </div>
       ) : groupedByMonth.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-[#121620]">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-            No se encontraron torneos con ese criterio de búsqueda o filtro.
+            {t('tourn.noMatchesFilter')}
           </p>
           <button
             type="button"
@@ -963,7 +979,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
             }}
             className="mt-4 min-h-[42px] rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-900 dark:border-slate-700 dark:text-white"
           >
-            Limpiar filtros
+            {t('common.clearFilters')}
           </button>
         </div>
       ) : (
@@ -975,24 +991,25 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   {group.label}
                 </h2>
                 <span className="font-mono-tabular text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {group.items.length} {group.items.length === 1 ? 'parada' : 'paradas'}
+                  {group.items.length}{' '}
+                  {group.items.length === 1 ? t('tourn.stopSingular') : t('tourn.stopPlural')}
                 </span>
               </div>
 
               <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {group.items.map((t) => {
-                  const tier = getTierKey(t);
-                  const phase = getTournamentStatus(t);
-                  const statusLabel = getSpanishCountdownLabel(t);
-                  const dateRange = formatTournamentDateRange(t.startDateUtc, t.endDateUtc);
+                {group.items.map((tItem) => {
+                  const tier = getTierKey(tItem);
+                  const phase = getTournamentStatus(tItem);
+                  const statusLabel = getCountdownLabel(tItem, lang);
+                  const dateRange = formatTournamentDateRange(tItem.startDateUtc, tItem.endDateUtc, lang);
 
                   return (
                     <button
-                      key={t.slug}
+                      key={tItem.slug}
                       type="button"
-                      onClick={() => onSelectSlug(t.slug)}
+                      onClick={() => onSelectSlug(tItem.slug)}
                       className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99] ${
-                        t.isNext
+                        tItem.isNext
                           ? 'border-emerald-500/50 bg-white dark:border-[#C8F135]/50 dark:bg-[#121620]'
                           : 'border-slate-200 bg-white hover:border-slate-400 dark:border-slate-800 dark:bg-[#121620] dark:hover:border-slate-600'
                       }`}
@@ -1000,20 +1017,20 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2">
-                            {t.flagUrl ? (
+                            {tItem.flagUrl ? (
                               <img
-                                src={t.flagUrl}
-                                alt={`Bandera de ${t.country}`}
+                                src={tItem.flagUrl}
+                                alt={`${tItem.country}`}
                                 loading="lazy"
                                 className="h-5 w-7 shrink-0 rounded-sm border border-slate-200 object-cover dark:border-slate-700"
                               />
                             ) : (
                               <span className="flex h-5 w-7 shrink-0 items-center justify-center rounded-sm bg-slate-100 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                                {t.countryCode || 'PP'}
+                                {tItem.countryCode || 'PP'}
                               </span>
                             )}
                             <span className="truncate text-xs font-semibold text-slate-600 dark:text-slate-400">
-                              {t.country}
+                              {tItem.country}
                             </span>
                           </div>
 
@@ -1027,7 +1044,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                         </div>
 
                         <h3 className="mt-3 font-display text-xl font-extrabold leading-tight text-slate-950 transition group-hover:text-emerald-700 dark:text-white dark:group-hover:text-[#C8F135]">
-                          {t.name}
+                          {tItem.name}
                         </h3>
 
                         <div className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
@@ -1038,7 +1055,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                           <p className="flex items-center gap-1.5 truncate">
                             <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span className="truncate">
-                              {[t.city, t.venue].filter(Boolean).join(' · ') || t.country}
+                              {[tItem.city, tItem.venue].filter(Boolean).join(' · ') || tItem.country}
                             </span>
                           </p>
                         </div>
@@ -1051,7 +1068,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                               ? 'bg-emerald-500/15 text-emerald-700 dark:bg-[#C8F135]/20 dark:text-[#C8F135]'
                               : phase === 'FINAL'
                                 ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                                : t.isNext
+                                : tItem.isNext
                                   ? 'bg-emerald-500/10 text-emerald-700 dark:bg-[#C8F135]/15 dark:text-[#C8F135]'
                                   : 'bg-sky-500/10 text-sky-700 dark:text-sky-300'
                           }`}
@@ -1060,7 +1077,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                         </span>
 
                         <span className="text-[11px] font-bold text-slate-500 transition group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-[#C8F135]">
-                          Ver detalle →
+                          {t('tourn.viewDetail')}
                         </span>
                       </div>
                     </button>

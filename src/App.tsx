@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Loader2, X } from 'lucide-react';
 import { AdminAccessView } from './components/AdminAccessView';
 import { AlertsConfigView } from './components/AlertsConfigView';
@@ -18,11 +18,16 @@ import { Watch4View } from './components/Watch4View';
 import { useAuthAccess } from './hooks/useAuthAccess';
 import { useCommentaryFeed } from './hooks/useCommentaryFeed';
 import { useFavorites } from './hooks/useFavorites';
+import { useLanguage } from './hooks/useLanguage';
 import { useNowBarBridge } from './hooks/useNowBarBridge';
 import { usePadelLiveStream } from './hooks/usePadelLiveStream';
 import { useTheme } from './hooks/useTheme';
 import {
+  areNavSnapshotsEqual,
+  buildNavHistoryState,
+  buildTabUrl,
   getInitialActiveTab,
+  parseNavHistoryState,
   parseValidTab,
   persistActiveTab,
   persistFeaturedMatchId,
@@ -33,6 +38,7 @@ import {
 
 export default function App() {
   const { theme, setTheme } = useTheme();
+  const { t } = useLanguage();
 
   const {
     gateState,
@@ -56,6 +62,7 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<AppTab>(() => getInitialActiveTab());
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
 
   const {
     matches,
@@ -121,12 +128,135 @@ export default function App() {
     readInitialSelectedTournamentSlug()
   );
 
+  // Refs for History API popstate synchronization
+  const isInitializedHistoryRef = useRef(false);
+  const isSuperAdminRef = useRef(isSuperAdmin);
+  isSuperAdminRef.current = isSuperAdmin;
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const featuredMatchIdRef = useRef(featuredMatchId);
+  featuredMatchIdRef.current = featuredMatchId;
+  const selectedTournamentSlugRef = useRef(selectedTournamentSlug);
+  selectedTournamentSlugRef.current = selectedTournamentSlug;
+  const drawerOpenRef = useRef(drawerOpen);
+  drawerOpenRef.current = drawerOpen;
+
+  const pushNavHistory = useCallback(
+    (
+      next: {
+        tab: AppTab;
+        featuredMatchId?: string;
+        selectedTournamentSlug?: string;
+        drawerOpen?: boolean;
+      },
+      mode: 'push' | 'replace' = 'push'
+    ) => {
+      if (typeof window === 'undefined' || !window.history) return;
+      const currentState = parseNavHistoryState(window.history.state);
+      const currentDepth = currentState?.depth ?? 0;
+
+      if (currentState && mode === 'push' && areNavSnapshotsEqual(currentState, next)) {
+        return;
+      }
+
+      const nextState = buildNavHistoryState({
+        tab: next.tab,
+        featuredMatchId: next.featuredMatchId,
+        selectedTournamentSlug: next.selectedTournamentSlug,
+        drawerOpen: next.drawerOpen,
+        depth: mode === 'push' ? currentDepth + 1 : currentDepth,
+      });
+
+      const nextUrl = buildTabUrl(
+        window.location.href,
+        next.tab,
+        next.tab === 'live' ? next.featuredMatchId : undefined,
+        next.tab === 'tournaments' ? next.selectedTournamentSlug : undefined
+      );
+
+      try {
+        if (mode === 'replace') {
+          window.history.replaceState(nextState, '', nextUrl);
+        } else {
+          window.history.pushState(nextState, '', nextUrl);
+        }
+      } catch {
+        // ignore restricted WebView history errors
+      }
+    },
+    []
+  );
+
+  // Seed initial History API entry once authorized so Back button steps cleanly inside the app
+  useEffect(() => {
+    if (!isAuthorized || isInitializedHistoryRef.current) return;
+    isInitializedHistoryRef.current = true;
+
+    const existing = parseNavHistoryState(window.history.state);
+    if (!existing) {
+      pushNavHistory(
+        {
+          tab: activeTabRef.current,
+          featuredMatchId: featuredMatchIdRef.current,
+          selectedTournamentSlug: selectedTournamentSlugRef.current,
+          drawerOpen: false,
+        },
+        'replace'
+      );
+    }
+  }, [isAuthorized, pushNavHistory]);
+
+  // Listen to browser / Android hardware Back button (popstate)
+  useEffect(() => {
+    if (!isAuthorized) return;
+    const onPopState = (event: PopStateEvent) => {
+      const snapshot = parseNavHistoryState(event.state);
+      if (snapshot) {
+        const safeTab: AppTab =
+          snapshot.tab === 'admin' && !isSuperAdminRef.current ? 'live' : snapshot.tab;
+        setDrawerOpen(Boolean(snapshot.drawerOpen));
+        setActiveTab(safeTab);
+        if (safeTab === 'tournaments') {
+          setSelectedTournamentSlug(snapshot.selectedTournamentSlug ?? '');
+        }
+        if (safeTab === 'live' && snapshot.featuredMatchId) {
+          setFeaturedMatchId(snapshot.featuredMatchId);
+        }
+        return;
+      }
+
+      // Fallback when returning to an entry without PadelNow state (e.g. URL query change)
+      if (drawerOpenRef.current) {
+        setDrawerOpen(false);
+        return;
+      }
+      if (activeTabRef.current === 'tournaments' && selectedTournamentSlugRef.current) {
+        setSelectedTournamentSlug('');
+        return;
+      }
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = parseValidTab(params.get('tab')) ?? parseValidTab(window.location.hash);
+      const fallbackTab: AppTab =
+        fromUrl && (fromUrl !== 'admin' || isSuperAdminRef.current) ? fromUrl : 'live';
+      setDrawerOpen(false);
+      setActiveTab(fallbackTab);
+      setSelectedTournamentSlug(params.get('tournament')?.trim() ?? '');
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [isAuthorized]);
+
   // Prevent non-admin users from landing on the Admin tab
   useEffect(() => {
     if (isAuthorized && !isSuperAdmin && activeTab === 'admin') {
       setActiveTab('live');
+      pushNavHistory(
+        { tab: 'live', featuredMatchId: featuredMatchIdRef.current, drawerOpen: false },
+        'replace'
+      );
     }
-  }, [activeTab, isAuthorized, isSuperAdmin]);
+  }, [activeTab, isAuthorized, isSuperAdmin, pushNavHistory]);
 
   // Persist active tab & optional focused match / tournament only once authorized
   useEffect(() => {
@@ -153,6 +283,7 @@ export default function App() {
     const onHashChange = () => {
       const fromHash = parseValidTab(window.location.hash);
       if (fromHash && (fromHash !== 'admin' || isSuperAdmin)) {
+        setDrawerOpen(false);
         setActiveTab(fromHash);
       }
     };
@@ -169,15 +300,141 @@ export default function App() {
     }
   }, [visibleMatches, featuredMatchId]);
 
-  const handleSelectMatch = (matchId: string) => {
-    setFeaturedMatchId(matchId);
-    persistFeaturedMatchId(matchId);
-    setActiveTab('live');
-  };
+  const navigateToTab = useCallback(
+    (nextTab: AppTab) => {
+      const safeTab: AppTab = nextTab === 'admin' && !isSuperAdminRef.current ? 'live' : nextTab;
+      const wasDrawerOpen = drawerOpenRef.current;
+
+      const nextSlug = safeTab === 'tournaments' ? selectedTournamentSlugRef.current : '';
+      const nextMatch = safeTab === 'live' ? featuredMatchIdRef.current : undefined;
+
+      // If selecting a tab while already on it with drawer open, close drawer cleanly
+      if (safeTab === activeTabRef.current && wasDrawerOpen) {
+        setDrawerOpen(false);
+        const topState = parseNavHistoryState(window.history.state);
+        if (topState?.drawerOpen && topState.depth > 0) {
+          window.history.back();
+        } else {
+          pushNavHistory(
+            {
+              tab: safeTab,
+              featuredMatchId: nextMatch,
+              selectedTournamentSlug: nextSlug,
+              drawerOpen: false,
+            },
+            'replace'
+          );
+        }
+        return;
+      }
+
+      if (safeTab === activeTabRef.current) return;
+
+      setDrawerOpen(false);
+      setActiveTab(safeTab);
+      pushNavHistory(
+        {
+          tab: safeTab,
+          featuredMatchId: nextMatch,
+          selectedTournamentSlug: nextSlug,
+          drawerOpen: false,
+        },
+        wasDrawerOpen ? 'replace' : 'push'
+      );
+    },
+    [pushNavHistory]
+  );
+
+  const handleDrawerOpenChange = useCallback(
+    (open: boolean, reason: 'user' | 'tab-select' = 'user') => {
+      if (open === drawerOpenRef.current) return;
+      if (open) {
+        setDrawerOpen(true);
+        pushNavHistory(
+          {
+            tab: activeTabRef.current,
+            featuredMatchId: featuredMatchIdRef.current,
+            selectedTournamentSlug: selectedTournamentSlugRef.current,
+            drawerOpen: true,
+          },
+          'push'
+        );
+      } else {
+        setDrawerOpen(false);
+        if (reason === 'user') {
+          const topState = parseNavHistoryState(window.history.state);
+          if (topState?.drawerOpen && topState.depth > 0) {
+            window.history.back();
+            return;
+          }
+        }
+        pushNavHistory(
+          {
+            tab: activeTabRef.current,
+            featuredMatchId: featuredMatchIdRef.current,
+            selectedTournamentSlug: selectedTournamentSlugRef.current,
+            drawerOpen: false,
+          },
+          'replace'
+        );
+      }
+    },
+    [pushNavHistory]
+  );
+
+  const handleSelectTournamentSlug = useCallback(
+    (slug: string) => {
+      const currentSlug = selectedTournamentSlugRef.current;
+      if (slug === currentSlug) return;
+      setSelectedTournamentSlug(slug);
+      setDrawerOpen(false);
+
+      if (!slug) {
+        // When user clicks "Back to Tournaments", pop the detail entry if it is on top
+        const topState = parseNavHistoryState(window.history.state);
+        if (topState?.tab === 'tournaments' && topState.selectedTournamentSlug && topState.depth > 0) {
+          window.history.back();
+          return;
+        }
+      }
+
+      pushNavHistory(
+        {
+          tab: 'tournaments',
+          selectedTournamentSlug: slug,
+          drawerOpen: false,
+        },
+        'push'
+      );
+    },
+    [pushNavHistory]
+  );
+
+  const handleSelectMatch = useCallback(
+    (matchId: string) => {
+      const wasSameView =
+        activeTabRef.current === 'live' && featuredMatchIdRef.current === matchId;
+      setFeaturedMatchId(matchId);
+      persistFeaturedMatchId(matchId);
+      setDrawerOpen(false);
+      setActiveTab('live');
+      if (!wasSameView) {
+        pushNavHistory(
+          {
+            tab: 'live',
+            featuredMatchId: matchId,
+            drawerOpen: false,
+          },
+          'push'
+        );
+      }
+    },
+    [pushNavHistory]
+  );
 
   const handleEnableAlerts = async () => {
     await requestPermission();
-    setActiveTab('alerts');
+    navigateToTab('alerts');
   };
 
   if (gateState === 'initializing' || gateState === 'checking_profile') {
@@ -192,7 +449,9 @@ export default function App() {
             PadelNow
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {gateState === 'initializing' ? 'Recuperando sesión...' : 'Verificando permisos...'}
+            {gateState === 'initializing'
+              ? t('common.loadingSession')
+              : t('common.checkingAccess')}
           </p>
         </div>
       </div>
@@ -223,11 +482,11 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 transition-colors duration-150 dark:bg-[#090B10] dark:text-slate-100 md:pb-12">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 pb-24 transition-colors duration-150 dark:bg-[#090B10] dark:text-slate-100 md:pb-12">
       {!isStandaloneWatchMode && (
         <HeaderNav
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
+          onSelectTab={navigateToTab}
           notificationPermission={permission}
           onEnableAlerts={() => void handleEnableAlerts()}
           unreadAlertCount={alertHistory.length}
@@ -235,6 +494,8 @@ export default function App() {
           user={user}
           isSuperAdmin={isSuperAdmin}
           onSignOut={() => void signOutUser()}
+          drawerOpen={drawerOpen}
+          onDrawerOpenChange={handleDrawerOpenChange}
         />
       )}
 
@@ -259,12 +520,12 @@ export default function App() {
             onCycleCourt={(direction) => cyclePinnedMatch(direction ?? 'next')}
             onSpeakScore={() => announceMatchScore(pinnedMatch)}
             onFocusMatch={handleSelectMatch}
-            onOpenStudio={() => setActiveTab('nowbar')}
+            onOpenStudio={() => navigateToTab('nowbar')}
             onPauseChange={setRotationPaused}
           />
         )}
 
-      <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-5">
+      <main className="mx-auto w-full max-w-6xl min-w-0 overflow-x-clip px-4 pt-4 sm:px-6 sm:pt-5">
         {activeTab === 'live' && (
           <LiveScoreboardView
             matches={visibleMatches}
@@ -280,11 +541,11 @@ export default function App() {
             onSelectMatch={handleSelectMatch}
             onPinToNowBar={pinMatch}
             onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
-            onOpenNowBarStudio={() => setActiveTab('nowbar')}
-            onOpenSchedule={() => setActiveTab('draw')}
-            onOpenAndroidAuto={() => setActiveTab('auto')}
-            onOpenWatch4={() => setActiveTab('watch')}
-            onOpenFavorites={() => setActiveTab('favorites')}
+            onOpenNowBarStudio={() => navigateToTab('nowbar')}
+            onOpenSchedule={() => navigateToTab('draw')}
+            onOpenAndroidAuto={() => navigateToTab('auto')}
+            onOpenWatch4={() => navigateToTab('watch')}
+            onOpenFavorites={() => navigateToTab('favorites')}
             onToggleFavoritesFilter={toggleScoreboardFilter}
             onScorePoint={(id, side) => void scoreManualPoint(id, side)}
             onResetMatch={(id) => void resetMatch(id)}
@@ -303,7 +564,7 @@ export default function App() {
             onToggleTournament={toggleFavoriteTournament}
             onToggleScoreboardFilter={toggleScoreboardFilter}
             onClearFavorites={clearFavorites}
-            onOpenScoreboard={() => setActiveTab('live')}
+            onOpenScoreboard={() => navigateToTab('live')}
             onFocusMatch={handleSelectMatch}
           />
         )}
@@ -325,13 +586,13 @@ export default function App() {
             selectedSlug={selectedTournamentSlug}
             pinnedMatchId={pinnedMatchId}
             favoriteTournaments={favorites.tournaments}
-            onSelectSlug={setSelectedTournamentSlug}
+            onSelectSlug={handleSelectTournamentSlug}
             onFetchTournamentMatches={fetchTournamentMatches}
             onSelectMatch={handleSelectMatch}
             onPinToNowBar={pinMatch}
-            onOpenDraw={() => setActiveTab('draw')}
+            onOpenDraw={() => navigateToTab('draw')}
             onToggleTournamentReminder={toggleFavoriteTournament}
-            onOpenAlerts={() => setActiveTab('alerts')}
+            onOpenAlerts={() => navigateToTab('alerts')}
             isLoading={tournamentsLoading}
             loadError={tournamentsError}
             onRetry={() => void refreshTournaments(true)}
@@ -355,16 +616,16 @@ export default function App() {
               onSendLiveStatsCard={sendLiveStatsCard}
               mediaBridgeActive={mediaBridgeActive}
               onToggleMediaBridge={(enabled) => void toggleMediaBridge(enabled)}
-              onOpenAndroidAuto={() => setActiveTab('auto')}
-              onOpenWatch4={() => setActiveTab('watch')}
+              onOpenAndroidAuto={() => navigateToTab('auto')}
+              onOpenWatch4={() => navigateToTab('watch')}
             />
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#121620]">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                No matches available for Now Bar
+                {t('nowbar.noMatchesTitle')}
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Scheduled or live Premier Padel matches will appear here when available.
+                {t('nowbar.noMatchesDesc')}
               </p>
             </div>
           ))}
@@ -383,20 +644,20 @@ export default function App() {
               onAnnounceScore={announceMatchScore}
               onToggleAutoVoice={setAutoVoiceEnabled}
               onToggleMediaBridge={(enabled) => void toggleMediaBridge(enabled)}
-              onExitAutoMode={() => setActiveTab('live')}
-              onOpenWatch4={() => setActiveTab('watch')}
+              onExitAutoMode={() => navigateToTab('live')}
+              onOpenWatch4={() => navigateToTab('watch')}
             />
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#121620]">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                No active matches in car mode
+                {t('nowbar.noMatchesTitle')}
               </p>
               <button
                 type="button"
-                onClick={() => setActiveTab('live')}
+                onClick={() => navigateToTab('live')}
                 className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
               >
-                Back to Scoreboard
+                {t('common.back')}
               </button>
             </div>
           ))}
@@ -413,20 +674,20 @@ export default function App() {
               onCycleCourt={cyclePinnedMatch}
               onAnnounceScore={announceMatchScore}
               onToggleMediaBridge={(enabled) => void toggleMediaBridge(enabled)}
-              onExitWatchMode={() => setActiveTab('live')}
-              onOpenAndroidAuto={() => setActiveTab('auto')}
+              onExitWatchMode={() => navigateToTab('live')}
+              onOpenAndroidAuto={() => navigateToTab('auto')}
             />
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#121620]">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                No matches available for Galaxy Watch 4 Classic
+                {t('nowbar.noMatchesTitle')}
               </p>
               <button
                 type="button"
-                onClick={() => setActiveTab('live')}
+                onClick={() => navigateToTab('live')}
                 className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
               >
-                Back to Scoreboard
+                {t('common.back')}
               </button>
             </div>
           ))}
@@ -457,9 +718,9 @@ export default function App() {
             onToggleMediaBridge={(enabled) => void toggleMediaBridge(enabled)}
             notificationPermission={permission}
             onRequestPermission={() => void requestPermission()}
-            onOpenAlerts={() => setActiveTab('alerts')}
-            onOpenNowBar={() => setActiveTab('nowbar')}
-            onOpenAndroidAuto={() => setActiveTab('auto')}
+            onOpenAlerts={() => navigateToTab('alerts')}
+            onOpenNowBar={() => navigateToTab('nowbar')}
+            onOpenAndroidAuto={() => navigateToTab('auto')}
             user={user}
             isSuperAdmin={isSuperAdmin}
             onSignOut={() => void signOutUser()}
@@ -489,7 +750,7 @@ export default function App() {
             <button
               type="button"
               onClick={dismissToast}
-              aria-label="Dismiss notification"
+              aria-label={t('common.dismiss')}
               className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <X className="h-4 w-4" aria-hidden="true" />

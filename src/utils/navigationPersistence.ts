@@ -126,11 +126,80 @@ export function persistActiveTab(
         featuredMatchId,
         selectedTournamentSlug
       );
-      window.history.replaceState(null, '', nextUrl);
+      window.history.replaceState(
+        window.history.state,
+        '',
+        nextUrl
+      );
     }
   } catch {
     // ignore history errors in restricted WebViews
   }
+}
+
+export interface NavHistorySnapshot {
+  tab: AppTab;
+  featuredMatchId?: string;
+  selectedTournamentSlug?: string;
+  drawerOpen?: boolean;
+  isPadelNow: true;
+  depth: number;
+}
+
+export function buildNavHistoryState(input: {
+  tab: AppTab;
+  featuredMatchId?: string;
+  selectedTournamentSlug?: string;
+  drawerOpen?: boolean;
+  depth?: number;
+}): NavHistorySnapshot {
+  return {
+    tab: input.tab,
+    ...(input.tab === 'live' && input.featuredMatchId
+      ? { featuredMatchId: input.featuredMatchId }
+      : {}),
+    ...(input.tab === 'tournaments' && input.selectedTournamentSlug
+      ? { selectedTournamentSlug: input.selectedTournamentSlug }
+      : {}),
+    ...(input.drawerOpen ? { drawerOpen: true } : {}),
+    isPadelNow: true,
+    depth: typeof input.depth === 'number' && input.depth >= 0 ? input.depth : 0,
+  };
+}
+
+export function parseNavHistoryState(raw: unknown): NavHistorySnapshot | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const candidate = raw as Record<string, unknown>;
+  if (candidate.isPadelNow !== true) return null;
+  const tab = parseValidTab(typeof candidate.tab === 'string' ? candidate.tab : null);
+  if (!tab) return null;
+  return {
+    tab,
+    ...(typeof candidate.featuredMatchId === 'string' && candidate.featuredMatchId
+      ? { featuredMatchId: candidate.featuredMatchId }
+      : {}),
+    ...(typeof candidate.selectedTournamentSlug === 'string' && candidate.selectedTournamentSlug
+      ? { selectedTournamentSlug: candidate.selectedTournamentSlug }
+      : {}),
+    ...(candidate.drawerOpen === true ? { drawerOpen: true } : {}),
+    isPadelNow: true,
+    depth:
+      typeof candidate.depth === 'number' && Number.isFinite(candidate.depth) && candidate.depth >= 0
+        ? Math.floor(candidate.depth)
+        : 0,
+  };
+}
+
+export function areNavSnapshotsEqual(
+  a: Pick<NavHistorySnapshot, 'tab' | 'featuredMatchId' | 'selectedTournamentSlug' | 'drawerOpen'>,
+  b: Pick<NavHistorySnapshot, 'tab' | 'featuredMatchId' | 'selectedTournamentSlug' | 'drawerOpen'>
+): boolean {
+  return (
+    a.tab === b.tab &&
+    (a.featuredMatchId || '') === (b.featuredMatchId || '') &&
+    (a.selectedTournamentSlug || '') === (b.selectedTournamentSlug || '') &&
+    Boolean(a.drawerOpen) === Boolean(b.drawerOpen)
+  );
 }
 
 export function readStoredString(key: string): string | null {

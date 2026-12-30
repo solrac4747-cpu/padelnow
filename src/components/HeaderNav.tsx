@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarDays, Menu, Radio, Star, Trophy } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
 import type { AuthUserSummary } from '../padel/authTypes';
+import type { TranslationKey } from '../utils/i18n';
 import {
   clampDrawerDragOffset,
   hasActiveHorizontalScrollConflict,
@@ -35,17 +37,19 @@ interface HeaderNavProps {
   user: AuthUserSummary | null;
   isSuperAdmin: boolean;
   onSignOut: () => void;
+  drawerOpen?: boolean;
+  onDrawerOpenChange?: (open: boolean, reason?: 'user' | 'tab-select') => void;
 }
 
 const PRIMARY_NAV_ITEMS: Array<{
   id: AppTab;
-  label: string;
+  labelKey: TranslationKey;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'live', label: 'Live', icon: Radio },
-  { id: 'draw', label: 'Draw', icon: CalendarDays },
-  { id: 'tournaments', label: 'Tournaments', icon: Trophy },
-  { id: 'favorites', label: 'Favorites', icon: Star },
+  { id: 'live', labelKey: 'nav.live', icon: Radio },
+  { id: 'draw', labelKey: 'nav.draw', icon: CalendarDays },
+  { id: 'tournaments', labelKey: 'nav.tournaments', icon: Trophy },
+  { id: 'favorites', labelKey: 'nav.favorites', icon: Star },
 ];
 
 const DRAWER_SECONDARY_TABS: ReadonlySet<AppTab> = new Set([
@@ -67,8 +71,23 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   user,
   isSuperAdmin,
   onSignOut,
+  drawerOpen: controlledDrawerOpen,
+  onDrawerOpenChange,
 }) => {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { t } = useLanguage();
+  const [internalDrawerOpen, setInternalDrawerOpen] = useState(false);
+  const drawerOpen = controlledDrawerOpen ?? internalDrawerOpen;
+  const setDrawerOpen = useCallback(
+    (next: boolean, reason: 'user' | 'tab-select' = 'user') => {
+      if (onDrawerOpenChange) {
+        onDrawerOpenChange(next, reason);
+      } else {
+        setInternalDrawerOpen(next);
+      }
+    },
+    [onDrawerOpenChange]
+  );
+
   const [isDragging, setIsDragging] = useState(false);
   const [dragTranslateX, setDragTranslateX] = useState<number | null>(null);
 
@@ -96,8 +115,22 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   const closeDrawer = useCallback(() => {
     setIsDragging(false);
     setDragTranslateX(null);
-    setDrawerOpen(false);
-  }, []);
+    setDrawerOpen(false, 'user');
+  }, [setDrawerOpen]);
+
+  const handleDrawerSelectTab = useCallback(
+    (tab: AppTab) => {
+      setIsDragging(false);
+      setDragTranslateX(null);
+      if (onDrawerOpenChange) {
+        onSelectTab(tab);
+      } else {
+        onSelectTab(tab);
+        setDrawerOpen(false, 'tab-select');
+      }
+    },
+    [onDrawerOpenChange, onSelectTab, setDrawerOpen]
+  );
 
   useEffect(() => {
     const onTouchStart = (e: TouchEvent) => {
@@ -132,14 +165,12 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
       if (g.intent === 'undecided') {
         const nextIntent = resolveSwipeIntent(dx, dy);
         if (nextIntent === 'vertical') {
-          // Yield completely to vertical scrolling
           g.active = false;
           setIsDragging(false);
           setDragTranslateX(null);
           return;
         }
         if (nextIntent === 'horizontal') {
-          // Ignore invalid directions (swiping left when already closed, or right when already open)
           if ((!g.startedOpen && dx <= 0) || (g.startedOpen && dx >= 0)) {
             g.active = false;
             return;
@@ -165,9 +196,15 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         const dx = g.lastX - g.startX;
         const duration = Date.now() - g.startTime;
         if (!g.startedOpen) {
-          setDrawerOpen(shouldOpenDrawerOnRelease(dx, duration, DRAWER_WIDTH));
+          const shouldOpen = shouldOpenDrawerOnRelease(dx, duration, DRAWER_WIDTH);
+          if (shouldOpen !== drawerOpenRef.current) {
+            setDrawerOpen(shouldOpen, 'user');
+          }
         } else {
-          setDrawerOpen(!shouldCloseDrawerOnRelease(dx, duration, DRAWER_WIDTH));
+          const shouldStayOpen = !shouldCloseDrawerOnRelease(dx, duration, DRAWER_WIDTH);
+          if (shouldStayOpen !== drawerOpenRef.current) {
+            setDrawerOpen(shouldStayOpen, 'user');
+          }
         }
       }
 
@@ -186,7 +223,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, []);
+  }, [setDrawerOpen]);
 
   const isDrawerSectionActive = DRAWER_SECONDARY_TABS.has(activeTab);
 
@@ -200,20 +237,20 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           : 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
       }`}
     >
-      <span>{notificationPermission === 'granted' ? 'Alerts Ready' : 'Enable Alerts'}</span>
+      <span>{notificationPermission === 'granted' ? t('nav.alertsReady') : t('nav.enableAlerts')}</span>
     </button>
   );
 
   return (
     <>
       <header className="relative z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#090B10]/90 md:sticky md:top-0">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-3 sm:px-6 md:h-16">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 md:h-16">
           {/* Zone 1: Top-left Hamburger Drawer Trigger + Brand */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => setDrawerOpen((prev) => !prev)}
-              aria-label="Abrir menú lateral"
+              onClick={() => setDrawerOpen(!drawerOpen, 'user')}
+              aria-label={t('nav.openMenu')}
               aria-expanded={drawerOpen}
               className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition active:scale-[0.96] ${
                 isDrawerSectionActive
@@ -236,13 +273,13 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 e.preventDefault();
                 onSelectTab('live');
               }}
-              className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap"
+              className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap"
             >
               PadelNow
             </a>
           </div>
 
-          {/* Zone 2: Desktop Primary Tabs Only (Live, Draw, Favorites) */}
+          {/* Zone 2: Desktop Primary Tabs */}
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7">
             {PRIMARY_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -260,10 +297,10 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                   }`}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
-                  {item.label}
+                  {t(item.labelKey)}
                   {item.id === 'favorites' && favoritesFilterActive && (
                     <span className="font-mono-tabular text-xs text-emerald-700 dark:text-[#C8F135]">
-                      (On)
+                      ({t('common.on')})
                     </span>
                   )}
                   {active && (
@@ -278,14 +315,14 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           </nav>
 
           {/* Zone 3: Primary Action + Quick Avatar Trigger for Drawer */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <PWAInstallButton fallbackAction={alertsButton} />
 
             {user && (
               <button
                 type="button"
-                onClick={() => setDrawerOpen(true)}
-                aria-label={`Cuenta ${user.displayName} — abrir menú lateral`}
+                onClick={() => setDrawerOpen(true, 'user')}
+                aria-label={`${user.displayName} — ${t('nav.openMenu')}`}
                 className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-slate-300 bg-slate-100 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:hover:border-[#C8F135]"
               >
                 {user.photoURL ? (
@@ -321,7 +358,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 type="button"
                 onClick={() => onSelectTab(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-2 transition-colors ${
+                className={`relative flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors ${
                   active
                     ? 'text-slate-950 dark:text-[#C8F135]'
                     : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -341,11 +378,11 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                   <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
                 </span>
                 <span
-                  className={`text-[11px] tracking-tight whitespace-nowrap ${
+                  className={`truncate max-w-full text-[11px] tracking-tight ${
                     active ? 'font-extrabold' : 'font-semibold'
                   }`}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </span>
               </button>
             );
@@ -363,7 +400,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         unreadAlertCount={unreadAlertCount}
         user={user}
         isSuperAdmin={isSuperAdmin}
-        onSelectTab={onSelectTab}
+        onSelectTab={handleDrawerSelectTab}
         onClose={closeDrawer}
         onSignOut={onSignOut}
       />

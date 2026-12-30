@@ -10,6 +10,7 @@ import {
   Repeat,
   Volume2,
 } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
 import {
   formatGamePoint,
   formatGoogleMatchStats,
@@ -55,6 +56,7 @@ export const MinimalTopNowBar: React.FC<MinimalTopNowBarProps> = ({
   onOpenStudio,
   onPauseChange,
 }) => {
+  const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
 
   const line = formatMinimalNowBarLine(pinnedMatch);
@@ -104,16 +106,16 @@ export const MinimalTopNowBar: React.FC<MinimalTopNowBarProps> = ({
     return (
       <div
         data-testid="top-now-bar-off"
-        className="mx-auto flex w-full max-w-6xl justify-center px-3 pt-3 sm:px-6"
+        className="mx-auto flex w-full max-w-6xl justify-center overflow-x-hidden px-3 pt-3 sm:px-6"
       >
         <button
           type="button"
           onClick={() => handlePowerToggle(true)}
           aria-pressed={false}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-emerald-600 hover:text-slate-950 active:scale-95 dark:border-white/15 dark:bg-[#121620] dark:text-slate-300 dark:hover:border-[#C8F135] dark:hover:text-white whitespace-nowrap"
+          className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-emerald-600 hover:text-slate-950 active:scale-95 dark:border-white/15 dark:bg-[#121620] dark:text-slate-300 dark:hover:border-[#C8F135] dark:hover:text-white"
         >
-          <Power className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-          <span>Now Bar OFF · Show Live Score &amp; Stats</span>
+          <Power className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+          <span className="truncate">{t('nowbar.offBanner')}</span>
         </button>
       </div>
     );
@@ -131,9 +133,9 @@ export const MinimalTopNowBar: React.FC<MinimalTopNowBarProps> = ({
       onMouseLeave={() => {
         if (!expanded) onPauseChange?.(false);
       }}
-      className="sticky top-2.5 z-40 mx-auto w-full max-w-6xl px-3 sm:px-6 md:top-[72px]"
+      className="sticky top-2.5 z-40 mx-auto w-full max-w-6xl overflow-x-hidden px-3 sm:px-6 md:top-[72px]"
     >
-      <div className="mx-auto max-w-xl">
+      <div className="mx-auto w-full max-w-xl min-w-0">
         {!expanded ? (
           <div className="relative overflow-hidden rounded-full border border-slate-300/90 bg-gradient-to-b from-white via-white to-slate-100/95 pl-2 pr-1 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.24),0_4px_10px_-2px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl transition-transform duration-150 dark:border-white/20 dark:bg-gradient-to-b dark:from-[#1D263B] dark:via-[#141A29] dark:to-[#0C101A] dark:shadow-[0_16px_34px_-6px_rgba(0,0,0,0.85),0_4px_14px_rgba(0,0,0,0.6),0_0_0_1px_rgba(200,241,53,0.18),inset_0_1px_0_rgba(255,255,255,0.18)]">
             <div className="flex items-center justify-between gap-1">
@@ -264,16 +266,16 @@ export const MinimalTopNowBar: React.FC<MinimalTopNowBarProps> = ({
                   className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/15 whitespace-nowrap"
                 >
                   <Power className="h-3 w-3" aria-hidden="true" />
-                  <span>Turn Off</span>
+                  <span>{t('nowbar.turnOff')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleToggleExpand}
                   aria-expanded={true}
-                  aria-label="Minimize Now Bar"
+                  aria-label={t('nowbar.minimal')}
                   className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white whitespace-nowrap"
                 >
-                  <span>Minimal</span>
+                  <span>{t('nowbar.minimal')}</span>
                   <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
@@ -350,7 +352,7 @@ export const MinimalTopNowBar: React.FC<MinimalTopNowBarProps> = ({
             <div className="mt-3.5 border-t border-slate-200/80 pt-3 dark:border-white/10">
               <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <span>{pinnedMatch.teamA.shortCode}</span>
-                <span>Match Stats</span>
+                <span>{t('stats.title')}</span>
                 <span>{pinnedMatch.teamB.shortCode}</span>
               </div>
 
@@ -384,7 +386,7 @@ export const MinimalTopNowBar: React.FC<MinimalTopNowBarProps> = ({
                 </div>
               ) : (
                 <p className="py-2 text-center text-xs text-slate-600 dark:text-slate-400">
-                  Live stats will stream automatically when play begins on {line.courtLabel}.
+                  {t('stats.waitingUpcoming')} {line.courtLabel}.
                 </p>
               )}
             </div>
@@ -401,15 +403,15 @@ export const MinimalTopNowBar: React.FC<MinimalTopNowBarProps> = ({
                       className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-white/12 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 whitespace-nowrap"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Prev</span>
+                      <span>{t('common.prev')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleCycle('next')}
-                      aria-label="Next match"
+                      aria-label={t('common.next')}
                       className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-white/12 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 whitespace-nowrap"
                     >
-                      <span>Next</span>
+                      <span>{t('common.next')}</span>
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </>
@@ -449,12 +451,12 @@ export const MinimalTopNowBar: React.FC<MinimalTopNowBarProps> = ({
                     {autoRotateEnabled ? (
                       <>
                         <Repeat className="h-3 w-3" aria-hidden="true" />
-                        <span>Auto-Rotate: ON</span>
+                        <span>{t('nowbar.autoRotateOn')}</span>
                       </>
                     ) : (
                       <>
                         <Lock className="h-3 w-3" aria-hidden="true" />
-                        <span>Pinned · Fixed</span>
+                        <span>{t('nowbar.pinnedFixed')}</span>
                       </>
                     )}
                   </button>
@@ -464,14 +466,14 @@ export const MinimalTopNowBar: React.FC<MinimalTopNowBarProps> = ({
                   onClick={() => onFocusMatch(pinnedMatch.id)}
                   className="font-semibold text-emerald-700 hover:underline dark:text-[#C8F135] whitespace-nowrap"
                 >
-                  Focus Match
+                  {t('nowbar.focusMatch')}
                 </button>
                 <button
                   type="button"
                   onClick={onOpenStudio}
                   className="font-semibold text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white whitespace-nowrap"
                 >
-                  Live Card Setup
+                  {t('nowbar.cardSetup')}
                 </button>
               </div>
             </div>
