@@ -11,6 +11,8 @@ test('parseValidTab accepts known tabs across query and hash formats', () => {
   assert.equal(parseValidTab('#nowbar'), 'nowbar');
   assert.equal(parseValidTab('#/Settings'), 'settings');
   assert.equal(parseValidTab('favorites'), 'favorites');
+  assert.equal(parseValidTab('tournaments'), 'tournaments');
+  assert.equal(parseValidTab('#tournaments'), 'tournaments');
   assert.equal(parseValidTab('admin'), 'admin');
   assert.equal(parseValidTab('#admin'), 'admin');
   assert.equal(parseValidTab('unknown-route'), null);
@@ -46,6 +48,30 @@ test('buildTabUrl uses WebView-safe query params without changing pathname or br
 
   const urlLiveMatch = buildTabUrl('https://example.com/?tab=draw', 'live', 'pp-19251');
   assert.equal(urlLiveMatch, '/?tab=live&match=pp-19251');
+
+  const urlTournament = buildTabUrl(
+    'https://example.com/?tab=live',
+    'tournaments',
+    undefined,
+    'abu-dhabi-p1-2027'
+  );
+  assert.equal(urlTournament, '/?tab=tournaments&tournament=abu-dhabi-p1-2027');
+
+  const urlTournamentCleared = buildTabUrl(
+    'https://example.com/?tab=tournaments&tournament=abu-dhabi-p1-2027',
+    'tournaments',
+    undefined,
+    ''
+  );
+  assert.equal(urlTournamentCleared, '/?tab=tournaments');
+
+  const urlStripTournamentOnOtherTab = buildTabUrl(
+    'https://example.com/?tab=tournaments&tournament=abu-dhabi-p1-2027',
+    'draw',
+    undefined,
+    'abu-dhabi-p1-2027'
+  );
+  assert.equal(urlStripTournamentOnOtherTab, '/?tab=draw');
 
   const urlHashSync = buildTabUrl('https://example.com/?tab=live#live', 'favorites');
   assert.equal(urlHashSync, '/?tab=favorites#favorites');

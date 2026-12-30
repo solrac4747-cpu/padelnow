@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   applyPremierPadelSocketUpdate,
+  buildAllTournamentsCatalog,
   buildUpcomingTournamentsList,
+  getTournamentFipPoints,
   mapPremierPadelMatchToPadelMatch,
   parsePremierPadelStatsResponse,
+  resolveOfficialBroadcastLink,
   resolvePremierPadelStartTimestamp,
   shouldPreserveFresherLiveScore,
 } from './premierPadelApi.ts';
@@ -272,6 +275,114 @@ test('buildUpcomingTournamentsList filters past stops, deduplicates slugs, sorts
   assert.equal(list[0].venue, 'Adnec Marina Hall');
   assert.equal(list[1].slug, 'gijon-p2-2027');
   assert.equal(list[1].isNext, false);
+});
+
+test('buildAllTournamentsCatalog retains live, upcoming, and final stops in sorted order', () => {
+  const nowMs = Date.parse('2026-12-29T12:00:00.000Z');
+  const catalog = buildAllTournamentsCatalog(
+    [
+      {
+        id: '10',
+        slug: 'finals-2026',
+        name: 'PREMIER PADEL FINALS',
+        city: 'BARCELONA',
+        country: 'Spain',
+        country_code: 'ESP',
+        type: 'FINALS',
+        status: 'F',
+        start_date_utc: '2026-12-10T00:00:00.000Z',
+        end_date_utc: '2026-12-13T00:00:00.000Z',
+      },
+      {
+        id: '11',
+        slug: 'qatar-major-2026',
+        name: 'QATAR MAJOR',
+        city: 'DOHA',
+        country: 'Qatar',
+        country_code: 'QAT',
+        type: 'MAJOR',
+        status: 'F',
+        start_date_utc: '2026-04-12T00:00:00.000Z',
+        end_date_utc: '2026-04-18T00:00:00.000Z',
+      },
+      {
+        id: '19',
+        slug: 'abu-dhabi-p1-2027',
+        name: 'ABU DHABI P1',
+        city: 'ABU DHABI',
+        country: 'United Arab Emirates',
+        country_code: 'UAE',
+        type: 'P1',
+        start_date_utc: '2027-02-15T00:00:00.000Z',
+        end_date_utc: '2027-02-21T00:00:00.000Z',
+      },
+      {
+        id: '18',
+        slug: 'holiday-cup-2026',
+        name: 'HOLIDAY EXHIBITION',
+        city: 'MADRID',
+        country: 'Spain',
+        country_code: 'ESP',
+        type: 'P1',
+        status: 'P',
+        start_date_utc: '2026-12-28T00:00:00.000Z',
+        end_date_utc: '2026-12-30T00:00:00.000Z',
+      },
+    ],
+    nowMs,
+    'abu-dhabi-p1-2027'
+  );
+
+  assert.equal(catalog.length, 4);
+  // LIVE first, then UPCOMING (chronological), then FINAL (most recent first)
+  assert.deepEqual(
+    catalog.map((t) => [t.slug, t.status]),
+    [
+      ['holiday-cup-2026', 'LIVE'],
+      ['abu-dhabi-p1-2027', 'UPCOMING'],
+      ['finals-2026', 'FINAL'],
+      ['qatar-major-2026', 'FINAL'],
+    ]
+  );
+  assert.equal(catalog.find((t) => t.slug === 'abu-dhabi-p1-2027')?.isNext, true);
+});
+
+test('getTournamentFipPoints returns official FIP tiers and resolveOfficialBroadcastLink falls back cleanly', () => {
+  assert.equal(getTournamentFipPoints('Major').winner, 2000);
+  assert.equal(getTournamentFipPoints('Finals').winner, 1500);
+  assert.equal(getTournamentFipPoints('P1').winner, 1000);
+  assert.equal(getTournamentFipPoints('P2').winner, 500);
+
+  const yt = resolveOfficialBroadcastLink({
+    id: '1',
+    slug: 'abu-dhabi-p1-2027',
+    name: 'Abu Dhabi P1',
+    city: 'Abu Dhabi',
+    country: 'UAE',
+    countryCode: 'UAE',
+    category: 'P1',
+    type: 'P1',
+    startDateUtc: '2027-02-15T00:00:00.000Z',
+    endDateUtc: '2027-02-21T00:00:00.000Z',
+    broadcastType: 'youtube',
+  });
+  assert.equal(yt.url, 'https://www.youtube.com/@PremierPadelOfficial');
+
+  const rb = resolveOfficialBroadcastLink({
+    id: '2',
+    slug: 'qatar-major',
+    name: 'Qatar Major',
+    city: 'Doha',
+    country: 'Qatar',
+    countryCode: 'QAT',
+    category: 'Major',
+    type: 'MAJOR',
+    startDateUtc: '2027-04-01T00:00:00.000Z',
+    endDateUtc: '2027-04-07T00:00:00.000Z',
+    broadcastType: 'redbulltv',
+    whereToWatchUrl: 'https://www.redbull.com/custom',
+  });
+  assert.equal(rb.url, 'https://www.redbull.com/custom');
 });
 
 

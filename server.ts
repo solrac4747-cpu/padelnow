@@ -8,6 +8,7 @@ import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { PLAYER_PROFILES, buildPairPlayers } from './src/padel/players.ts';
 import {
   applyPremierPadelSocketUpdate,
+  buildAllTournamentsCatalog,
   buildUpcomingTournamentsList,
   detectKnownPlayerIds,
   makePairShortCode,
@@ -56,7 +57,12 @@ const PREMIER_PADEL_SOCKET_URL =
 
 let matches: PadelMatch[] = [];
 let upcomingTournaments: UpcomingTournament[] = [];
+let tournamentsCatalog: UpcomingTournament[] = [];
 let upcomingTournamentsFetchedAt = 0;
+const tournamentMatchesCache = new Map<
+  string,
+  { fetchedAt: number; matches: PadelMatch[] }
+>();
 let autoLiveEnabled = true;
 let lastSyncAt = 0;
 let quotaCooldownUntil = 0;
@@ -682,6 +688,7 @@ function buildStreamPayload() {
   return {
     matches: getActiveOrNextMatches(),
     upcomingTournaments,
+    tournamentsCatalog,
     autoLiveEnabled,
     serverTime: Date.now(),
   };
@@ -1142,7 +1149,12 @@ function sortMatchesList(list: PadelMatch[]): PadelMatch[] {
 
 async function refreshUpcomingTournaments(force = false): Promise<UpcomingTournament[]> {
   const now = Date.now();
-  if (!force && upcomingTournaments.length > 0 && now - upcomingTournamentsFetchedAt < 30 * 60 * 1000) {
+  if (
+    !force &&
+    upcomingTournaments.length > 0 &&
+    tournamentsCatalog.length > 0 &&
+    now - upcomingTournamentsFetchedAt < 30 * 60 * 1000
+  ) {
     return upcomingTournaments;
   }
 
@@ -1150,8 +1162,9 @@ async function refreshUpcomingTournaments(force = false): Promise<UpcomingTourna
   const candidates: any[] = [];
   let stripSlug: string | undefined;
 
-  const [stripRes, y1Res, y2Res] = await Promise.all([
+  const [stripRes, liveRes, y1UpcomingRes, y2UpcomingRes, y1PastRes] = await Promise.all([
     fetchPremierPadelApi<any>('/tournament/getTournamentStrip', 'GET').catch(() => null),
+    fetchPremierPadelApi<any>('/tournament/getLiveTournament', 'POST', {}).catch(() => null),
     fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
       type: 'upcoming',
       year: currentYear,
@@ -1160,18 +1173,29 @@ async function refreshUpcomingTournaments(force = false): Promise<UpcomingTourna
       type: 'upcoming',
       year: currentYear + 1,
     }).catch(() => null),
+    fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
+      type: 'past',
+      year: currentYear,
+    }).catch(() => null),
   ]);
 
   if (stripRes?.data?.slug) {
     stripSlug = String(stripRes.data.slug);
     candidates.push(stripRes.data);
   }
-  if (Array.isArray(y1Res?.data)) candidates.push(...y1Res.data);
-  if (Array.isArray(y2Res?.data)) candidates.push(...y2Res.data);
+  if (Array.isArray(liveRes?.data)) candidates.push(...liveRes.data);
+  if (Array.isArray(y1UpcomingRes?.data)) candidates.push(...y1UpcomingRes.data);
+  if (Array.isArray(y2UpcomingRes?.data)) candidates.push(...y2UpcomingRes.data);
+  if (Array.isArray(y1PastRes?.data)) candidates.push(...y1PastRes.data);
 
-  const built = buildUpcomingTournamentsList(candidates, now, stripSlug);
-  if (built.length > 0) {
-    upcomingTournaments = built;
+  const builtUpcoming = buildUpcomingTournamentsList(candidates, now, stripSlug);
+  const builtCatalog = buildAllTournamentsCatalog(candidates, now, stripSlug);
+  if (builtUpcoming.length > 0) {
+    upcomingTournaments = builtUpcoming;
+    upcomingTournamentsFetchedAt = now;
+  }
+  if (builtCatalog.length > 0) {
+    tournamentsCatalog = builtCatalog;
     upcomingTournamentsFetchedAt = now;
   }
   return upcomingTournaments;
@@ -1779,6 +1803,67 @@ async function startServer() {
       await syncPremierPadelMatches(false);
     }
     res.json(buildStreamPayload());
+  });
+
+  app.get('/api/tournaments/:slug/matches', requireApprovedAccess, async (req, res) => {
+    const rawSlug = String(req.params.slug || '').trim().toLowerCase();
+    if (!rawSlug || rawSlug.length > 120 || !/^[a-z0-9_-]+$/.test(rawSlug)) {
+      res.status(400).json({ error: 'invalid_tournament_slug' });
+      return;
+    }
+
+    if (rawSlug === activeTournamentSlug && matches.length > 0) {
+      res.json({ slug: rawSlug, matches });
+      return;
+    }
+
+    const cached = tournamentMatchesCache.get(rawSlug);
+    const now = Date.now();
+    if (cached && now - cached.fetchedAt < 10 * 60 * 1000) {
+      res.json({ slug: rawSlug, matches: cached.matches });
+      return;
+    }
+
+    const catalogEntry =
+      tournamentsCatalog.find((t) => t.slug === rawSlug) ??
+      upcomingTournaments.find((t) => t.slug === rawSlug);
+
+    try {
+      const fetched = await fetchTournamentRawMatches(rawSlug);
+      const rawList = [...fetched.rawList].sort((a, b) => {
+        const dateCmp = String(a.date || '').localeCompare(String(b.date || ''));
+        if (dateCmp !== 0) return dateCmp;
+        return (Number(a.match_id) || 0) - (Number(b.match_id) || 0);
+      });
+
+      const ctx = {
+        tournamentName: catalogEntry?.name || rawSlug,
+        venue: catalogEntry?.venue || catalogEntry?.city || 'Centre Court',
+        city: catalogEntry?.city || '',
+        timezone: catalogEntry?.timezone || 'Europe/Paris',
+      };
+
+      const mapped = sortMatchesList(
+        rawList.map((raw) => mapPremierPadelMatchToPadelMatch(raw, ctx))
+      );
+
+      // Hydrate stats for final/live matches smoothly
+      await runWithConcurrency(mapped.slice(0, 12), 4, async (m) => {
+        if (m.status === 'UPCOMING') return;
+        const rawId = m.id.startsWith('pp-') ? m.id.slice(3) : m.id;
+        const fetchedStats = await fetchPremierPadelMatchStatsCached(rawId, m.status === 'FINAL');
+        if (fetchedStats) {
+          m.stats = { ...m.stats, ...fetchedStats.stats };
+          m.officialStats = fetchedStats.officialStats;
+          m.officialStatScopes = fetchedStats.officialStatScopes;
+        }
+      });
+
+      tournamentMatchesCache.set(rawSlug, { fetchedAt: now, matches: mapped });
+      res.json({ slug: rawSlug, matches: mapped });
+    } catch {
+      res.json({ slug: rawSlug, matches: cached?.matches ?? [] });
+    }
   });
 
   app.post('/api/sync', requireApprovedAccess, async (req, res) => {

@@ -31,6 +31,7 @@ const MATCH_CACHE_KEYS = [
   'padelnow.cachedMatches.v1',
   'padelnow.cachedMatches.v2',
   'padelnow.upcomingTournaments.v1',
+  'padelnow.tournamentsCatalog.v1',
 ];
 
 function clearProtectedMatchCaches(): void {

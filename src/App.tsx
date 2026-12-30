@@ -13,6 +13,7 @@ import { NowBarStudioView } from './components/NowBarStudioView';
 import { PendingApprovalView } from './components/PendingApprovalView';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { SettingsView } from './components/SettingsView';
+import { TournamentsView } from './components/TournamentsView';
 import { Watch4View } from './components/Watch4View';
 import { useAuthAccess } from './hooks/useAuthAccess';
 import { useCommentaryFeed } from './hooks/useCommentaryFeed';
@@ -25,7 +26,9 @@ import {
   parseValidTab,
   persistActiveTab,
   persistFeaturedMatchId,
+  persistSelectedTournamentSlug,
   readInitialFeaturedMatchId,
+  readInitialSelectedTournamentSlug,
 } from './utils/navigationPersistence';
 
 export default function App() {
@@ -57,8 +60,10 @@ export default function App() {
   const {
     matches,
     upcomingTournaments,
+    tournamentsCatalog,
     autoLiveEnabled,
     streamConnected,
+    fetchTournamentMatches,
     scoreManualPoint,
     resetMatch,
     toggleAutoLive,
@@ -109,6 +114,9 @@ export default function App() {
   const [featuredMatchId, setFeaturedMatchId] = useState<string>(() =>
     readInitialFeaturedMatchId()
   );
+  const [selectedTournamentSlug, setSelectedTournamentSlug] = useState<string>(() =>
+    readInitialSelectedTournamentSlug()
+  );
 
   // Prevent non-admin users from landing on the Admin tab
   useEffect(() => {
@@ -117,16 +125,25 @@ export default function App() {
     }
   }, [activeTab, isAuthorized, isSuperAdmin]);
 
-  // Persist active tab & optional focused match only once authorized so auth redirects don't wipe saved navigation
+  // Persist active tab & optional focused match / tournament only once authorized
   useEffect(() => {
     if (!isAuthorized) return;
-    persistActiveTab(activeTab, activeTab === 'live' ? featuredMatchId : undefined);
-  }, [activeTab, featuredMatchId, isAuthorized]);
+    persistActiveTab(
+      activeTab,
+      activeTab === 'live' ? featuredMatchId : undefined,
+      activeTab === 'tournaments' ? selectedTournamentSlug : undefined
+    );
+  }, [activeTab, featuredMatchId, isAuthorized, selectedTournamentSlug]);
 
   useEffect(() => {
     if (!isAuthorized || !featuredMatchId) return;
     persistFeaturedMatchId(featuredMatchId);
   }, [featuredMatchId, isAuthorized]);
+
+  useEffect(() => {
+    if (!isAuthorized) return;
+    persistSelectedTournamentSlug(selectedTournamentSlug);
+  }, [isAuthorized, selectedTournamentSlug]);
 
   // Support hash-based navigation changes inside Android WebViews
   useEffect(() => {
@@ -295,6 +312,23 @@ export default function App() {
             pinnedMatchId={pinnedMatchId}
             onSelectMatch={handleSelectMatch}
             onPinToNowBar={pinMatch}
+          />
+        )}
+
+        {activeTab === 'tournaments' && (
+          <TournamentsView
+            tournaments={tournamentsCatalog.length > 0 ? tournamentsCatalog : upcomingTournaments}
+            activeMatches={matches}
+            selectedSlug={selectedTournamentSlug}
+            pinnedMatchId={pinnedMatchId}
+            favoriteTournaments={favorites.tournaments}
+            onSelectSlug={setSelectedTournamentSlug}
+            onFetchTournamentMatches={fetchTournamentMatches}
+            onSelectMatch={handleSelectMatch}
+            onPinToNowBar={pinMatch}
+            onOpenDraw={() => setActiveTab('draw')}
+            onToggleTournamentReminder={toggleFavoriteTournament}
+            onOpenAlerts={() => setActiveTab('alerts')}
           />
         )}
 

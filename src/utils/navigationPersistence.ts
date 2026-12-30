@@ -2,6 +2,8 @@ import type { AppTab } from '../components/HeaderNav';
 
 export const ACTIVE_TAB_KEY = 'padelnow_active_tab';
 export const FEATURED_MATCH_KEY = 'padelnow_featured_match_id';
+export const SELECTED_TOURNAMENT_KEY = 'padelnow_selected_tournament_slug';
+export const TOURNAMENT_FILTERS_KEY = 'padelnow_tournament_filters';
 export const EXPANDED_LIVE_STATS_KEY = 'padelnow_expanded_live_stats';
 export const EXPANDED_DRAW_STATS_KEY = 'padelnow_expanded_draw_stats';
 export const DRAW_FILTERS_KEY = 'padelnow_draw_filters';
@@ -13,6 +15,7 @@ const VALID_TABS: ReadonlySet<AppTab> = new Set<AppTab>([
   'live',
   'favorites',
   'draw',
+  'tournaments',
   'nowbar',
   'alerts',
   'settings',
@@ -69,16 +72,29 @@ export function getInitialActiveTab(): AppTab {
   });
 }
 
-export function buildTabUrl(currentHref: string, tab: AppTab, featuredMatchId?: string): string {
+export function buildTabUrl(
+  currentHref: string,
+  tab: AppTab,
+  featuredMatchId?: string,
+  selectedTournamentSlug?: string
+): string {
   try {
     const url = new URL(currentHref);
     // Use query params (?tab=...) instead of path routes so Android WebView reloads never 404.
     url.searchParams.set('tab', tab);
-    if (featuredMatchId) {
+
+    if (tab === 'live' && featuredMatchId) {
       url.searchParams.set('match', featuredMatchId);
     } else if (tab !== 'live') {
       url.searchParams.delete('match');
     }
+
+    if (tab === 'tournaments' && selectedTournamentSlug) {
+      url.searchParams.set('tournament', selectedTournamentSlug);
+    } else {
+      url.searchParams.delete('tournament');
+    }
+
     // Keep hash synchronized if the user originally navigated via hash (#draw, etc.)
     if (url.hash && parseValidTab(url.hash)) {
       url.hash = `#${tab}`;
@@ -89,7 +105,11 @@ export function buildTabUrl(currentHref: string, tab: AppTab, featuredMatchId?: 
   }
 }
 
-export function persistActiveTab(tab: AppTab, featuredMatchId?: string): void {
+export function persistActiveTab(
+  tab: AppTab,
+  featuredMatchId?: string,
+  selectedTournamentSlug?: string
+): void {
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(ACTIVE_TAB_KEY, tab);
@@ -100,7 +120,12 @@ export function persistActiveTab(tab: AppTab, featuredMatchId?: string): void {
 
   try {
     if (typeof window !== 'undefined' && window.history?.replaceState) {
-      const nextUrl = buildTabUrl(window.location.href, tab, featuredMatchId);
+      const nextUrl = buildTabUrl(
+        window.location.href,
+        tab,
+        featuredMatchId,
+        selectedTournamentSlug
+      );
       window.history.replaceState(null, '', nextUrl);
     }
   } catch {
@@ -146,6 +171,23 @@ export function writeStoredString(key: string, value: string, persistLocal = tru
   }
 }
 
+export function clearStoredKey(key: string): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(key);
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export function readInitialFeaturedMatchId(): string {
   if (typeof window !== 'undefined') {
     try {
@@ -162,6 +204,27 @@ export function readInitialFeaturedMatchId(): string {
 export function persistFeaturedMatchId(matchId: string): void {
   if (!matchId) return;
   writeStoredString(FEATURED_MATCH_KEY, matchId, true);
+}
+
+export function readInitialSelectedTournamentSlug(): string {
+  if (typeof window !== 'undefined') {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = params.get('tournament')?.trim();
+      if (fromUrl) return fromUrl;
+    } catch {
+      // ignore
+    }
+  }
+  return readStoredString(SELECTED_TOURNAMENT_KEY) ?? '';
+}
+
+export function persistSelectedTournamentSlug(slug: string): void {
+  if (!slug) {
+    clearStoredKey(SELECTED_TOURNAMENT_KEY);
+    return;
+  }
+  writeStoredString(SELECTED_TOURNAMENT_KEY, slug, true);
 }
 
 export function readStoredIdSet(key: string): Set<string> {

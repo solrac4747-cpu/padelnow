@@ -104,6 +104,7 @@ export interface UpcomingTournament {
   category: string;
   type: string;
   venue?: string;
+  surface?: string;
   startDateUtc: string;
   endDateUtc: string;
   timezone?: string;
@@ -114,6 +115,13 @@ export interface UpcomingTournament {
   ticketUrl?: string;
   whereToWatchUrl?: string;
   isNext?: boolean;
+  status?: MatchStatus;
+  statusTitle?: string;
+  year?: number;
+  prizeMoney?: string;
+  balls?: string;
+  gender?: string;
+  week?: number;
 }
 
 export type AlertFrequency = 'every_point' | 'games_sets' | 'crucial_only' | 'sets_final';

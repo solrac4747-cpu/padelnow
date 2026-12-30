@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, Menu, Radio, Star } from 'lucide-react';
+import { CalendarDays, Menu, Radio, Star, Trophy } from 'lucide-react';
 import type { AuthUserSummary } from '../padel/authTypes';
 import {
   clampDrawerDragOffset,
@@ -17,6 +17,7 @@ export type AppTab =
   | 'live'
   | 'favorites'
   | 'draw'
+  | 'tournaments'
   | 'nowbar'
   | 'alerts'
   | 'settings'
@@ -43,6 +44,7 @@ const PRIMARY_NAV_ITEMS: Array<{
 }> = [
   { id: 'live', label: 'Live', icon: Radio },
   { id: 'draw', label: 'Draw', icon: CalendarDays },
+  { id: 'tournaments', label: 'Tournaments', icon: Trophy },
   { id: 'favorites', label: 'Favorites', icon: Star },
 ];
 
@@ -304,12 +306,12 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         </div>
       </header>
 
-      {/* Fixed Bottom Navigation Bar — Primary Sections Only (Live, Draw, Favorites) */}
+      {/* Fixed Bottom Navigation Bar — Primary Sections Only (Live, Draw, Tournaments, Favorites) */}
       <nav
         aria-label="Mobile navigation"
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe shadow-[0_-8px_24px_rgba(0,0,0,0.08)] dark:border-slate-800 dark:bg-[#090B10]/95 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.5)] md:hidden"
       >
-        <div className="mx-auto grid h-16 max-w-md grid-cols-3 items-center px-2">
+        <div className="mx-auto grid h-16 max-w-lg grid-cols-4 items-center px-1.5">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;

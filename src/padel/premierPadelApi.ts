@@ -909,9 +909,54 @@ export function shouldPreserveFresherLiveScore(
   return nextPts < prevPts && next.serving === prev.serving;
 }
 
+function inferTournamentSurface(venue?: string, city?: string, startDateUtc?: string): string {
+  const venueLower = (venue || '').toLowerCase();
+  const cityLower = (city || '').toLowerCase();
+  if (
+    venueLower.includes('arena') ||
+    venueLower.includes('palau') ||
+    venueLower.includes('palacio') ||
+    venueLower.includes('movistar') ||
+    venueLower.includes('allianz') ||
+    venueLower.includes('indoor') ||
+    venueLower.includes('ahoy') ||
+    venueLower.includes('dome') ||
+    venueLower.includes('stadium')
+  ) {
+    return 'Indoor Mondo Supercourt';
+  }
+  if (venueLower.includes('roland-garros') || venueLower.includes('foro italico') || venueLower.includes('beach')) {
+    return 'Outdoor Mondo Supercourt';
+  }
+  const month = startDateUtc ? new Date(startDateUtc).getUTCMonth() : -1;
+  if (month >= 4 && month <= 8 && !cityLower.includes('madrid')) {
+    return 'Outdoor Mondo Supercourt';
+  }
+  return 'Mondo Supercourt (Tour Official)';
+}
+
+function resolveTournamentPhaseStatus(
+  rawStatus: unknown,
+  startDateUtc: string,
+  endDateUtc: string,
+  nowMs = Date.now()
+): MatchStatus {
+  const code = String(rawStatus || '').trim().toUpperCase();
+  if (code === 'F' || code === 'COMPLETED') return 'FINAL';
+  if (code === 'P' || code === 'W' || code === 'C' || code === 'LIVE') return 'LIVE';
+
+  const startMs = Date.parse(startDateUtc);
+  const endMs = Date.parse(endDateUtc);
+  const effectiveEndMs = Number.isFinite(endMs) ? endMs + 24 * 3600 * 1000 : startMs + 7 * 86400 * 1000;
+  if (Number.isFinite(startMs) && nowMs > effectiveEndMs) return 'FINAL';
+  if (Number.isFinite(startMs) && nowMs >= startMs && nowMs <= effectiveEndMs) return 'LIVE';
+  return 'UPCOMING';
+}
+
 export function mapPremierPadelTournament(
   raw: any,
-  isNext = false
+  isNext = false,
+  nowMs = Date.now()
 ): UpcomingTournament | null {
   const slug = String(raw?.slug || '').trim();
   const startDateUtc = String(raw?.start_date_utc || raw?.start_date || '').trim();
@@ -920,20 +965,31 @@ export function mapPremierPadelTournament(
 
   const rawName = String(raw?.full_name || raw?.display_name || raw?.name || slug).trim();
   const rawCity = String(raw?.city || '').trim();
-  const rawType = String(raw?.type || '').trim().toUpperCase();
+  const rawType = String(raw?.type || '').trim().toUpperCase() || 'P1';
   const rawCategory = String(raw?.category_name || rawType || 'PREMIER PADEL').trim();
   const rawVenue = raw?.venue ? String(raw.venue).trim().replace(/,+$/, '') : undefined;
+  const venueFormatted = rawVenue ? titleCaseLabel(rawVenue) : undefined;
+  const cityFormatted = rawCity ? titleCaseLabel(rawCity) : '';
+  const status = resolveTournamentPhaseStatus(raw?.status, startDateUtc, endDateUtc, nowMs);
+  const prizeMoney =
+    raw?.prize_money && String(raw.prize_money).trim() && !/^EUR\s*0$/i.test(String(raw.prize_money).trim())
+      ? String(raw.prize_money).trim()
+      : undefined;
+  const balls = raw?.balls ? String(raw.balls).trim() : undefined;
+  const parsedYear = Number(raw?.year);
+  const parsedWeek = Number(raw?.week);
 
   return {
     id: String(raw?.id || slug),
     slug,
     name: titleCaseLabel(rawName).replace(/\bP([12])\b/gi, 'P$1'),
-    city: rawCity ? titleCaseLabel(rawCity) : '',
+    city: cityFormatted,
     country: String(raw?.country || '').trim(),
     countryCode: String(raw?.country_code || '').trim().toUpperCase(),
     category: titleCaseLabel(rawCategory).replace(/\bP([12])\b/gi, 'P$1'),
-    type: rawType || 'P1',
-    ...(rawVenue ? { venue: titleCaseLabel(rawVenue) } : {}),
+    type: rawType,
+    ...(venueFormatted ? { venue: venueFormatted } : {}),
+    surface: inferTournamentSurface(venueFormatted, cityFormatted, startDateUtc),
     startDateUtc,
     endDateUtc,
     ...(raw?.timezone ? { timezone: String(raw.timezone).trim() } : {}),
@@ -943,8 +999,78 @@ export function mapPremierPadelTournament(
     ...(raw?.broadcast_url ? { broadcastUrl: String(raw.broadcast_url).trim() } : {}),
     ...(raw?.ticket_url ? { ticketUrl: String(raw.ticket_url).trim() } : {}),
     ...(raw?.where_to_watch_url ? { whereToWatchUrl: String(raw.where_to_watch_url).trim() } : {}),
+    status,
+    ...(raw?.status_title ? { statusTitle: String(raw.status_title).trim() } : {}),
+    ...(Number.isFinite(parsedYear) && parsedYear > 2000
+      ? { year: parsedYear }
+      : { year: new Date(startDateUtc).getUTCFullYear() }),
+    ...(prizeMoney ? { prizeMoney } : {}),
+    ...(balls ? { balls } : {}),
+    ...(raw?.gender ? { gender: String(raw.gender).trim() } : {}),
+    ...(Number.isFinite(parsedWeek) && parsedWeek > 0 ? { week: parsedWeek } : {}),
     isNext,
   };
+}
+
+function mergeTournamentRecords(
+  existing: UpcomingTournament,
+  incoming: UpcomingTournament
+): UpcomingTournament {
+  return {
+    ...existing,
+    ...incoming,
+    venue: incoming.venue || existing.venue,
+    flagUrl: incoming.flagUrl || existing.flagUrl,
+    broadcastUrl: incoming.broadcastUrl || existing.broadcastUrl,
+    ticketUrl: incoming.ticketUrl || existing.ticketUrl,
+    whereToWatchUrl: incoming.whereToWatchUrl || existing.whereToWatchUrl,
+    prizeMoney: incoming.prizeMoney || existing.prizeMoney,
+    balls: incoming.balls || existing.balls,
+    status: incoming.status === 'LIVE' || existing.status === 'LIVE' ? 'LIVE' : incoming.status,
+  };
+}
+
+export function buildAllTournamentsCatalog(
+  candidates: any[],
+  nowMs = Date.now(),
+  preferredNextSlug?: string
+): UpcomingTournament[] {
+  const bySlug = new Map<string, UpcomingTournament>();
+
+  for (const raw of candidates) {
+    const mapped = mapPremierPadelTournament(raw, false, nowMs);
+    if (!mapped) continue;
+    const startMs = Date.parse(mapped.startDateUtc);
+    if (!Number.isFinite(startMs)) continue;
+
+    const existing = bySlug.get(mapped.slug);
+    bySlug.set(mapped.slug, existing ? mergeTournamentRecords(existing, mapped) : mapped);
+  }
+
+  const all = Array.from(bySlug.values());
+  const nextUpcomingCandidate =
+    (preferredNextSlug &&
+      all.find((t) => t.slug === preferredNextSlug && t.status !== 'FINAL')) ||
+    all
+      .filter((t) => t.status !== 'FINAL')
+      .sort((a, b) => Date.parse(a.startDateUtc) - Date.parse(b.startDateUtc))[0];
+
+  const statusRank: Record<MatchStatus, number> = { LIVE: 0, UPCOMING: 1, FINAL: 2 };
+
+  return all
+    .map((t) => ({
+      ...t,
+      isNext: Boolean(nextUpcomingCandidate && t.slug === nextUpcomingCandidate.slug),
+    }))
+    .sort((a, b) => {
+      const sA = a.status || 'UPCOMING';
+      const sB = b.status || 'UPCOMING';
+      if (statusRank[sA] !== statusRank[sB]) return statusRank[sA] - statusRank[sB];
+      const startA = Date.parse(a.startDateUtc);
+      const startB = Date.parse(b.startDateUtc);
+      if (sA === 'FINAL') return startB - startA;
+      return startA - startB;
+    });
 }
 
 export function buildUpcomingTournamentsList(
@@ -955,7 +1081,7 @@ export function buildUpcomingTournamentsList(
   const bySlug = new Map<string, UpcomingTournament>();
 
   for (const raw of candidates) {
-    const mapped = mapPremierPadelTournament(raw, false);
+    const mapped = mapPremierPadelTournament(raw, false, nowMs);
     if (!mapped) continue;
     const endMs = Date.parse(mapped.endDateUtc);
     const startMs = Date.parse(mapped.startDateUtc);
@@ -964,19 +1090,7 @@ export function buildUpcomingTournamentsList(
     if (effectiveEndMs < nowMs) continue;
 
     const existing = bySlug.get(mapped.slug);
-    if (!existing) {
-      bySlug.set(mapped.slug, mapped);
-    } else {
-      bySlug.set(mapped.slug, {
-        ...existing,
-        ...mapped,
-        venue: mapped.venue || existing.venue,
-        flagUrl: mapped.flagUrl || existing.flagUrl,
-        broadcastUrl: mapped.broadcastUrl || existing.broadcastUrl,
-        ticketUrl: mapped.ticketUrl || existing.ticketUrl,
-        whereToWatchUrl: mapped.whereToWatchUrl || existing.whereToWatchUrl,
-      });
-    }
+    bySlug.set(mapped.slug, existing ? mergeTournamentRecords(existing, mapped) : mapped);
   }
 
   const sorted = Array.from(bySlug.values()).sort(
@@ -993,5 +1107,63 @@ export function buildUpcomingTournamentsList(
 
   return sorted;
 }
+
+export interface FipRankingPointsBreakdown {
+  tierLabel: 'Major' | 'Finals' | 'P1' | 'P2';
+  winner: number;
+  finalist: number;
+  semifinalist: number;
+  quarterfinalist: number;
+  round16: number;
+}
+
+export function getTournamentFipPoints(typeOrCategory: string): FipRankingPointsBreakdown {
+  const norm = String(typeOrCategory || '').trim().toUpperCase();
+  if (norm.includes('MAJOR')) {
+    return { tierLabel: 'Major', winner: 2000, finalist: 1200, semifinalist: 720, quarterfinalist: 360, round16: 180 };
+  }
+  if (norm.includes('FINAL')) {
+    return { tierLabel: 'Finals', winner: 1500, finalist: 900, semifinalist: 540, quarterfinalist: 270, round16: 135 };
+  }
+  if (norm.includes('P2')) {
+    return { tierLabel: 'P2', winner: 500, finalist: 300, semifinalist: 180, quarterfinalist: 90, round16: 45 };
+  }
+  return { tierLabel: 'P1', winner: 1000, finalist: 600, semifinalist: 360, quarterfinalist: 180, round16: 90 };
+}
+
+export function resolveOfficialBroadcastLink(tournament: UpcomingTournament): {
+  label: string;
+  url: string;
+} {
+  const direct = tournament.broadcastUrl?.trim() || tournament.whereToWatchUrl?.trim();
+  const typeLower = (tournament.broadcastType || '').toLowerCase();
+
+  if (direct && /^https?:\/\//i.test(direct)) {
+    const label = typeLower.includes('redbull')
+      ? 'Ver en Red Bull TV'
+      : typeLower.includes('youtube')
+        ? 'Ver en YouTube Premier Padel'
+        : 'Dónde ver · Transmisión oficial';
+    return { label, url: direct };
+  }
+
+  if (typeLower.includes('redbull')) {
+    return {
+      label: 'Red Bull TV · Premier Padel',
+      url: 'https://www.redbull.com/int-en/event-series/premier-padel',
+    };
+  }
+  if (typeLower.includes('youtube')) {
+    return {
+      label: 'YouTube Oficial Premier Padel',
+      url: 'https://www.youtube.com/@PremierPadelOfficial',
+    };
+  }
+  return {
+    label: 'Premier Padel · Where to Watch',
+    url: 'https://premierpadel.com/en/wheretowatch',
+  };
+}
+
 
 

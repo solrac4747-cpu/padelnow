@@ -1,0 +1,1048 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Award,
+  Bell,
+  BellRing,
+  Calendar,
+  ExternalLink,
+  Layers,
+  Loader2,
+  MapPin,
+  Pin,
+  Search,
+  Sparkles,
+  Ticket,
+  Trophy,
+  Tv,
+  Users,
+} from 'lucide-react';
+import {
+  getTournamentFipPoints,
+  resolveOfficialBroadcastLink,
+} from '../padel/premierPadelApi';
+import { formatSetsLine } from '../padel/scoring';
+import type { MatchStatus, PadelMatch, UpcomingTournament } from '../padel/types';
+import {
+  readStoredJson,
+  TOURNAMENT_FILTERS_KEY,
+  writeStoredJson,
+} from '../utils/navigationPersistence';
+import { PlayerAvatarStack } from './PlayerAvatarStack';
+
+interface TournamentsViewProps {
+  tournaments: UpcomingTournament[];
+  activeMatches: PadelMatch[];
+  selectedSlug: string;
+  pinnedMatchId: string;
+  favoriteTournaments: string[];
+  onSelectSlug: (slug: string) => void;
+  onFetchTournamentMatches: (slug: string) => Promise<PadelMatch[]>;
+  onSelectMatch: (matchId: string) => void;
+  onPinToNowBar: (matchId: string) => void;
+  onOpenDraw: () => void;
+  onToggleTournamentReminder: (tournamentName: string) => void;
+  onOpenAlerts: () => void;
+}
+
+type CategoryFilter = 'ALL' | 'MAJOR' | 'P1' | 'P2' | 'FINALS';
+type StatusFilter = 'ALL' | 'UPCOMING' | 'LIVE' | 'FINAL';
+
+function getTournamentStatus(t: UpcomingTournament, nowMs = Date.now()): MatchStatus {
+  if (t.status === 'LIVE' || t.status === 'FINAL' || t.status === 'UPCOMING') {
+    return t.status;
+  }
+  const startMs = Date.parse(t.startDateUtc);
+  const endMs = Date.parse(t.endDateUtc) + 24 * 3600 * 1000;
+  if (Number.isFinite(startMs) && nowMs > endMs) return 'FINAL';
+  if (Number.isFinite(startMs) && nowMs >= startMs && nowMs <= endMs) return 'LIVE';
+  return 'UPCOMING';
+}
+
+function getTierKey(t: UpcomingTournament): 'MAJOR' | 'P1' | 'P2' | 'FINALS' {
+  const text = `${t.type} ${t.category} ${t.name}`.toUpperCase();
+  if (text.includes('MAJOR')) return 'MAJOR';
+  if (text.includes('FINAL')) return 'FINALS';
+  if (text.includes('P2')) return 'P2';
+  return 'P1';
+}
+
+function getTierBadgeStyle(tier: 'MAJOR' | 'P1' | 'P2' | 'FINALS'): string {
+  if (tier === 'MAJOR') {
+    return 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300';
+  }
+  if (tier === 'FINALS') {
+    return 'border-violet-500/40 bg-violet-500/15 text-violet-700 dark:text-violet-300';
+  }
+  if (tier === 'P2') {
+    return 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300';
+  }
+  return 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/15 dark:text-[#C8F135]';
+}
+
+function formatTournamentDateRange(startUtc: string, endUtc: string): string {
+  const start = new Date(startUtc);
+  const end = new Date(endUtc);
+  if (Number.isNaN(start.getTime())) return 'Fechas por confirmar';
+  if (Number.isNaN(end.getTime())) {
+    return start.toLocaleDateString('es-ES', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
+  const sameMonth =
+    start.getUTCMonth() === end.getUTCMonth() &&
+    start.getUTCFullYear() === end.getUTCFullYear();
+
+  if (sameMonth) {
+    const startDay = start.getUTCDate();
+    const endDay = end.getUTCDate();
+    const monthYear = end.toLocaleDateString('es-ES', {
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    return `${startDay}–${endDay} ${monthYear.charAt(0).toUpperCase() + monthYear.slice(1)}`;
+  }
+
+  const startLabel = start.toLocaleDateString('es-ES', {
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const endLabel = end.toLocaleDateString('es-ES', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return `${startLabel} – ${endLabel}`;
+}
+
+function formatSingleUtcDate(utcMs: number): string {
+  return new Date(utcMs).toLocaleDateString('es-ES', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function getSpanishCountdownLabel(t: UpcomingTournament, nowMs = Date.now()): string {
+  const status = getTournamentStatus(t, nowMs);
+  if (status === 'LIVE') return 'En curso';
+  if (status === 'FINAL') return 'Finalizado';
+  const startMs = Date.parse(t.startDateUtc);
+  if (!Number.isFinite(startMs)) return 'Próximo';
+  const days = Math.max(0, Math.ceil((startMs - nowMs) / (24 * 3600 * 1000)));
+  if (days === 0) return 'Empieza hoy';
+  if (days === 1) return 'Empieza mañana';
+  return `Próximo · En ${days} días`;
+}
+
+function getMonthGroupLabel(startDateUtc: string): string {
+  const d = new Date(startDateUtc);
+  if (Number.isNaN(d.getTime())) return 'Por confirmar';
+  const raw = d.toLocaleDateString('es-ES', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+function normalizeTourName(val: string): string {
+  return val
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function matchesTournamentToActivePool(
+  tournament: UpcomingTournament,
+  activeMatches: PadelMatch[]
+): PadelMatch[] {
+  const normT = normalizeTourName(tournament.name);
+  const normCity = normalizeTourName(tournament.city);
+  return activeMatches.filter((m) => {
+    const normM = normalizeTourName(m.tournament);
+    if (!normM) return false;
+    if (normM === normT || normM.includes(normT) || normT.includes(normM)) return true;
+    if (normCity && normCity.length >= 4 && normM.includes(normCity)) {
+      const mYear = m.startTimestamp ? new Date(m.startTimestamp).getUTCFullYear() : tournament.year;
+      return !tournament.year || !mYear || mYear === tournament.year;
+    }
+    return false;
+  });
+}
+
+export const TournamentsView: React.FC<TournamentsViewProps> = ({
+  tournaments,
+  activeMatches,
+  selectedSlug,
+  pinnedMatchId,
+  favoriteTournaments,
+  onSelectSlug,
+  onFetchTournamentMatches,
+  onSelectMatch,
+  onPinToNowBar,
+  onOpenDraw,
+  onToggleTournamentReminder,
+  onOpenAlerts,
+}) => {
+  const initialFilters = useMemo(
+    () =>
+      readStoredJson<{
+        search: string;
+        category: CategoryFilter;
+        status: StatusFilter;
+      }>(TOURNAMENT_FILTERS_KEY, {
+        search: '',
+        category: 'ALL',
+        status: 'ALL',
+      }),
+    []
+  );
+
+  const [searchQuery, setSearchQuery] = useState(initialFilters.search);
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(initialFilters.category);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialFilters.status);
+
+  const [detailMatches, setDetailMatches] = useState<PadelMatch[]>([]);
+  const [isLoadingDetailMatches, setIsLoadingDetailMatches] = useState(false);
+
+  useEffect(() => {
+    writeStoredJson(TOURNAMENT_FILTERS_KEY, {
+      search: searchQuery,
+      category: categoryFilter,
+      status: statusFilter,
+    });
+  }, [searchQuery, categoryFilter, statusFilter]);
+
+  const selectedTournament = useMemo(
+    () => (selectedSlug ? tournaments.find((t) => t.slug === selectedSlug) ?? null : null),
+    [tournaments, selectedSlug]
+  );
+
+  // Load real tournament matches when viewing a live/completed tournament detail
+  useEffect(() => {
+    if (!selectedTournament) {
+      setDetailMatches([]);
+      setIsLoadingDetailMatches(false);
+      return;
+    }
+
+    const fromActivePool = matchesTournamentToActivePool(selectedTournament, activeMatches);
+    if (fromActivePool.length > 0) {
+      setDetailMatches(fromActivePool);
+      setIsLoadingDetailMatches(false);
+      return;
+    }
+
+    const phase = getTournamentStatus(selectedTournament);
+    if (phase === 'UPCOMING') {
+      setDetailMatches([]);
+      setIsLoadingDetailMatches(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingDetailMatches(true);
+    void onFetchTournamentMatches(selectedTournament.slug)
+      .then((fetched) => {
+        if (!cancelled) {
+          setDetailMatches(fetched);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingDetailMatches(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeMatches, onFetchTournamentMatches, selectedTournament]);
+
+  const counts = useMemo(() => {
+    return {
+      total: tournaments.length,
+      live: tournaments.filter((t) => getTournamentStatus(t) === 'LIVE').length,
+      upcoming: tournaments.filter((t) => getTournamentStatus(t) === 'UPCOMING').length,
+      final: tournaments.filter((t) => getTournamentStatus(t) === 'FINAL').length,
+    };
+  }, [tournaments]);
+
+  const filteredTournaments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return tournaments.filter((t) => {
+      const tier = getTierKey(t);
+      const status = getTournamentStatus(t);
+      if (categoryFilter !== 'ALL' && tier !== categoryFilter) return false;
+      if (statusFilter !== 'ALL' && status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.city.toLowerCase().includes(q) ||
+        t.country.toLowerCase().includes(q) ||
+        (t.venue || '').toLowerCase().includes(q)
+      );
+    });
+  }, [tournaments, searchQuery, categoryFilter, statusFilter]);
+
+  const groupedByMonth = useMemo(() => {
+    const groups: Array<{ key: string; label: string; items: UpcomingTournament[] }> = [];
+    const byKey = new Map<string, { key: string; label: string; items: UpcomingTournament[] }>();
+
+    for (const t of filteredTournaments) {
+      const d = new Date(t.startDateUtc);
+      const key = Number.isNaN(d.getTime())
+        ? 'tbd'
+        : `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      const label = getMonthGroupLabel(t.startDateUtc);
+      let group = byKey.get(key);
+      if (!group) {
+        group = { key, label, items: [] };
+        byKey.set(key, group);
+        groups.push(group);
+      }
+      group.items.push(t);
+    }
+
+    return groups;
+  }, [filteredTournaments]);
+
+  // --- DETAIL VIEW ---
+  if (selectedTournament) {
+    const tier = getTierKey(selectedTournament);
+    const phase = getTournamentStatus(selectedTournament);
+    const fipPoints = getTournamentFipPoints(selectedTournament.type || selectedTournament.category);
+    const broadcast = resolveOfficialBroadcastLink(selectedTournament);
+    const dateRange = formatTournamentDateRange(
+      selectedTournament.startDateUtc,
+      selectedTournament.endDateUtc
+    );
+    const countdownText = getSpanishCountdownLabel(selectedTournament);
+
+    const startMs = Date.parse(selectedTournament.startDateUtc);
+    const endMs = Date.parse(selectedTournament.endDateUtc);
+    const semiMs =
+      Number.isFinite(endMs) && Number.isFinite(startMs)
+        ? endMs - 86400 * 1000
+        : startMs + 5 * 86400 * 1000;
+
+    const isReminderSaved = favoriteTournaments.some(
+      (name) => normalizeTourName(name) === normalizeTourName(selectedTournament.name)
+    );
+
+    const activeMatchIdSet = new Set(activeMatches.map((m) => m.id));
+    const finalsChampions = detailMatches
+      .filter((m) => m.status === 'FINAL' && /final/i.test(m.round) && !/semi|quarter/i.test(m.round))
+      .map((m) => ({
+        matchId: m.id,
+        category: m.category,
+        pair: m.winner === 'B' ? m.teamB : m.teamA,
+        opponent: m.winner === 'B' ? m.teamA : m.teamB,
+        score: formatSetsLine(m.sets),
+      }));
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => onSelectSlug('')}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-extrabold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-white dark:hover:border-[#C8F135]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Volver a Torneos
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenDraw}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-400 dark:border-slate-800 dark:bg-[#121620] dark:text-slate-200"
+          >
+            Ver cuadro en vivo (Draw)
+          </button>
+        </div>
+
+        {/* Event Detail Header */}
+        <section
+          aria-label="Detalles del torneo"
+          className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none"
+        >
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex min-w-0 items-start gap-4">
+              {selectedTournament.flagUrl ? (
+                <img
+                  src={selectedTournament.flagUrl}
+                  alt={`Bandera de ${selectedTournament.country}`}
+                  className="mt-1 h-11 w-16 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                />
+              ) : (
+                <div className="mt-1 flex h-11 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-xs font-extrabold text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300">
+                  {selectedTournament.countryCode || 'PP'}
+                </div>
+              )}
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-md border px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${getTierBadgeStyle(
+                      tier
+                    )}`}
+                  >
+                    {fipPoints.tierLabel}
+                  </span>
+                  <span
+                    className={`rounded-md border px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${
+                      phase === 'LIVE'
+                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/50 dark:bg-[#C8F135]/20 dark:text-[#C8F135]'
+                        : phase === 'FINAL'
+                          ? 'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                          : 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                    }`}
+                  >
+                    {countdownText}
+                  </span>
+                  {selectedTournament.year && (
+                    <span className="font-mono-tabular text-xs font-bold text-slate-500 dark:text-slate-400">
+                      Temporada {selectedTournament.year}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
+                  {selectedTournament.name}
+                </h1>
+
+                <div className="mt-3 grid gap-2 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
+                  <p className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+                    <span>
+                      <strong>Sede:</strong>{' '}
+                      {[selectedTournament.venue || 'Recinto oficial por confirmar', selectedTournament.city, selectedTournament.country]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </p>
+                  <p className="inline-flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+                    <span>
+                      <strong>Fechas:</strong> {dateRange}
+                      {selectedTournament.timezoneName ? ` (${selectedTournament.timezoneName})` : ''}
+                    </span>
+                  </p>
+                  <p className="inline-flex items-center gap-1.5">
+                    <Layers className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+                    <span>
+                      <strong>Superficie:</strong>{' '}
+                      {selectedTournament.surface || 'Mondo Supercourt'}
+                    </span>
+                  </p>
+                  <p className="inline-flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+                    <span>
+                      <strong>Categorías:</strong> Masculina y Femenina (Cuadros Oficiales)
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <a
+                href={broadcast.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-slate-800 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
+              >
+                <Tv className="h-4 w-4" aria-hidden="true" />
+                {broadcast.label}
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+
+              {selectedTournament.ticketUrl && /^https?:\/\//i.test(selectedTournament.ticketUrl) && (
+                <a
+                  href={selectedTournament.ticketUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
+                >
+                  <Ticket className="h-4 w-4" aria-hidden="true" />
+                  Entradas
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Info & FIP Points */}
+        <section
+          aria-label="Puntos FIP y estado del cuadro"
+          className="grid gap-4 lg:grid-cols-12"
+        >
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#121620] lg:col-span-7">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Award className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+                <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                  Puntos Ranking FIP ({fipPoints.tierLabel})
+                </h2>
+              </div>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                Masculino &amp; Femenino
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: 'Campeones', pts: fipPoints.winner, highlight: true },
+                { label: 'Finalistas', pts: fipPoints.finalist, highlight: false },
+                { label: 'Semifinales', pts: fipPoints.semifinalist, highlight: false },
+                { label: 'Cuartos', pts: fipPoints.quarterfinalist, highlight: false },
+              ].map((tierBox) => (
+                <div
+                  key={tierBox.label}
+                  className={`rounded-xl border p-3.5 ${
+                    tierBox.highlight
+                      ? 'border-emerald-500/40 bg-emerald-500/10 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10'
+                      : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-[#090B10]'
+                  }`}
+                >
+                  <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    {tierBox.label}
+                  </p>
+                  <p
+                    className={`mt-1 font-mono-tabular text-xl font-extrabold ${
+                      tierBox.highlight
+                        ? 'text-emerald-700 dark:text-[#C8F135]'
+                        : 'text-slate-900 dark:text-white'
+                    }`}
+                  >
+                    {tierBox.pts.toLocaleString('es-ES')}
+                    <span className="ml-1 text-[11px] font-bold">pts</span>
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#121620] lg:col-span-5">
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              Estado del cuadro y detalles
+            </h2>
+            <dl className="mt-3.5 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 dark:border-slate-800">
+                <dt className="text-slate-500 dark:text-slate-400">Estado del cuadro</dt>
+                <dd className="font-bold text-slate-900 dark:text-white">
+                  {phase === 'FINAL'
+                    ? 'Cuadro finalizado'
+                    : phase === 'LIVE'
+                      ? 'En juego ahora'
+                      : 'Por sortear / Próximamente'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 dark:border-slate-800">
+                <dt className="text-slate-500 dark:text-slate-400">Modalidades</dt>
+                <dd className="font-semibold text-slate-900 dark:text-white">
+                  Main Draw Masculino y Femenino
+                </dd>
+              </div>
+              {selectedTournament.prizeMoney && (
+                <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 dark:border-slate-800">
+                  <dt className="text-slate-500 dark:text-slate-400">Prize Money</dt>
+                  <dd className="font-mono-tabular font-bold text-emerald-700 dark:text-[#C8F135]">
+                    {selectedTournament.prizeMoney}
+                  </dd>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500 dark:text-slate-400">Pelota oficial</dt>
+                <dd className="font-semibold text-slate-900 dark:text-white">
+                  {selectedTournament.balls || 'Wilson Premier Padel'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        {/* Matches & Results OR Upcoming Countdown & Reminder */}
+        {phase === 'UPCOMING' ? (
+          <section
+            aria-label="Cuenta regresiva y recordatorio"
+            className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#121620]"
+          >
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-[#C8F135]">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  Torneo próximo · {countdownText}
+                </div>
+                <h2 className="mt-1.5 font-display text-2xl font-extrabold text-slate-900 dark:text-white">
+                  Fechas clave del cuadro principal
+                </h2>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                  Los cruces oficiales se publicarán al realizarse el sorteo oficial en sede.
+                </p>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#090B10]">
+                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Inicio Cuadro Principal
+                    </p>
+                    <p className="mt-1 font-mono-tabular text-xs font-bold text-slate-900 dark:text-white">
+                      {Number.isFinite(startMs) ? formatSingleUtcDate(startMs) : dateRange}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#090B10]">
+                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Semifinales estimadas
+                    </p>
+                    <p className="mt-1 font-mono-tabular text-xs font-bold text-slate-900 dark:text-white">
+                      {Number.isFinite(semiMs) ? formatSingleUtcDate(semiMs) : 'Por confirmar'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#090B10]">
+                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Finales de Campeonato
+                    </p>
+                    <p className="mt-1 font-mono-tabular text-xs font-bold text-emerald-700 dark:text-[#C8F135]">
+                      {Number.isFinite(endMs) ? formatSingleUtcDate(endMs) : dateRange}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2.5 shrink-0 sm:flex-row lg:flex-col">
+                <button
+                  type="button"
+                  onClick={() => onToggleTournamentReminder(selectedTournament.name)}
+                  aria-pressed={isReminderSaved}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold transition whitespace-nowrap ${
+                    isReminderSaved
+                      ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/50 dark:bg-[#C8F135]/15 dark:text-[#C8F135]'
+                      : 'bg-slate-950 text-white hover:bg-slate-800 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
+                  }`}
+                >
+                  {isReminderSaved ? (
+                    <>
+                      <BellRing className="h-4 w-4" aria-hidden="true" />
+                      Recordatorio activo en Alerts
+                    </>
+                  ) : (
+                    <>
+                      <Bell className="h-4 w-4" aria-hidden="true" />
+                      Activar recordatorio en Alerts
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenAlerts}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
+                >
+                  Ir a configurar Alerts
+                </button>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section
+            aria-label="Partidos y resultados del torneo"
+            className="space-y-4"
+          >
+            {finalsChampions.length > 0 && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {finalsChampions.map((champ) => (
+                  <div
+                    key={champ.matchId}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <PlayerAvatarStack pair={champ.pair} size="sm" variant="card" />
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-[#C8F135]">
+                          Campeones · {champ.category}
+                        </p>
+                        <p className="truncate text-sm font-extrabold text-slate-950 dark:text-white">
+                          {champ.pair.names}
+                        </p>
+                        <p className="truncate text-xs text-slate-600 dark:text-slate-300">
+                          vs {champ.opponent.names} · {champ.score}
+                        </p>
+                      </div>
+                    </div>
+                    <Trophy className="h-5 w-5 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#121620]">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                    Partidos y resultados ({detailMatches.length})
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Marcadores oficiales por set y acceso directo a Draw o Now Bar.
+                  </p>
+                </div>
+              </div>
+
+              {isLoadingDetailMatches ? (
+                <div className="flex items-center justify-center gap-2.5 p-10 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#C8F135]" aria-hidden="true" />
+                  Cargando partidos oficiales del torneo...
+                </div>
+              ) : detailMatches.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No hay partidos publicados disponibles para este torneo en este momento.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
+                  {detailMatches.map((match) => {
+                    const setsLine = formatSetsLine(match.sets);
+                    const isPinned = match.id === pinnedMatchId;
+                    const inActiveStream = activeMatchIdSet.has(match.id);
+
+                    return (
+                      <div
+                        key={match.id}
+                        className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5"
+                      >
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                            <span
+                              className={`font-extrabold ${
+                                match.status === 'LIVE'
+                                  ? 'text-emerald-700 dark:text-[#C8F135]'
+                                  : 'text-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              {match.status}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{match.category}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{match.round}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{match.court}</span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex items-center gap-2">
+                              <PlayerAvatarStack pair={match.teamA} size="sm" variant="card" />
+                              <span
+                                className={`text-sm font-bold ${
+                                  match.winner === 'A'
+                                    ? 'text-emerald-700 dark:text-[#C8F135]'
+                                    : 'text-slate-900 dark:text-white'
+                                }`}
+                              >
+                                {match.teamA.names}
+                              </span>
+                            </div>
+                            <span className="text-xs text-slate-400">vs</span>
+                            <div className="flex items-center gap-2">
+                              <PlayerAvatarStack pair={match.teamB} size="sm" variant="card" />
+                              <span
+                                className={`text-sm font-bold ${
+                                  match.winner === 'B'
+                                    ? 'text-emerald-700 dark:text-[#C8F135]'
+                                    : 'text-slate-900 dark:text-white'
+                                }`}
+                              >
+                                {match.teamB.names}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                          <p className="font-mono-tabular text-base font-extrabold text-slate-900 dark:text-white">
+                            {setsLine || match.scheduledTime}
+                          </p>
+
+                          <div className="flex items-center gap-2">
+                            {inActiveStream ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => onSelectMatch(match.id)}
+                                  className="min-h-[38px] rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-900 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
+                                >
+                                  Ver Stats
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onPinToNowBar(match.id)}
+                                  aria-pressed={isPinned}
+                                  className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                                    isPinned
+                                      ? 'bg-slate-950 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                                      : 'border border-slate-300 text-slate-700 hover:border-slate-500 dark:border-slate-700 dark:text-slate-200'
+                                  }`}
+                                >
+                                  <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {isPinned ? 'Fijado' : 'Now Bar'}
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={onOpenDraw}
+                                className="min-h-[38px] rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
+                              >
+                                Ir a Draw
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  // --- CALENDAR LIST VIEW ---
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            Calendario oficial Premier Padel · Major, P1, P2 y Tour Finals
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            Tournaments
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs">
+          {counts.live > 0 && (
+            <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 font-bold text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
+              {counts.live} En curso
+            </span>
+          )}
+          <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-700 dark:border-slate-800 dark:bg-[#121620] dark:text-slate-200">
+            {counts.upcoming} Próximos
+          </span>
+          <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-600 dark:border-slate-800 dark:bg-[#121620] dark:text-slate-400">
+            {counts.final} Finalizados
+          </span>
+        </div>
+      </div>
+
+      {/* Search & Filters */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#121620]">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar torneo por ciudad, país o nombre (ej. Abu Dhabi, Miami, Madrid)..."
+            aria-label="Buscar torneos por ciudad o nombre"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#090B10] dark:text-white dark:focus:border-[#C8F135]"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por categoría">
+            {(
+              [
+                { id: 'ALL', label: 'Todos' },
+                { id: 'MAJOR', label: 'Major' },
+                { id: 'P1', label: 'P1' },
+                { id: 'P2', label: 'P2' },
+                { id: 'FINALS', label: 'Finals' },
+              ] as Array<{ id: CategoryFilter; label: string }>
+            ).map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategoryFilter(cat.id)}
+                aria-pressed={categoryFilter === cat.id}
+                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  categoryFilter === cat.id
+                    ? 'bg-slate-950 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por estado">
+            {(
+              [
+                { id: 'ALL', label: 'Todos' },
+                { id: 'UPCOMING', label: 'Próximos' },
+                { id: 'LIVE', label: 'En curso' },
+                { id: 'FINAL', label: 'Finalizados' },
+              ] as Array<{ id: StatusFilter; label: string }>
+            ).map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setStatusFilter(st.id)}
+                aria-pressed={statusFilter === st.id}
+                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  statusFilter === st.id
+                    ? 'bg-slate-200 text-slate-950 dark:bg-slate-800 dark:text-white'
+                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400 dark:border-slate-800 dark:bg-[#090B10] dark:text-slate-400'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Grouped Calendar Cards */}
+      {groupedByMonth.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-[#121620]">
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+            No se encontraron torneos con ese criterio de búsqueda o filtro.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setCategoryFilter('ALL');
+              setStatusFilter('ALL');
+            }}
+            className="mt-4 min-h-[42px] rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-900 dark:border-slate-700 dark:text-white"
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {groupedByMonth.map((group) => (
+            <section key={group.key} className="space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-1.5 dark:border-slate-800">
+                <h2 className="font-display text-lg font-extrabold tracking-wide text-slate-900 dark:text-white">
+                  {group.label}
+                </h2>
+                <span className="font-mono-tabular text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {group.items.length} {group.items.length === 1 ? 'parada' : 'paradas'}
+                </span>
+              </div>
+
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                {group.items.map((t) => {
+                  const tier = getTierKey(t);
+                  const phase = getTournamentStatus(t);
+                  const statusLabel = getSpanishCountdownLabel(t);
+                  const dateRange = formatTournamentDateRange(t.startDateUtc, t.endDateUtc);
+
+                  return (
+                    <button
+                      key={t.slug}
+                      type="button"
+                      onClick={() => onSelectSlug(t.slug)}
+                      className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99] ${
+                        t.isNext
+                          ? 'border-emerald-500/50 bg-white dark:border-[#C8F135]/50 dark:bg-[#121620]'
+                          : 'border-slate-200 bg-white hover:border-slate-400 dark:border-slate-800 dark:bg-[#121620] dark:hover:border-slate-600'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2">
+                            {t.flagUrl ? (
+                              <img
+                                src={t.flagUrl}
+                                alt={`Bandera de ${t.country}`}
+                                loading="lazy"
+                                className="h-5 w-7 shrink-0 rounded-sm border border-slate-200 object-cover dark:border-slate-700"
+                              />
+                            ) : (
+                              <span className="flex h-5 w-7 shrink-0 items-center justify-center rounded-sm bg-slate-100 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                {t.countryCode || 'PP'}
+                              </span>
+                            )}
+                            <span className="truncate text-xs font-semibold text-slate-600 dark:text-slate-400">
+                              {t.country}
+                            </span>
+                          </div>
+
+                          <span
+                            className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${getTierBadgeStyle(
+                              tier
+                            )}`}
+                          >
+                            {tier === 'FINALS' ? 'Finals' : tier === 'MAJOR' ? 'Major' : tier}
+                          </span>
+                        </div>
+
+                        <h3 className="mt-3 font-display text-xl font-extrabold leading-tight text-slate-950 transition group-hover:text-emerald-700 dark:text-white dark:group-hover:text-[#C8F135]">
+                          {t.name}
+                        </h3>
+
+                        <div className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                          <p className="inline-flex items-center gap-1.5 font-mono-tabular">
+                            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            {dateRange}
+                          </p>
+                          <p className="flex items-center gap-1.5 truncate">
+                            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              {[t.city, t.venue].filter(Boolean).join(' · ') || t.country}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
+                            phase === 'LIVE'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:bg-[#C8F135]/20 dark:text-[#C8F135]'
+                              : phase === 'FINAL'
+                                ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                                : t.isNext
+                                  ? 'bg-emerald-500/10 text-emerald-700 dark:bg-[#C8F135]/15 dark:text-[#C8F135]'
+                                  : 'bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                          }`}
+                        >
+                          {statusLabel}
+                        </span>
+
+                        <span className="text-[11px] font-bold text-slate-500 transition group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-[#C8F135]">
+                          Ver detalle →
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
