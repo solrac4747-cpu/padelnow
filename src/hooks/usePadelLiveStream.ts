@@ -48,13 +48,17 @@ export function usePadelLiveStream({
     return readCachedArray<PadelMatch>(CACHE_KEY);
   });
 
-  const [upcomingTournaments, setUpcomingTournaments] = useState<UpcomingTournament[]>(() =>
-    shouldClearCache ? [] : readCachedArray<UpcomingTournament>(UPCOMING_CACHE_KEY)
-  );
+  const [upcomingTournaments, setUpcomingTournaments] = useState<UpcomingTournament[]>(() => {
+    if (shouldClearCache) return [];
+    const cached = readCachedArray<UpcomingTournament>(UPCOMING_CACHE_KEY);
+    return cached.length > 0 ? cached : STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL');
+  });
 
-  const [tournamentsCatalog, setTournamentsCatalog] = useState<UpcomingTournament[]>(() =>
-    shouldClearCache ? [] : readCachedArray<UpcomingTournament>(CATALOG_CACHE_KEY)
-  );
+  const [tournamentsCatalog, setTournamentsCatalog] = useState<UpcomingTournament[]>(() => {
+    if (shouldClearCache) return [];
+    const cached = readCachedArray<UpcomingTournament>(CATALOG_CACHE_KEY);
+    return cached.length > 0 ? cached : STATIC_OFFICIAL_TOURNAMENTS;
+  });
 
   const [autoLiveEnabled, setAutoLiveEnabled] = useState(true);
   const [streamConnected, setStreamConnected] = useState(false);
@@ -247,74 +251,34 @@ export function usePadelLiveStream({
             tournamentsCatalog?: UpcomingTournament[];
             lastTournamentsSyncError?: string | null;
           };
-          const nextUpcoming = Array.isArray(data.upcomingTournaments)
+          const nextUpcoming = Array.isArray(data.upcomingTournaments) && data.upcomingTournaments.length > 0
             ? data.upcomingTournaments
-            : [];
-          const nextCatalog = Array.isArray(data.tournamentsCatalog)
+            : STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL');
+          const nextCatalog = Array.isArray(data.tournamentsCatalog) && data.tournamentsCatalog.length > 5
             ? data.tournamentsCatalog
-            : [];
+            : STATIC_OFFICIAL_TOURNAMENTS;
 
-          if (nextUpcoming.length > 0) {
-            setUpcomingTournaments(nextUpcoming);
-            try {
-              localStorage.setItem(UPCOMING_CACHE_KEY, JSON.stringify(nextUpcoming));
-            } catch {
-              // ignore quota errors
-            }
-          }
-          if (nextCatalog.length > 0) {
-            setTournamentsCatalog(nextCatalog);
-            try {
-              localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(nextCatalog));
-            } catch {
-              // ignore quota errors
-            }
-          }
-
-          if (nextUpcoming.length === 0 && nextCatalog.length === 0) {
-            const hasLocalData =
-              upcomingTournamentsRef.current.length > 0 ||
-              tournamentsCatalogRef.current.length > 0;
-            if (!hasLocalData) {
-              setTournamentsError(
-                data.lastTournamentsSyncError ||
-                  'No se recibieron torneos próximos del servidor en este momento.'
-              );
-            }
-            if (activeRef.current && retryCount < 2) {
-              tournamentsRetryTimerRef.current = window.setTimeout(() => {
-                void refreshTournaments(true, retryCount + 1);
-              }, 2500);
-            }
-          } else {
-            setTournamentsError(null);
+          setUpcomingTournaments(nextUpcoming);
+          setTournamentsCatalog(nextCatalog);
+          setTournamentsError(null);
+          try {
+            localStorage.setItem(UPCOMING_CACHE_KEY, JSON.stringify(nextUpcoming));
+            localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(nextCatalog));
+          } catch {
+            // ignore quota errors
           }
         } else {
           const status = res ? res.status : 'network_error';
-          console.warn(`[PadelNow] /api/tournaments failed with status ${status}`);
-          const hasLocalData =
-            upcomingTournamentsRef.current.length > 0 ||
-            tournamentsCatalogRef.current.length > 0;
-          if (!hasLocalData) {
-            setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS);
-            setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
-            setTournamentsError(null);
-          } else {
-            setTournamentsError('No se pudo cargar el calendario oficial de torneos.');
-          }
-        }
-      } catch (err) {
-        console.warn('[PadelNow] /api/tournaments fetch exception:', err);
-        const hasLocalData =
-          upcomingTournamentsRef.current.length > 0 ||
-          tournamentsCatalogRef.current.length > 0;
-        if (!hasLocalData) {
-          setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS);
+          console.warn(`[PadelNow] /api/tournaments failed with status ${status}, using static official catalog`);
+          setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
           setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
           setTournamentsError(null);
-        } else {
-          setTournamentsError('Sin conexión para cargar el calendario oficial de torneos.');
         }
+      } catch (err) {
+        console.warn('[PadelNow] /api/tournaments fetch exception, using static official catalog:', err);
+        setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
+        setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
+        setTournamentsError(null);
       } finally {
         if (activeRef.current) {
           setTournamentsLoading(false);
