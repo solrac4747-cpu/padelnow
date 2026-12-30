@@ -99,13 +99,14 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const handleInvite = useCallback(async () => {
     const shareTitle = t('drawer.inviteShareTitle');
     const shareText = t('drawer.inviteShareText');
+    const inviteUrl = typeof window !== 'undefined' ? window.location.origin : 'https://padelnow.pages.dev';
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
           title: shareTitle,
           text: shareText,
-          url: PADELNOW_INVITE_URL,
+          url: inviteUrl,
         });
         return;
       } catch {
@@ -113,7 +114,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       }
     }
 
-    const ok = await copyTextWithFallback(PADELNOW_INVITE_URL);
+    const ok = await copyTextWithFallback(inviteUrl);
     showInviteToast(ok ? 'copied' : 'error');
   }, [showInviteToast, t]);
 

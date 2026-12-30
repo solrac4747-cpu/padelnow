@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PadelMatch, UpcomingTournament } from '../padel/types';
+import { STATIC_OFFICIAL_TOURNAMENTS } from '../padel/staticCatalog';
 
 const LEGACY_CACHE_KEY = 'padelnow.cachedMatches.v1';
 const CACHE_KEY = 'padelnow.cachedMatches.v2';
@@ -288,19 +289,30 @@ export function usePadelLiveStream({
           } else {
             setTournamentsError(null);
           }
-        } else if (res && res.status === 403) {
-          clearStateAndCaches();
-        } else if (
-          upcomingTournamentsRef.current.length === 0 &&
-          tournamentsCatalogRef.current.length === 0
-        ) {
-          setTournamentsError('No se pudo cargar el calendario oficial de torneos.');
+        } else {
+          const status = res ? res.status : 'network_error';
+          console.warn(`[PadelNow] /api/tournaments failed with status ${status}`);
+          const hasLocalData =
+            upcomingTournamentsRef.current.length > 0 ||
+            tournamentsCatalogRef.current.length > 0;
+          if (!hasLocalData) {
+            setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS);
+            setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
+            setTournamentsError(null);
+          } else {
+            setTournamentsError('No se pudo cargar el calendario oficial de torneos.');
+          }
         }
-      } catch {
-        if (
-          upcomingTournamentsRef.current.length === 0 &&
-          tournamentsCatalogRef.current.length === 0
-        ) {
+      } catch (err) {
+        console.warn('[PadelNow] /api/tournaments fetch exception:', err);
+        const hasLocalData =
+          upcomingTournamentsRef.current.length > 0 ||
+          tournamentsCatalogRef.current.length > 0;
+        if (!hasLocalData) {
+          setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS);
+          setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
+          setTournamentsError(null);
+        } else {
           setTournamentsError('Sin conexión para cargar el calendario oficial de torneos.');
         }
       } finally {
