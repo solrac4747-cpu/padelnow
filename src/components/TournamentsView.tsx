@@ -22,6 +22,7 @@ import {
 import { useLanguage } from '../hooks/useLanguage';
 import {
   getTournamentFipPoints,
+  reconcileThirdPlacePlayoffs,
   resolveOfficialBroadcastLink,
 } from '../padel/premierPadelApi';
 import { formatSetsLine } from '../padel/scoring';
@@ -424,8 +425,23 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
     );
 
     const activeMatchIdSet = new Set(activeMatches.map((m) => m.id));
-    const finalsChampions = detailMatches
-      .filter((m) => m.status === 'FINAL' && /final/i.test(m.round) && !/semi|quarter/i.test(m.round))
+    const reconciledDetailMatches = reconcileThirdPlacePlayoffs(detailMatches);
+    const finalsChampions = reconciledDetailMatches
+      .filter(
+        (m) =>
+          m.status === 'FINAL' &&
+          /final/i.test(m.round) &&
+          !/semi|quarter|3rd|third/i.test(m.round)
+      )
+      .map((m) => ({
+        matchId: m.id,
+        category: m.category,
+        pair: m.winner === 'B' ? m.teamB : m.teamA,
+        opponent: m.winner === 'B' ? m.teamA : m.teamB,
+        score: formatSetsLine(m.sets),
+      }));
+    const thirdPlaceWinners = reconciledDetailMatches
+      .filter((m) => m.status === 'FINAL' && /3rd|third/i.test(m.round))
       .map((m) => ({
         matchId: m.id,
         category: m.category,
@@ -770,11 +786,38 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
               </div>
             )}
 
+            {thirdPlaceWinners.length > 0 && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {thirdPlaceWinners.map((place) => (
+                  <div
+                    key={place.matchId}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 dark:border-amber-400/30 dark:bg-amber-400/10"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <PlayerAvatarStack pair={place.pair} size="sm" variant="card" />
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                          {t('tourn.thirdPlace')} · {place.category}
+                        </p>
+                        <p className="truncate text-sm font-extrabold text-slate-950 dark:text-white">
+                          {place.pair.names}
+                        </p>
+                        <p className="truncate text-xs text-slate-600 dark:text-slate-300">
+                          vs {place.opponent.names} · {place.score}
+                        </p>
+                      </div>
+                    </div>
+                    <Award className="h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#121620]">
               <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
                 <div>
                   <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                    {t('tourn.matchesTitle')} ({detailMatches.length})
+                    {t('tourn.matchesTitle')} ({reconciledDetailMatches.length})
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {t('tourn.matchesSubtitle')}
@@ -787,13 +830,13 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   <Loader2 className="h-4 w-4 animate-spin text-[#C8F135]" aria-hidden="true" />
                   {t('tourn.loadingMatches')}
                 </div>
-              ) : detailMatches.length === 0 ? (
+              ) : reconciledDetailMatches.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   {t('tourn.noMatchesYet')}
                 </div>
               ) : (
                 <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
-                  {detailMatches.map((match) => {
+                  {reconciledDetailMatches.map((match) => {
                     const setsLine = formatSetsLine(match.sets);
                     const isPinned = match.id === pinnedMatchId;
                     const inActiveStream = activeMatchIdSet.has(match.id);

@@ -395,13 +395,20 @@ function formatPremierPadelRound(roundCode: unknown, day?: unknown): string {
         ? 'Semifinals'
         : code === 'F' || code === 'FINAL'
           ? 'Championship Final'
-          : code === 'R16'
-            ? 'Round of 16'
-            : code === 'R32'
-              ? 'Round of 32'
-              : code || 'Main Draw';
+          : code === '3RD' || code === '3RD PLACE' || code === 'THIRD' || code === 'TP'
+            ? '3rd Place Playoff'
+            : code === 'R16'
+              ? 'Round of 16'
+              : code === 'R32'
+                ? 'Round of 32'
+                : code || 'Main Draw';
   const dayNum = Number(day);
-  if (Number.isFinite(dayNum) && dayNum > 0 && base !== 'Championship Final') {
+  if (
+    Number.isFinite(dayNum) &&
+    dayNum > 0 &&
+    base !== 'Championship Final' &&
+    base !== '3rd Place Playoff'
+  ) {
     return `${base} · Day ${dayNum}`;
   }
   return base;
@@ -577,6 +584,99 @@ export function mapPremierPadelMatchToPadelMatch(
     dataSource: 'live_api',
     updatedAt: stateChanged ? Date.now() : prev.updatedAt,
   };
+}
+
+function getPairIdentityKey(pair: PlayerPair): string {
+  if (Array.isArray(pair.playerIds) && pair.playerIds.length > 0) {
+    return [...pair.playerIds].map((id) => id.toLowerCase().trim()).sort().join('|');
+  }
+  return pair.names
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split('/')
+    .map((s) => s.replace(/[^a-z0-9]+/g, ' ').trim())
+    .filter(Boolean)
+    .sort()
+    .join('|');
+}
+
+function isChampionshipFinalRound(round: string): boolean {
+  return /final/i.test(round) && !/semi|quarter|3rd|third/i.test(round);
+}
+
+/**
+ * Premier Padel's API tags both the 3rd-place playoff and the Championship Final
+ * with round_name: "F" during Tour Finals. Cross-check against semifinal winners
+ * (falling back to schedule order) so 3rd-place matches are accurately relabeled.
+ */
+export function reconcileThirdPlacePlayoffs(matches: PadelMatch[]): PadelMatch[] {
+  const byCategoryFinalIndices = new Map<TourCategory, number[]>();
+  matches.forEach((m, idx) => {
+    if (isChampionshipFinalRound(m.round)) {
+      const list = byCategoryFinalIndices.get(m.category) ?? [];
+      list.push(idx);
+      byCategoryFinalIndices.set(m.category, list);
+    }
+  });
+
+  const thirdPlaceIndices = new Set<number>();
+
+  for (const [category, indices] of byCategoryFinalIndices.entries()) {
+    if (indices.length <= 1) continue;
+
+    const sfWinners = new Set<string>();
+    const sfLosers = new Set<string>();
+    for (const m of matches) {
+      if (m.category !== category || !/semi/i.test(m.round)) continue;
+      if (m.status !== 'FINAL' || !m.winner) continue;
+      const winPair = m.winner === 'B' ? m.teamB : m.teamA;
+      const losePair = m.winner === 'B' ? m.teamA : m.teamB;
+      sfWinners.add(getPairIdentityKey(winPair));
+      sfLosers.add(getPairIdentityKey(losePair));
+    }
+
+    const classifiedBySf: number[] = [];
+    for (const idx of indices) {
+      const m = matches[idx];
+      const keyA = getPairIdentityKey(m.teamA);
+      const keyB = getPairIdentityKey(m.teamB);
+      const aLostSf = sfLosers.has(keyA) && !sfWinners.has(keyA);
+      const bLostSf = sfLosers.has(keyB) && !sfWinners.has(keyB);
+      if (aLostSf && bLostSf) {
+        classifiedBySf.push(idx);
+      }
+    }
+
+    if (classifiedBySf.length > 0 && classifiedBySf.length < indices.length) {
+      for (const idx of classifiedBySf) thirdPlaceIndices.add(idx);
+    } else {
+      // Fallback: earlier match (by timestamp / match id) is 3rd place, latest is the Championship Final
+      const sorted = [...indices].sort((ia, ib) => {
+        const ma = matches[ia];
+        const mb = matches[ib];
+        const tsDiff = (ma.startTimestamp ?? 0) - (mb.startTimestamp ?? 0);
+        if (tsDiff !== 0) return tsDiff;
+        const idA = Number(ma.id.replace(/\D+/g, '')) || 0;
+        const idB = Number(mb.id.replace(/\D+/g, '')) || 0;
+        return idA - idB;
+      });
+      for (let i = 0; i < sorted.length - 1; i++) {
+        thirdPlaceIndices.add(sorted[i]);
+      }
+    }
+  }
+
+  if (thirdPlaceIndices.size === 0) return matches;
+
+  return matches.map((m, idx) => {
+    if (!thirdPlaceIndices.has(idx)) return m;
+    return {
+      ...m,
+      round: '3rd Place Playoff',
+      lastPointSummary: m.lastPointSummary.replace(/Championship Final/gi, '3rd Place Playoff'),
+    };
+  });
 }
 
 interface RawStatSide {

@@ -3,6 +3,7 @@ import {
   buildUpcomingTournamentsList,
   mapPremierPadelMatchToPadelMatch,
   parsePremierPadelStatsResponse,
+  reconcileThirdPlacePlayoffs,
   type PremierPadelMatchRaw,
 } from '../../src/padel/premierPadelApi.ts';
 import type {
@@ -529,7 +530,9 @@ export async function getTournamentMatchesBySlug(
   };
 
   const mapped = sortMatchesList(
-    rawList.map((raw) => mapPremierPadelMatchToPadelMatch(raw, ctx))
+    reconcileThirdPlacePlayoffs(
+      rawList.map((raw) => mapPremierPadelMatchToPadelMatch(raw, ctx))
+    )
   );
 
   const statsTargets = mapped

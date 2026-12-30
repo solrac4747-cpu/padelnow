@@ -7,6 +7,7 @@ import {
   getTournamentFipPoints,
   mapPremierPadelMatchToPadelMatch,
   parsePremierPadelStatsResponse,
+  reconcileThirdPlacePlayoffs,
   resolveOfficialBroadcastLink,
   resolvePremierPadelStartTimestamp,
   shouldPreserveFresherLiveScore,
@@ -384,5 +385,154 @@ test('getTournamentFipPoints returns official FIP tiers and resolveOfficialBroad
   });
   assert.equal(rb.url, 'https://www.redbull.com/custom');
 });
+
+test('reconcileThirdPlacePlayoffs relabels 3rd-place playoff matches using semifinal results', () => {
+  const ctx = {
+    tournamentName: 'Premier Padel Finals',
+    venue: 'Palau Sant Jordi',
+    city: 'Barcelona',
+    timezone: 'Europe/Paris',
+  };
+
+  const sf1 = mapPremierPadelMatchToPadelMatch(
+    {
+      match_id: '19245',
+      status: 'F',
+      round_name: 'SF',
+      draw_type: 'MD',
+      date: '2026-12-12',
+      winner_id: '1',
+      teams: [
+        {
+          id: 't1',
+          team_no: 1,
+          score: { set1: 7, set2: 3, set3: 7 },
+          players: [
+            { first_name: 'Arturo', last_name: 'Coello' },
+            { first_name: 'Agustin', last_name: 'Tapia' },
+          ],
+        },
+        {
+          id: 't2',
+          team_no: 2,
+          score: { set1: 5, set2: 6, set3: 5 },
+          players: [
+            { first_name: 'Franco', last_name: 'Stupaczuk' },
+            { first_name: 'Jon', last_name: 'Sanz' },
+          ],
+        },
+      ],
+    },
+    ctx
+  );
+
+  const sf2 = mapPremierPadelMatchToPadelMatch(
+    {
+      match_id: '19247',
+      status: 'F',
+      round_name: 'SF',
+      draw_type: 'MD',
+      date: '2026-12-12',
+      winner_id: '1',
+      teams: [
+        {
+          id: 't3',
+          team_no: 1,
+          score: { set1: 4, set2: 6, set3: 6 },
+          players: [
+            { first_name: 'Juan', last_name: 'Lebron' },
+            { first_name: 'Leandro', last_name: 'Augsburger' },
+          ],
+        },
+        {
+          id: 't4',
+          team_no: 2,
+          score: { set1: 6, set2: 4, set3: 2 },
+          players: [
+            { first_name: 'Alejandro', last_name: 'Galan' },
+            { first_name: 'Federico', last_name: 'Chingotto' },
+          ],
+        },
+      ],
+    },
+    ctx
+  );
+
+  const thirdPlace = mapPremierPadelMatchToPadelMatch(
+    {
+      match_id: '19249',
+      status: 'F',
+      round_name: 'F',
+      draw_type: 'MD',
+      date: '2026-12-13',
+      header: 'Not before 1:00 PM',
+      winner_id: '2',
+      teams: [
+        {
+          id: 't5',
+          team_no: 1,
+          score: { set1: 5, set2: 4 },
+          players: [
+            { first_name: 'Franco', last_name: 'Stupaczuk' },
+            { first_name: 'Jon', last_name: 'Sanz' },
+          ],
+        },
+        {
+          id: 't6',
+          team_no: 2,
+          score: { set1: 7, set2: 6 },
+          players: [
+            { first_name: 'Alejandro', last_name: 'Galan' },
+            { first_name: 'Federico', last_name: 'Chingotto' },
+          ],
+        },
+      ],
+    },
+    ctx
+  );
+
+  const realFinal = mapPremierPadelMatchToPadelMatch(
+    {
+      match_id: '19251',
+      status: 'F',
+      round_name: 'F',
+      draw_type: 'MD',
+      date: '2026-12-13',
+      header: 'Followed by',
+      winner_id: '2',
+      teams: [
+        {
+          id: 't7',
+          team_no: 1,
+          score: { set1: 5, set2: 7, set3: 6 },
+          players: [
+            { first_name: 'Arturo', last_name: 'Coello' },
+            { first_name: 'Agustin', last_name: 'Tapia' },
+          ],
+        },
+        {
+          id: 't8',
+          team_no: 2,
+          score: { set1: 7, set2: 6, set3: 7 },
+          players: [
+            { first_name: 'Juan', last_name: 'Lebron' },
+            { first_name: 'Leandro', last_name: 'Augsburger' },
+          ],
+        },
+      ],
+    },
+    ctx
+  );
+
+  const reconciled = reconcileThirdPlacePlayoffs([sf1, sf2, thirdPlace, realFinal]);
+  const outThird = reconciled.find((m) => m.id === 'pp-19249');
+  const outFinal = reconciled.find((m) => m.id === 'pp-19251');
+
+  assert.equal(outThird?.round, '3rd Place Playoff');
+  assert.equal(outThird?.winner, 'B');
+  assert.equal(outFinal?.round, 'Championship Final');
+  assert.equal(outFinal?.winner, 'B');
+});
+
 
 

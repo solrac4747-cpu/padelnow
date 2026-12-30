@@ -14,6 +14,7 @@ import {
   makePairShortCode,
   mapPremierPadelMatchToPadelMatch,
   parsePremierPadelStatsResponse,
+  reconcileThirdPlacePlayoffs,
   shouldPreserveFresherLiveScore,
   type PremierPadelMatchRaw,
 } from './src/padel/premierPadelApi.ts';
@@ -1514,7 +1515,9 @@ async function syncFromPremierPadelOfficial(): Promise<PadelMatch[]> {
     }
   });
 
-  return sortMatchesList(mappedList.map((entry) => entry.match));
+  return sortMatchesList(
+    reconcileThirdPlacePlayoffs(mappedList.map((entry) => entry.match))
+  );
 }
 
 function schedulePremierPadelSocketReconnect() {
@@ -1952,7 +1955,9 @@ async function startServer() {
       };
 
       const mapped = sortMatchesList(
-        rawList.map((raw) => mapPremierPadelMatchToPadelMatch(raw, ctx))
+        reconcileThirdPlacePlayoffs(
+          rawList.map((raw) => mapPremierPadelMatchToPadelMatch(raw, ctx))
+        )
       );
 
       // Hydrate stats for final/live matches smoothly
