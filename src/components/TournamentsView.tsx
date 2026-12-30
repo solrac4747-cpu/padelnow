@@ -43,6 +43,9 @@ interface TournamentsViewProps {
   onOpenDraw: () => void;
   onToggleTournamentReminder: (tournamentName: string) => void;
   onOpenAlerts: () => void;
+  isLoading?: boolean;
+  loadError?: string | null;
+  onRetry?: () => void;
 }
 
 type CategoryFilter = 'ALL' | 'MAJOR' | 'P1' | 'P2' | 'FINALS';
@@ -194,6 +197,9 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   onOpenDraw,
   onToggleTournamentReminder,
   onOpenAlerts,
+  isLoading = false,
+  loadError = null,
+  onRetry,
 }) => {
   const initialFilters = useMemo(
     () =>
@@ -921,7 +927,29 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
       </div>
 
       {/* Grouped Calendar Cards */}
-      {groupedByMonth.length === 0 ? (
+      {tournaments.length === 0 && isLoading ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-[#121620]">
+          <Loader2 className="h-6 w-6 animate-spin text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+            Cargando calendario oficial de Premier Padel...
+          </p>
+        </div>
+      ) : tournaments.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-[#121620]">
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+            {loadError || 'Aún no se pudieron cargar los torneos próximos.'}
+          </p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-4 min-h-[42px] rounded-xl bg-slate-950 px-5 py-2 text-xs font-extrabold text-white transition hover:bg-slate-800 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
+            >
+              Reintentar carga
+            </button>
+          )}
+        </div>
+      ) : groupedByMonth.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-[#121620]">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
             No se encontraron torneos con ese criterio de búsqueda o filtro.

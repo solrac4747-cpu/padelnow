@@ -63,6 +63,9 @@ export default function App() {
     tournamentsCatalog,
     autoLiveEnabled,
     streamConnected,
+    tournamentsLoading,
+    tournamentsError,
+    refreshTournaments,
     fetchTournamentMatches,
     scoreManualPoint,
     resetMatch,
@@ -329,6 +332,9 @@ export default function App() {
             onOpenDraw={() => setActiveTab('draw')}
             onToggleTournamentReminder={toggleFavoriteTournament}
             onOpenAlerts={() => setActiveTab('alerts')}
+            isLoading={tournamentsLoading}
+            loadError={tournamentsError}
+            onRetry={() => void refreshTournaments(true)}
           />
         )}
 

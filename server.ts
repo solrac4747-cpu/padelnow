@@ -59,6 +59,8 @@ let matches: PadelMatch[] = [];
 let upcomingTournaments: UpcomingTournament[] = [];
 let tournamentsCatalog: UpcomingTournament[] = [];
 let upcomingTournamentsFetchedAt = 0;
+let upcomingRefreshInFlight: Promise<UpcomingTournament[]> | null = null;
+let lastTournamentsSyncError: string | null = null;
 const tournamentMatchesCache = new Map<
   string,
   { fetchedAt: number; matches: PadelMatch[] }
@@ -1147,6 +1149,13 @@ function sortMatchesList(list: PadelMatch[]): PadelMatch[] {
   });
 }
 
+function extractTournamentArray(res: any): any[] {
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.data?.tournaments)) return res.data.tournaments;
+  if (Array.isArray(res?.tournaments)) return res.tournaments;
+  return [];
+}
+
 async function refreshUpcomingTournaments(force = false): Promise<UpcomingTournament[]> {
   const now = Date.now();
   if (
@@ -1158,47 +1167,85 @@ async function refreshUpcomingTournaments(force = false): Promise<UpcomingTourna
     return upcomingTournaments;
   }
 
-  const currentYear = new Date().getUTCFullYear();
-  const candidates: any[] = [];
-  let stripSlug: string | undefined;
-
-  const [stripRes, liveRes, y1UpcomingRes, y2UpcomingRes, y1PastRes] = await Promise.all([
-    fetchPremierPadelApi<any>('/tournament/getTournamentStrip', 'GET').catch(() => null),
-    fetchPremierPadelApi<any>('/tournament/getLiveTournament', 'POST', {}).catch(() => null),
-    fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
-      type: 'upcoming',
-      year: currentYear,
-    }).catch(() => null),
-    fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
-      type: 'upcoming',
-      year: currentYear + 1,
-    }).catch(() => null),
-    fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
-      type: 'past',
-      year: currentYear,
-    }).catch(() => null),
-  ]);
-
-  if (stripRes?.data?.slug) {
-    stripSlug = String(stripRes.data.slug);
-    candidates.push(stripRes.data);
+  if (upcomingRefreshInFlight) {
+    return upcomingRefreshInFlight;
   }
-  if (Array.isArray(liveRes?.data)) candidates.push(...liveRes.data);
-  if (Array.isArray(y1UpcomingRes?.data)) candidates.push(...y1UpcomingRes.data);
-  if (Array.isArray(y2UpcomingRes?.data)) candidates.push(...y2UpcomingRes.data);
-  if (Array.isArray(y1PastRes?.data)) candidates.push(...y1PastRes.data);
 
-  const builtUpcoming = buildUpcomingTournamentsList(candidates, now, stripSlug);
-  const builtCatalog = buildAllTournamentsCatalog(candidates, now, stripSlug);
-  if (builtUpcoming.length > 0) {
-    upcomingTournaments = builtUpcoming;
-    upcomingTournamentsFetchedAt = now;
-  }
-  if (builtCatalog.length > 0) {
-    tournamentsCatalog = builtCatalog;
-    upcomingTournamentsFetchedAt = now;
-  }
-  return upcomingTournaments;
+  upcomingRefreshInFlight = (async () => {
+    const currentYear = new Date().getUTCFullYear();
+    const candidates: any[] = [];
+    let stripSlug: string | undefined;
+
+    const [stripRes, liveRes, y1UpcomingRes, y2UpcomingRes, y1PastRes] = await Promise.all([
+      fetchPremierPadelApi<any>('/tournament/getTournamentStrip', 'GET').catch((err) => {
+        console.warn('[PadelNow] getTournamentStrip failed:', err?.message || err);
+        return null;
+      }),
+      fetchPremierPadelApi<any>('/tournament/getLiveTournament', 'POST', {}).catch(() => null),
+      fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
+        type: 'upcoming',
+        year: currentYear,
+      }).catch((err) => {
+        console.warn(`[PadelNow] getTournaments upcoming ${currentYear} failed:`, err?.message || err);
+        return null;
+      }),
+      fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
+        type: 'upcoming',
+        year: currentYear + 1,
+      }).catch((err) => {
+        console.warn(`[PadelNow] getTournaments upcoming ${currentYear + 1} failed:`, err?.message || err);
+        return null;
+      }),
+      fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
+        type: 'past',
+        year: currentYear,
+      }).catch((err) => {
+        console.warn(`[PadelNow] getTournaments past ${currentYear} failed:`, err?.message || err);
+        return null;
+      }),
+    ]);
+
+    if (stripRes?.data?.slug) {
+      stripSlug = String(stripRes.data.slug);
+      candidates.push(stripRes.data);
+    }
+    candidates.push(...extractTournamentArray(liveRes));
+    candidates.push(...extractTournamentArray(y1UpcomingRes));
+    candidates.push(...extractTournamentArray(y2UpcomingRes));
+    candidates.push(...extractTournamentArray(y1PastRes));
+
+    const fetchNow = Date.now();
+    const builtUpcoming = buildUpcomingTournamentsList(candidates, fetchNow, stripSlug);
+    const builtCatalog = buildAllTournamentsCatalog(candidates, fetchNow, stripSlug);
+
+    let updated = false;
+    if (builtUpcoming.length > 0) {
+      upcomingTournaments = builtUpcoming;
+      updated = true;
+    }
+    if (builtCatalog.length > 0) {
+      tournamentsCatalog = builtCatalog;
+      updated = true;
+    }
+
+    if (builtUpcoming.length > 0 && builtCatalog.length > 0) {
+      upcomingTournamentsFetchedAt = fetchNow;
+      lastTournamentsSyncError = null;
+    } else if (builtUpcoming.length === 0) {
+      lastTournamentsSyncError = 'No se pudieron obtener torneos próximos desde la API oficial.';
+      console.warn('[PadelNow] refreshUpcomingTournaments returned 0 upcoming stops');
+    }
+
+    if (updated) {
+      broadcastState('update');
+    }
+
+    return upcomingTournaments;
+  })().finally(() => {
+    upcomingRefreshInFlight = null;
+  });
+
+  return upcomingRefreshInFlight;
 }
 
 async function fetchTournamentRawMatches(slug: string): Promise<{
@@ -1786,6 +1833,9 @@ async function startServer() {
       mode: activeDataMode,
       tournamentSlug: activeTournamentSlug,
       nextTournament: upcomingTournaments.find((t) => t.isNext) ?? upcomingTournaments[0] ?? null,
+      upcomingCount: upcomingTournaments.length,
+      catalogCount: tournamentsCatalog.length,
+      lastTournamentsSyncError,
       socketConnected: premierPadelSocketConnected,
       premierPadelOnly: PREMIER_PADEL_ONLY,
       totalMatches: matches.length,
@@ -1797,10 +1847,30 @@ async function startServer() {
     });
   });
 
+  app.get('/api/tournaments', requireApprovedAccess, async (req, res) => {
+    const force = req.query.force === '1' || req.query.force === 'true';
+    await refreshUpcomingTournaments(force);
+    res.json({
+      upcomingTournaments,
+      tournamentsCatalog,
+      lastTournamentsSyncError,
+      serverTime: Date.now(),
+    });
+  });
+
   app.get('/api/matches', requireApprovedAccess, async (_req, res) => {
     const minInterval = getMinSyncIntervalMs();
+    const needsTournaments =
+      upcomingTournaments.length === 0 || tournamentsCatalog.length === 0;
+    const tasks: Promise<unknown>[] = [];
+    if (needsTournaments) {
+      tasks.push(refreshUpcomingTournaments(false));
+    }
     if (autoLiveEnabled && Date.now() - lastSyncAt > minInterval) {
-      await syncPremierPadelMatches(false);
+      tasks.push(syncPremierPadelMatches(false));
+    }
+    if (tasks.length > 0) {
+      await Promise.all(tasks);
     }
     res.json(buildStreamPayload());
   });
@@ -1868,10 +1938,14 @@ async function startServer() {
 
   app.post('/api/sync', requireApprovedAccess, async (req, res) => {
     const force = req.body?.force === true;
-    await syncPremierPadelMatches(force);
+    await Promise.all([
+      refreshUpcomingTournaments(force),
+      syncPremierPadelMatches(force),
+    ]);
     res.json({
       ...buildStreamPayload(),
       lastSyncError,
+      lastTournamentsSyncError,
       quotaCooldownUntil,
     });
   });
@@ -1884,6 +1958,9 @@ async function startServer() {
 
     clients.add(res as SseClient);
     const minInterval = getMinSyncIntervalMs();
+    if (upcomingTournaments.length === 0 || tournamentsCatalog.length === 0) {
+      void refreshUpcomingTournaments(false);
+    }
     if (autoLiveEnabled && Date.now() - lastSyncAt > minInterval) {
       void syncPremierPadelMatches(false);
     }
@@ -1917,14 +1994,14 @@ async function startServer() {
     }
     matches[idx] = scorePoint(matches[idx], side, shot);
     broadcastState('update');
-    res.json({ match: matches[idx], matches: getActiveOrNextMatches(), autoLiveEnabled });
+    res.json({ match: matches[idx], ...buildStreamPayload() });
   });
 
   app.post('/api/matches/:id/reset', requireApprovedAccess, async (_req, res) => {
     matches = [];
     await syncPremierPadelMatches(true);
     broadcastState('update');
-    res.json({ matches: getActiveOrNextMatches(), autoLiveEnabled });
+    res.json(buildStreamPayload());
   });
 
   app.post('/api/stream/toggle', requireApprovedAccess, async (req, res) => {
@@ -1952,11 +2029,7 @@ async function startServer() {
       premierPadelSocketConnected = false;
     }
     broadcastState('update');
-    res.json({
-      autoLiveEnabled,
-      matches: getActiveOrNextMatches(),
-      serverTime: Date.now(),
-    });
+    res.json(buildStreamPayload());
   });
 
   if (process.env.NODE_ENV !== 'production') {
@@ -1976,6 +2049,7 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`PadelNow server listening on http://localhost:${PORT}`);
+    void refreshUpcomingTournaments(true);
     void syncPremierPadelMatches(false);
   });
 }
