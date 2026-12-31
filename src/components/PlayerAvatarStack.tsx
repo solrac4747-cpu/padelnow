@@ -35,23 +35,25 @@ export const PlayerMedallionFallback: React.FC<{
       role="img"
       aria-label={player.name}
       title={player.name}
-      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#090B10] text-white"
+      className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#090B10] text-white"
       style={{
-        background: `radial-gradient(circle at 30% 25%, ${player.accentColor}38 0%, #0D121C 62%, #090B10 100%)`,
-        boxShadow: `inset 0 0 0 1px ${player.accentColor}55`,
+        background: `radial-gradient(circle at 30% 25%, ${player.accentColor}40 0%, #0D121C 62%, #090B10 100%)`,
+        boxShadow: `inset 0 0 0 1.5px ${player.accentColor}75`,
       }}
     >
       <svg
         viewBox="0 0 36 36"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-40"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-35"
       >
-        <circle cx="18" cy="18" r="15.5" fill="none" stroke={player.accentColor} strokeWidth="0.75" strokeDasharray="3 2" />
-        <circle cx="18" cy="13" r="5.2" fill={player.accentColor} fillOpacity="0.45" />
-        <path
-          d="M7.5 33c1.8-6.1 5.9-9.2 10.5-9.2s8.7 3.1 10.5 9.2"
-          fill={player.accentColor}
-          fillOpacity="0.4"
+        <circle
+          cx="18"
+          cy="18"
+          r="14.5"
+          fill="none"
+          stroke={player.accentColor}
+          strokeWidth="0.75"
+          strokeDasharray="2.5 2.5"
         />
       </svg>
       <span

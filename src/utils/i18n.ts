@@ -366,8 +366,23 @@ export const TRANSLATIONS = {
     'legal.sectionTitle': 'Aviso legal y propiedad intelectual',
     'legal.independentBadge': 'App independiente',
     'legal.disclaimerText':
-      'PadelPulse es una plataforma independiente de estadísticas, calendarios y marcadores en tiempo real creada por aficionados al pádel. No está afiliada, patrocinada ni respaldada oficialmente por Premier Padel, la Federación Internacional de Pádel (FIP) ni ninguna marca deportiva. Los nombres de torneos, rankings y modelos de equipamiento se citan únicamente con fines informativos; los avatares de jugadores utilizan retratos estilizados propios e iniciales vectoriales.',
+      'PadelPulse es una plataforma independiente de estadísticas, calendarios y marcadores en tiempo real creada por aficionados al pádel. No está afiliada, patrocinada ni respaldada oficialmente por Premier Padel, la Federación Internacional de Pádel (FIP) ni ninguna marca deportiva. Los nombres de torneos, rankings y modelos de equipamiento se citan únicamente con fines informativos; los avatares de jugadores utilizan exclusivamente monogramas vectoriales con iniciales, sin fotos ni retratos comerciales.',
     'legal.footerLink': 'Aviso legal · Plataforma independiente sin afiliación oficial',
+    'legal.privacyLink': 'Política de Privacidad',
+    'legal.termsLink': 'Términos de Uso',
+    'account.deleteTitle': 'Eliminar cuenta y datos',
+    'account.deleteDesc':
+      'Elimina permanentemente tu perfil de acceso en Firebase, tu sesión y tus preferencias guardadas en este dispositivo.',
+    'account.deleteButton': 'Eliminar mi cuenta',
+    'account.deleteConfirmPrompt':
+      '¿Confirmas que deseas eliminar permanentemente tu cuenta y datos? Esta acción no se puede deshacer.',
+    'account.deleteConfirm': 'Sí, eliminar',
+    'account.deleteCancel': 'Cancelar',
+    'account.deleting': 'Eliminando...',
+    'account.deleteProtectedAdmin':
+      'La cuenta de Super Administrador está protegida y no puede eliminarse desde la aplicación.',
+    'account.deleteError':
+      'No se pudo eliminar la cuenta. Vuelve a iniciar sesión e inténtalo de nuevo.',
   },
   en: {
     // Common
@@ -712,8 +727,23 @@ export const TRANSLATIONS = {
     'legal.sectionTitle': 'Legal Notice & Disclaimer',
     'legal.independentBadge': 'Independent App',
     'legal.disclaimerText':
-      'PadelPulse is an independent real-time scoreboard, calendar, and statistics platform built by padel fans. It is not affiliated with, sponsored by, or officially endorsed by Premier Padel, the International Padel Federation (FIP), or any equipment brand. Tournament names, rankings, and equipment model names are provided strictly for informational purposes; player avatars use original stylized portraits and vector initials.',
+      'PadelPulse is an independent real-time scoreboard, calendar, and statistics platform built by padel fans. It is not affiliated with, sponsored by, or officially endorsed by Premier Padel, the International Padel Federation (FIP), or any equipment brand. Tournament names, rankings, and equipment model names are provided strictly for informational purposes; player avatars use purely geometric vector initials monograms, with zero third-party photos or commercial likenesses.',
     'legal.footerLink': 'Legal notice · Independent fan-made platform',
+    'legal.privacyLink': 'Privacy Policy',
+    'legal.termsLink': 'Terms of Use',
+    'account.deleteTitle': 'Delete account & data',
+    'account.deleteDesc':
+      'Permanently delete your Firebase access record, authentication user, and local preferences saved on this device.',
+    'account.deleteButton': 'Delete my account',
+    'account.deleteConfirmPrompt':
+      'Confirm permanent deletion of your account and data? This action cannot be undone.',
+    'account.deleteConfirm': 'Yes, delete',
+    'account.deleteCancel': 'Cancel',
+    'account.deleting': 'Deleting...',
+    'account.deleteProtectedAdmin':
+      'The Super Admin account is protected and cannot be deleted from inside the app.',
+    'account.deleteError':
+      'Could not delete the account. Please sign in again and retry.',
   },
 } as const;
 

@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  deleteUser,
   getRedirectResult,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   signInWithPopup,
   signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
 import {
+  deleteDoc,
   doc,
   getDoc,
   getDocFromServer,
@@ -39,6 +42,24 @@ function clearProtectedMatchCaches(): void {
     if (typeof localStorage === 'undefined') return;
     for (const key of MATCH_CACHE_KEYS) {
       localStorage.removeItem(key);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearAllLocalUserData(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('padelnow') || k.startsWith('padelpulse'))) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
     }
   } catch {
     // ignore storage errors
@@ -102,6 +123,7 @@ export function useAuthAccess() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
 
   const profileUnsubRef = useRef<(() => void) | null>(null);
@@ -403,6 +425,49 @@ export function useAuthAccess() {
     }
   }, []);
 
+  const deleteAccount = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    const current = auth.currentUser;
+    if (!current) return { ok: false, error: 'no_session' };
+    const email = normalizeEmail(current.email || '');
+    if (isSuperAdminEmail(email)) {
+      return { ok: false, error: 'protected_admin' };
+    }
+
+    setIsDeletingAccount(true);
+    try {
+      cleanupProfileListener();
+      try {
+        await deleteDoc(doc(db, 'users', current.uid));
+      } catch {
+        // Proceed with Auth deletion even if profile doc was already removed
+      }
+
+      try {
+        await deleteUser(current);
+      } catch (err) {
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as { code?: unknown }).code)
+            : '';
+        if (code === 'auth/requires-recent-login') {
+          await reauthenticateWithPopup(current, googleProvider);
+          await deleteUser(current);
+        } else {
+          throw err;
+        }
+      }
+
+      clearAllLocalUserData();
+      setStatusFeedback(null);
+      setAuthError(null);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'delete_failed' };
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  }, [cleanupProfileListener]);
+
   const isSuperAdmin = Boolean(
     user?.emailVerified && isSuperAdminEmail(user.email) && gateState === 'authorized'
   );
@@ -415,9 +480,11 @@ export function useAuthAccess() {
     authError,
     isSigningIn,
     isCheckingStatus,
+    isDeletingAccount,
     statusFeedback,
     signInWithGoogle,
     signOutUser,
+    deleteAccount,
     verifyAccessStatus,
     getIdToken,
   };

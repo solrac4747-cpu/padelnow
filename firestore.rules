@@ -167,7 +167,9 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isSuperAdmin() && isValidId(uid) && existing().email != 'solrac4747@gmail.com';
+      allow delete: if isValidId(uid)
+        && existing().email != 'solrac4747@gmail.com'
+        && (isOwner(uid) || isSuperAdmin());
     }
 
     // --- Collection Rules: /preauthorizedEmails/{emailKey} ---

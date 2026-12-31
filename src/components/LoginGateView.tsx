@@ -71,6 +71,15 @@ export const LoginGateView: React.FC<LoginGateViewProps> = ({
         <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
           {t('login.footnote')}
         </p>
+        <div className="mt-3 flex items-center justify-center gap-4 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <a href="/privacy.html" className="underline-offset-4 hover:text-slate-800 hover:underline dark:hover:text-[#C8F135]">
+            {t('legal.privacyLink')}
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="/terms.html" className="underline-offset-4 hover:text-slate-800 hover:underline dark:hover:text-[#C8F135]">
+            {t('legal.termsLink')}
+          </a>
+        </div>
       </div>
     </div>
   );

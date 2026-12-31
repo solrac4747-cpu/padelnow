@@ -29,16 +29,11 @@ test('PLAYER_PROFILES stores valid metadata, local AI caricatures without third-
     assert.ok(profile.category === 'Men' || profile.category === 'Women');
     assert.ok(profile.accentColor.startsWith('#'));
 
-    if (profile.avatarUrl) {
-      assert.equal(/^https?:\/\//i.test(profile.avatarUrl), false, 'External photo CDN URLs are forbidden');
-      assert.equal(
-        profile.avatarUrl.startsWith('/src/assets/images/players/'),
-        false,
-        'Legacy real athlete photo path must not be used'
-      );
-      const diskPath = path.resolve(process.cwd(), profile.avatarUrl.slice(1));
-      assert.equal(fs.existsSync(diskPath), true, `Missing local caricature asset at ${diskPath}`);
-    }
+    assert.equal(profile.avatarUrl, undefined, `Player ${id} must use initials-only mode (no avatar image)`);
+  }
+  for (const entry of manifest.entries) {
+    assert.equal(entry.resolvedPath, null, `Manifest entry ${entry.slug} must not reference an athlete image`);
+    assert.equal(entry.status, 'fallback_vector');
   }
 });
 
@@ -65,9 +60,11 @@ test('resolvePairPlayers hydrates legacy pairs missing players tuple from pair I
   };
   const [tapia, coello] = resolvePairPlayers(legacyKnownPair);
   assert.equal(tapia.name, 'Agustín Tapia');
-  assert.ok(tapia.avatarUrl && tapia.avatarUrl.includes('caricature_tapia_'));
+  assert.equal(tapia.avatarUrl, undefined);
+  assert.equal(tapia.initials, 'AT');
   assert.equal(coello.name, 'Arturo Coello');
-  assert.ok(coello.avatarUrl && coello.avatarUrl.includes('caricature_coello_'));
+  assert.equal(coello.avatarUrl, undefined);
+  assert.equal(coello.initials, 'AC');
 
   const customPair: PlayerPair = {
     id: 'wildcard-duo',

@@ -12,35 +12,24 @@ export interface PlayerAvatarManifestEntry {
 }
 
 /**
- * Local AI sports comic-book caricature portraits generated without brand logos,
- * sponsor marks, third-party CDN links, or real athlete photographs.
+ * Initials-only commercial mode: no real athlete photos, no recognizable
+ * caricatures/likenesses, and no third-party CDN links are bundled or loaded.
+ * resolvePlayerAvatarUrl always returns undefined so PlayerAvatarCircle renders
+ * the crisp geometric vector initials medallion for every player.
  */
-export const GENERATED_PLAYER_CARICATURES: Record<string, string> = {
-  tapia: '/src/assets/images/caricature_tapia_1798735394943.jpg',
-  coello: '/src/assets/images/caricature_coello_1798735393430.jpg',
-  galan: '/src/assets/images/caricature_galan_1798735393827.jpg',
-  chingotto: '/src/assets/images/caricature_chingotto_1798735393785.jpg',
-  sanchez: '/src/assets/images/caricature_sanchez_1798735394910.jpg',
-  josemaria: '/src/assets/images/caricature_josemaria_1798735396132.jpg',
-  triay: '/src/assets/images/caricature_triay_1798736332225.jpg',
-  fernandez: '/src/assets/images/caricature_fernandez_1798736333376.jpg',
-  lebron: '/src/assets/images/caricature_lebron_1798736334187.jpg',
-  stupaczuk: '/src/assets/images/caricature_stupaczuk_1798736333991.jpg',
-  bgonzalez: '/src/assets/images/caricature_bgonzalez_1798736334355.jpg',
-  navarro: '/src/assets/images/caricature_navarro_1798736335073.jpg',
-};
+export const GENERATED_PLAYER_CARICATURES: Record<string, string> = {};
 
 /**
- * Resolves a player's local stylized caricature URL if available; returns undefined
- * otherwise so PlayerAvatarCircle renders the vector initials medallion cleanly
- * without firing 404 requests or falling back to external photo CDNs.
+ * Resolves a player's local stylized avatar URL if enabled; returns undefined
+ * in commercial initials-only mode so PlayerAvatarCircle renders the clean
+ * vector initials medallion with zero external requests or likeness risk.
  */
 export function resolvePlayerAvatarUrl(slug: string): string | undefined {
   return GENERATED_PLAYER_CARICATURES[slug];
 }
 
 export const PLAYER_AVATAR_STYLE_PRESET =
-  'Circular sports comic-book caricature portrait, deep #090B10 obsidian arena backdrop, electric neon rim lighting, plain unbranded sportswear, zero watermarks or sponsor logos';
+  'Geometric initials monogram medallion on deep #090B10 obsidian circle with player accent neon ring — zero likenesses, photos, logos, or watermarks';
 
 export const PLAYER_AVATAR_TRAITS: Record<string, string> = {
   tapia: 'Mid-20s male, tousled curly dark brown hair, wide confident grin, black sleeveless top with neon lime trim',

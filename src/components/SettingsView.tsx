@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Bell,
   CarFront,
+  ExternalLink,
   Globe,
+  Loader2,
   LogOut,
   Moon,
   Pause,
@@ -12,6 +14,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sun,
+  Trash2,
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AppTheme } from '../hooks/useTheme';
@@ -34,7 +37,9 @@ interface SettingsViewProps {
   onOpenAndroidAuto: () => void;
   user: AuthUserSummary | null;
   isSuperAdmin: boolean;
+  isDeletingAccount?: boolean;
   onSignOut: () => void;
+  onDeleteAccount?: () => Promise<{ ok: boolean; error?: string }>;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -53,10 +58,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenAndroidAuto,
   user,
   isSuperAdmin,
+  isDeletingAccount = false,
   onSignOut,
+  onDeleteAccount,
 }) => {
   const { lang, setLang, t } = useLanguage();
   const notificationsGranted = notificationPermission === 'granted';
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleteFeedback, setDeleteFeedback] = useState<string | null>(null);
+
+  const handleConfirmDelete = async () => {
+    if (!onDeleteAccount) return;
+    setDeleteFeedback(null);
+    const res = await onDeleteAccount();
+    if (!res.ok) {
+      setDeleteFeedback(
+        res.error === 'protected_admin'
+          ? t('account.deleteProtectedAdmin')
+          : t('account.deleteError')
+      );
+      setConfirmDeleteOpen(false);
+    }
+  };
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -466,6 +489,84 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
           {t('legal.disclaimerText')}
         </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <a
+            href="/privacy.html"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200 dark:hover:border-[#C8F135]"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+            {t('legal.privacyLink')}
+          </a>
+          <a
+            href="/terms.html"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200 dark:hover:border-[#C8F135]"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+            {t('legal.termsLink')}
+          </a>
+        </div>
+
+        {user && onDeleteAccount && (
+          <div className="mt-5 rounded-xl border border-rose-500/25 bg-rose-500/5 p-4 dark:border-rose-500/30 dark:bg-rose-950/20">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                  {t('account.deleteTitle')}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                  {t('account.deleteDesc')}
+                </p>
+              </div>
+              {!confirmDeleteOpen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteFeedback(null);
+                    setConfirmDeleteOpen(true);
+                  }}
+                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-white px-3.5 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50 dark:bg-[#090B10] dark:text-rose-300 dark:hover:bg-rose-950/50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('account.deleteButton')}
+                </button>
+              )}
+            </div>
+
+            {confirmDeleteOpen && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-rose-500/20 pt-3">
+                <p className="text-xs font-medium text-rose-800 dark:text-rose-200">
+                  {t('account.deleteConfirmPrompt')}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isDeletingAccount}
+                    onClick={() => setConfirmDeleteOpen(false)}
+                    className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300"
+                  >
+                    {t('account.deleteCancel')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isDeletingAccount}
+                    onClick={() => void handleConfirmDelete()}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-rose-500 disabled:opacity-60"
+                  >
+                    {isDeletingAccount && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                    {isDeletingAccount ? t('account.deleting') : t('account.deleteConfirm')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {deleteFeedback && (
+              <p role="alert" className="mt-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+                {deleteFeedback}
+              </p>
+            )}
+          </div>
+        )}
       </section>
     </div>
   );

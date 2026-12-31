@@ -52,9 +52,11 @@ export default function App() {
     authError,
     isSigningIn,
     isCheckingStatus,
+    isDeletingAccount,
     statusFeedback,
     signInWithGoogle,
     signOutUser,
+    deleteAccount,
     verifyAccessStatus,
     getIdToken,
   } = useAuthAccess();
@@ -857,7 +859,9 @@ export default function App() {
             onOpenAndroidAuto={() => navigateToTab('auto')}
             user={user}
             isSuperAdmin={isSuperAdmin}
+            isDeletingAccount={isDeletingAccount}
             onSignOut={() => void signOutUser()}
+            onDeleteAccount={deleteAccount}
           />
         )}
 
@@ -867,7 +871,7 @@ export default function App() {
           </>
         )}
 
-        <footer className="mt-10 border-t border-slate-200/80 pt-5 text-center dark:border-slate-800/80">
+        <footer className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-slate-200/80 pt-5 text-center dark:border-slate-800/80">
           <button
             type="button"
             onClick={() => {
@@ -880,6 +884,20 @@ export default function App() {
           >
             {t('legal.footerLink')}
           </button>
+          <span aria-hidden="true" className="text-[11px] text-slate-400 dark:text-slate-600">·</span>
+          <a
+            href="/privacy.html"
+            className="text-[11px] font-medium text-slate-500 underline-offset-4 transition hover:text-slate-800 hover:underline dark:text-slate-400 dark:hover:text-[#C8F135]"
+          >
+            {t('legal.privacyLink')}
+          </a>
+          <span aria-hidden="true" className="text-[11px] text-slate-400 dark:text-slate-600">·</span>
+          <a
+            href="/terms.html"
+            className="text-[11px] font-medium text-slate-500 underline-offset-4 transition hover:text-slate-800 hover:underline dark:text-slate-400 dark:hover:text-[#C8F135]"
+          >
+            {t('legal.termsLink')}
+          </a>
         </footer>
       </main>
 
