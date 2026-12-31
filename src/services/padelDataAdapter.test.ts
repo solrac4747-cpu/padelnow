@@ -223,4 +223,13 @@ test('getNormalizedPlayerProfile builds player profile strictly from memory with
   assert.equal(profile.id, 'tapia');
   assert.ok(profile.matches.length > 0);
   assert.ok(profile.dataSource === 'static' || profile.dataSource === 'hybrid');
+
+  // Must still resolve Íñigo Jofre completely even if active filter passes [] matches
+  const jofreFilteredOut = getNormalizedPlayerProfile('inigo-jofre', []);
+  assert.equal(jofreFilteredOut.id, 'jofre');
+  assert.ok((jofreFilteredOut.rankingFip ?? 0) > 0);
+  assert.ok(jofreFilteredOut.matches.length >= 10);
+  assert.ok(jofreFilteredOut.seasons.includes('2026'));
+  assert.ok(jofreFilteredOut.seasons.includes('2022'));
 });
+

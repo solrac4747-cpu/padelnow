@@ -837,6 +837,7 @@ export default function App() {
               for (const m of matches) map.set(m.id, m);
               return Array.from(map.values());
             })()}
+            tournamentsCatalog={tournamentsCatalog.length > 0 ? tournamentsCatalog : upcomingTournaments}
             favoritePlayerIds={favorites.playerIds}
             vibrateEnabled={prefs.vibrateEnabled}
             isGuest={isGuest}

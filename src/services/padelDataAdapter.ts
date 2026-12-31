@@ -8,6 +8,7 @@ import {
 } from '../padel/premierPadelApi.ts';
 import {
   getCountryMeta,
+  normalizePlayerKey,
   resolvePairPlayersForLinks,
   resolvePlayerProfile,
   resolveTournamentPlacement,
@@ -69,6 +70,7 @@ export type {
 
 export {
   getCountryMeta,
+  normalizePlayerKey,
   resolvePairPlayersForLinks,
   resolveTournamentPlacement,
   getTournamentFipPoints as getTournamentRankingPoints,
@@ -848,9 +850,41 @@ export async function getTournamentMatches(
 export function getNormalizedPlayerProfile(
   playerSlug: string,
   matches: PadelMatch[],
-  playerNameHint?: string
+  playerNameHint?: string,
+  tournamentsCatalog?: UpcomingTournament[]
 ): NormalizedPlayer {
-  const resolved = resolvePlayerProfile(playerSlug, matches, playerNameHint);
+  const combinedMatchesMap = new Map<string, PadelMatch>();
+  const cachedHydration = readCachedSnapshotForHydration();
+
+  for (const m of getInitialStaticMatches()) {
+    combinedMatchesMap.set(m.id, m);
+  }
+  for (const m of cachedHydration.matches) {
+    combinedMatchesMap.set(m.id, m);
+  }
+  if (liveMatchesMemoryCache?.value.matches) {
+    for (const m of liveMatchesMemoryCache.value.matches) {
+      combinedMatchesMap.set(m.id, m);
+    }
+  }
+  for (const m of matches) {
+    combinedMatchesMap.set(m.id, m);
+  }
+
+  const resolvedCatalog =
+    tournamentsCatalog && tournamentsCatalog.length > 0
+      ? tournamentsCatalog
+      : tournamentsCatalogMemoryCache?.value.tournamentsCatalog ??
+        (cachedHydration.tournamentsCatalog.length > 0
+          ? cachedHydration.tournamentsCatalog
+          : getInitialStaticTournamentsCatalog());
+
+  const resolved = resolvePlayerProfile(
+    playerSlug,
+    Array.from(combinedMatchesMap.values()),
+    playerNameHint,
+    resolvedCatalog
+  );
   const hasLiveMatches = resolved.matches.some((m) => m.source === 'app');
   return {
     ...resolved,

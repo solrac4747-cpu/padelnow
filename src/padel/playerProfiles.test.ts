@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   getRoundRank,
+  normalizePlayerKey,
   normalizeTournamentAliasKey,
   resolvePairPlayersForLinks,
   resolvePlayerProfile,
@@ -9,6 +10,7 @@ import {
   slugifyPlayerName,
   STATIC_PLAYER_PROFILES,
 } from './playerProfiles.ts';
+import { PLAYER_PROFILES } from './players.ts';
 import { mergeTournamentsCatalog } from './premierPadelApi.ts';
 import { STATIC_OFFICIAL_TOURNAMENTS } from './staticCatalog.ts';
 import type { PadelMatch } from './types.ts';
@@ -368,4 +370,78 @@ test('STATIC_OFFICIAL_TOURNAMENTS includes full 2022–2026 seasons and mergeTou
   assert.ok(merged.some((t) => t.startDateUtc.startsWith('2022')));
   assert.ok(merged.some((t) => t.startDateUtc.startsWith('2024')));
 });
+
+test('normalizePlayerKey matches accents, punctuation, initials, and compound surnames accurately', () => {
+  assert.equal(normalizePlayerKey('Íñigo Jofre'), 'jofre');
+  assert.equal(normalizePlayerKey('Iñigo Jofre Manzanares'), 'jofre');
+  assert.equal(normalizePlayerKey('I. Jofre'), 'jofre');
+  assert.equal(normalizePlayerKey('inigo-jofre'), 'jofre');
+  assert.equal(normalizePlayerKey('inigo-jofre-manzanares'), 'jofre');
+
+  assert.equal(normalizePlayerKey('A. Galán', 'Men'), 'galan');
+  assert.equal(normalizePlayerKey('Alejandro Galán Romo', 'Men'), 'galan');
+  assert.equal(normalizePlayerKey('Paula Josemaría Martín', 'Women'), 'josemaria');
+  assert.equal(normalizePlayerKey('J. Esbrí', 'Men'), 'esbri');
+  assert.equal(normalizePlayerKey('B. González', 'Women'), 'bgonzalez');
+  assert.equal(normalizePlayerKey('M. González', 'Men'), 'mgonzalez');
+});
+
+test('All 60 canonical players resolve full ranking, metadata, rackets, and 2022-2026 history even with zero active matches', () => {
+  const rosterIds = Object.keys(PLAYER_PROFILES);
+  assert.equal(rosterIds.length, 60);
+
+  for (const id of rosterIds) {
+    const profile = resolvePlayerProfile(id, []);
+    assert.equal(profile.id, id, `Expected id ${id}`);
+    assert.equal(profile.isExtendedCatalog, true, `Expected extended catalog for ${id}`);
+    assert.ok((profile.rankingFip ?? 0) > 0, `Missing FIP rank for ${id}`);
+    assert.ok((profile.points ?? 0) > 0, `Missing FIP points for ${id}`);
+    assert.ok(profile.hand === 'right' || profile.hand === 'left', `Missing hand for ${id}`);
+    assert.ok(profile.position === 'backhand' || profile.position === 'forehand', `Missing position for ${id}`);
+    assert.ok(profile.rackets && profile.rackets.currentRacket.length > 5, `Missing current racket for ${id}`);
+    assert.ok((profile.rackets?.previousRackets.length ?? 0) >= 2, `Missing past rackets for ${id}`);
+    assert.ok(profile.bioEs.length > 30 && profile.bioEn.length > 30, `Missing bio for ${id}`);
+    assert.ok(profile.matches.length > 0, `Expected non-empty career matches for ${id}`);
+    assert.ok(profile.seasons.includes('2026'), `Expected 2026 season for ${id}`);
+
+    // Strictly 1 latest round per tournamentKey
+    const keys = profile.matches.map((m) => m.tournamentKey);
+    assert.equal(new Set(keys).size, keys.length, `Duplicate tournamentKey found for ${id}`);
+  }
+
+  // Explicitly verify Íñigo Jofre via full alias slug and initial formats
+  const jofreBySlug = resolvePlayerProfile('inigo-jofre', []);
+  assert.equal(jofreBySlug.id, 'jofre');
+  assert.equal(jofreBySlug.name, 'Íñigo Jofre');
+  assert.equal(jofreBySlug.rankingFip, 20);
+  assert.equal(jofreBySlug.points, 3980);
+  assert.equal(jofreBySlug.hand, 'right');
+  assert.equal(jofreBySlug.position, 'forehand');
+  assert.ok(jofreBySlug.matches.length >= 10);
+  assert.ok(jofreBySlug.matches.some((m) => m.tournamentKey === 'mexico-major-2026' && m.round === 'F'));
+  assert.ok(jofreBySlug.seasons.includes('2022'));
+  assert.ok(jofreBySlug.seasons.includes('2026'));
+
+  // Cross-check alias match inside an active match using "I. Jofre" / "Iñigo Jofre Manzanares"
+  const jofreDynamicMatch = makeMockMatch({
+    id: 'jofre-live-test',
+    tournament: 'Qatar Major 2026',
+    round: 'SF',
+    status: 'LIVE',
+    winner: undefined,
+    teamA: {
+      id: 'esbri-jofre',
+      names: 'J. Esbrí / Iñigo Jofre Manzanares',
+      shortCode: 'ESB/JOF',
+      countries: 'ESP · UAE',
+      seed: 10,
+    },
+    startTimestamp: Date.parse('2026-04-17T16:00:00Z'),
+  });
+  const jofreWithMatch = resolvePlayerProfile('I. Jofre', [jofreDynamicMatch]);
+  assert.equal(jofreWithMatch.id, 'jofre');
+  assert.equal(jofreWithMatch.matches[0].inAppMatchId, 'jofre-live-test');
+  assert.equal(jofreWithMatch.matches[0].status, 'LIVE');
+});
+
 

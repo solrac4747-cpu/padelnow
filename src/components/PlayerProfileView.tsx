@@ -20,7 +20,7 @@ import {
   type PlacementTone,
   type TournamentPlacementKey,
 } from '../services/padelDataAdapter';
-import type { PadelMatch } from '../padel/types';
+import type { PadelMatch, UpcomingTournament } from '../padel/types';
 import { triggerHaptic } from '../utils/haptics';
 import type { TranslationKey } from '../utils/i18n';
 import { PlayerAvatarCircle } from './PlayerAvatarStack';
@@ -29,6 +29,7 @@ interface PlayerProfileViewProps {
   playerSlug: string;
   playerNameHint?: string;
   matches: PadelMatch[];
+  tournamentsCatalog?: UpcomingTournament[];
   favoritePlayerIds: string[];
   vibrateEnabled: boolean;
   isGuest?: boolean;
@@ -103,6 +104,7 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
   playerSlug,
   playerNameHint,
   matches,
+  tournamentsCatalog,
   favoritePlayerIds,
   vibrateEnabled,
   isGuest = false,
@@ -116,8 +118,8 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
   const [selectedSeason, setSelectedSeason] = useState<string>('ALL');
 
   const profile = useMemo(
-    () => getNormalizedPlayerProfile(playerSlug, matches, playerNameHint),
-    [playerSlug, matches, playerNameHint]
+    () => getNormalizedPlayerProfile(playerSlug, matches, playerNameHint, tournamentsCatalog),
+    [playerSlug, matches, playerNameHint, tournamentsCatalog]
   );
 
   // Reset season filter when switching between players
@@ -129,6 +131,16 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
     if (selectedSeason === 'ALL') return profile.matches;
     return profile.matches.filter((m) => m.season === selectedSeason);
   }, [profile.matches, selectedSeason]);
+
+  const guest2026Matches = useMemo(
+    () => profile.matches.filter((m) => Number(m.season) >= 2026),
+    [profile.matches]
+  );
+
+  const guestHistoricalCount = useMemo(
+    () => profile.matches.filter((m) => Number(m.season) < 2026).length,
+    [profile.matches]
+  );
 
   const isFavorite = favoritePlayerIds.includes(profile.id);
   const countryLabel = lang === 'es' ? profile.countryNameEs : profile.countryNameEn;
@@ -210,6 +222,11 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
                   <MapPin className="h-3 w-3" aria-hidden="true" />
                   {positionLabel}
                 </span>
+                {profile.hand && (
+                  <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300">
+                    {profile.hand === 'left' ? t('player.handLeft') : t('player.handRight')}
+                  </span>
+                )}
               </div>
 
               <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
@@ -297,8 +314,12 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
           <p className="mt-2 font-mono-tabular text-2xl font-extrabold text-slate-950 dark:text-white sm:text-3xl">
             {profile.rankingFip !== null ? `#${profile.rankingFip}` : '–'}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            {profile.rankingFip !== null ? t('player.approxFip') : t('player.unrankedLocal')}
+          <p className="mt-1 font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">
+            {profile.rankingFip !== null
+              ? profile.points !== null
+                ? `${profile.points.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US')} ${t('player.fipPointsSuffix')}`
+                : t('player.approxFip')
+              : t('player.unrankedLocal')}
           </p>
         </div>
 
@@ -369,7 +390,7 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
             )}
           </div>
 
-          {profile.rackets ? (
+          {profile.rackets && profile.rackets.previousRackets.length > 0 ? (
             <div className="mt-3 divide-y divide-slate-200 dark:divide-slate-800/80">
               {profile.rackets.previousRackets.map((entry) => (
                 <div
@@ -404,7 +425,7 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
             <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-950 dark:text-white">
               <CalendarDays className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
               {t('player.historyTitle')}
-              {!isGuest && ` (${visibleHistory.length})`}
+              {` (${isGuest ? guest2026Matches.length : visibleHistory.length})`}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {t('player.historyLatestRoundNote')}
@@ -412,10 +433,15 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
           </div>
 
           {isGuest ? (
-            <span className="inline-flex items-center gap-1.5 self-start rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135] sm:self-auto">
-              <Lock className="h-3 w-3" aria-hidden="true" />
-              {t('guest.lockedTag')}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <span className="inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
+                {t('guest.playerHistory2026Badge')}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300">
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                2022–2025 · {t('guest.lockedTag')}
+              </span>
+            </div>
           ) : (
             profile.seasons.length > 1 && (
               <div
@@ -456,45 +482,143 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
         </div>
 
         {isGuest ? (
-          <div className="relative overflow-hidden p-5 sm:p-8">
-            {/* Blurred placeholder rows — no real match data rendered in Guest DOM */}
-            <div aria-hidden="true" className="pointer-events-none select-none space-y-3 opacity-35 blur-[4px]">
-              {[0, 1, 2].map((idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#090B10]"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="h-4 w-20 rounded bg-emerald-500/30 dark:bg-[#C8F135]/30" />
-                      <span className="h-4 w-14 rounded bg-slate-300 dark:bg-slate-700" />
-                      <span className="h-4 w-36 rounded bg-slate-300 dark:bg-slate-700" />
-                    </div>
-                    <div className="h-4 w-56 rounded bg-slate-200 dark:bg-slate-800" />
-                  </div>
-                  <div className="h-5 w-16 rounded bg-slate-300 dark:bg-slate-700" />
-                </div>
-              ))}
-            </div>
+          <div>
+            {guest2026Matches.length > 0 && (
+              <div className="divide-y divide-slate-200 border-b border-slate-200 dark:divide-slate-800/80 dark:border-slate-800">
+                {guest2026Matches.map((match) => {
+                  const statusBadgeClass =
+                    match.status === 'LIVE'
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/50 dark:bg-[#C8F135]/20 dark:text-[#C8F135]'
+                      : match.status === 'UPCOMING'
+                        ? 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                        : 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300';
 
-            <div className="relative z-10 -mt-36 flex flex-col items-center rounded-2xl border border-emerald-500/35 bg-white/95 p-6 text-center shadow-lg backdrop-blur-md dark:border-[#C8F135]/35 dark:bg-[#0D1017]/95 sm:-mt-40 sm:p-7">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/15 dark:text-[#C8F135]">
-                <Lock className="h-5 w-5" aria-hidden="true" />
+                  const statusBadgeLabel =
+                    match.status === 'LIVE'
+                      ? t('common.live')
+                      : match.status === 'UPCOMING'
+                        ? t('common.upcoming')
+                        : t('common.final');
+
+                  return (
+                    <div
+                      key={match.id}
+                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          <span
+                            className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${statusBadgeClass}`}
+                          >
+                            {statusBadgeLabel}
+                          </span>
+                          <span className="font-mono-tabular font-bold text-slate-500 dark:text-slate-400">
+                            {match.season}
+                          </span>
+                          <span className="font-semibold text-slate-700 dark:text-slate-200">
+                            {match.tournament}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono-tabular">{formatHistoryDate(match.dateIso, lang)}</span>
+                        </div>
+
+                        <div className="text-sm text-slate-900 dark:text-white">
+                          <span className="font-bold">{profile.shortName}</span>
+                          {match.partnerName && (
+                            <>
+                              <span className="mx-1 text-slate-400">/</span>
+                              {match.partnerId ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    triggerHaptic('point', { enabled: vibrateEnabled });
+                                    onSelectPlayer(match.partnerId!, match.partnerName);
+                                  }}
+                                  className="font-semibold underline-offset-4 hover:text-emerald-700 hover:underline dark:hover:text-[#C8F135]"
+                                >
+                                  {match.partnerName}
+                                </button>
+                              ) : (
+                                <span className="font-semibold">{match.partnerName}</span>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3 sm:justify-end shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onRequireAuth?.('playerHistory')}
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300 dark:hover:border-[#C8F135] dark:hover:text-[#C8F135] whitespace-nowrap"
+                        >
+                          <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>{lang === 'es' ? 'Ronda y marcador' : 'Round & score'}</span>
+                        </button>
+                        {match.inAppMatchId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic('point', { enabled: vibrateEnabled });
+                              onFocusMatch(match.inAppMatchId!);
+                            }}
+                            className="min-h-[36px] rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200 dark:hover:border-[#C8F135] whitespace-nowrap"
+                          >
+                            {t('player.openMatch')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <h3 className="mt-3 font-display text-lg font-extrabold text-slate-950 dark:text-white">
-                {t('guest.playerHistoryLockedTitle')}
-              </h3>
-              <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                {t('guest.playerHistoryLockedDesc')}
-              </p>
-              <button
-                type="button"
-                onClick={() => onRequireAuth?.('playerHistory')}
-                className="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800 active:scale-[0.99] dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
-              >
-                <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t('guest.playerHistoryUnlockBtn')}</span>
-              </button>
+            )}
+
+            <div className="relative overflow-hidden p-5 sm:p-8">
+              {/* Blurred placeholder rows — historical 2022–2025 stops stay behind login */}
+              <div aria-hidden="true" className="pointer-events-none select-none space-y-3 opacity-35 blur-[4px]">
+                {[0, 1, 2].map((idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#090B10]"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <span className="h-4 w-20 rounded bg-emerald-500/30 dark:bg-[#C8F135]/30" />
+                        <span className="h-4 w-14 rounded bg-slate-300 dark:bg-slate-700" />
+                        <span className="h-4 w-36 rounded bg-slate-300 dark:bg-slate-700" />
+                      </div>
+                      <div className="h-4 w-56 rounded bg-slate-200 dark:bg-slate-800" />
+                    </div>
+                    <div className="h-5 w-16 rounded bg-slate-300 dark:bg-slate-700" />
+                  </div>
+                ))}
+              </div>
+
+              <div className="relative z-10 -mt-36 flex flex-col items-center rounded-2xl border border-emerald-500/35 bg-white/95 p-6 text-center shadow-lg backdrop-blur-md dark:border-[#C8F135]/35 dark:bg-[#0D1017]/95 sm:-mt-40 sm:p-7">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/15 dark:text-[#C8F135]">
+                  <Lock className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h3 className="mt-3 font-display text-lg font-extrabold text-slate-950 dark:text-white">
+                  {t('guest.playerHistoryLockedTitle')}
+                </h3>
+                {guestHistoricalCount > 0 && (
+                  <p className="mt-1 font-mono-tabular text-[11px] font-bold text-emerald-700 dark:text-[#C8F135]">
+                    {t('guest.playerHistoryLockedCount', { count: guestHistoricalCount })}
+                  </p>
+                )}
+                <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  {t('guest.playerHistoryLockedDesc')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onRequireAuth?.('playerHistory')}
+                  className="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800 active:scale-[0.99] dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
+                >
+                  <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('guest.playerHistoryUnlockBtn')}</span>
+                </button>
+              </div>
             </div>
           </div>
         ) : visibleHistory.length === 0 ? (
