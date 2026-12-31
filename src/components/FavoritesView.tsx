@@ -9,6 +9,7 @@ import {
 import { formatMatchLocalTime, formatMatchScheduleLabel } from '../padel/scoring';
 import type { PadelMatch, TourCategory } from '../padel/types';
 import { triggerHaptic } from '../utils/haptics';
+import { ClickablePairNames } from './ClickablePairNames';
 import { PlayerAvatarCircle } from './PlayerAvatarStack';
 
 interface FavoritesViewProps {
@@ -22,6 +23,7 @@ interface FavoritesViewProps {
   onClearFavorites: () => void;
   onOpenScoreboard: () => void;
   onFocusMatch: (matchId: string) => void;
+  onSelectPlayer?: (slug: string, displayName: string) => void;
 }
 
 type CategoryFilter = 'ALL' | TourCategory;
@@ -37,6 +39,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
   onClearFavorites,
   onOpenScoreboard,
   onFocusMatch,
+  onSelectPlayer,
 }) => {
   const { lang, t } = useLanguage();
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('ALL');
@@ -156,18 +159,27 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
             {filteredPlayers.map(({ profile, category }) => {
               const saved = favorites.playerIds.includes(profile.id);
               return (
-                <button
+                <div
                   key={profile.id}
-                  type="button"
-                  onClick={() => handlePlayerClick(profile.id)}
-                  aria-pressed={saved}
-                  className={`flex min-h-[56px] w-full min-w-0 items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition active:scale-[0.99] ${
+                  className={`flex min-h-[58px] w-full min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 transition ${
                     saved
                       ? 'border-slate-900 bg-slate-900 text-white dark:border-[#C8F135] dark:bg-[#C8F135]/10 dark:text-white'
                       : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-400 dark:border-slate-800 dark:bg-[#090B10] dark:text-slate-200 dark:hover:border-slate-600'
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onSelectPlayer) {
+                        triggerHaptic('point', { enabled: vibrateEnabled });
+                        onSelectPlayer(profile.id, profile.name);
+                      } else {
+                        handlePlayerClick(profile.id);
+                      }
+                    }}
+                    title={onSelectPlayer ? `${t('player.viewProfile')}: ${profile.name}` : profile.name}
+                    className="group flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8F135]"
+                  >
                     <PlayerAvatarCircle
                       player={profile}
                       sizeClass="h-9 w-9"
@@ -175,7 +187,9 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                       ringClass={saved ? 'ring-2 ring-[#C8F135]' : 'ring-1 ring-slate-200 dark:ring-slate-700'}
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold">{profile.name}</p>
+                      <p className="truncate text-sm font-bold underline-offset-4 group-hover:underline group-hover:text-emerald-700 dark:group-hover:text-[#C8F135]">
+                        {profile.name}
+                      </p>
                       <p
                         className={`text-[11px] ${
                           saved ? 'text-slate-300 dark:text-slate-400' : 'text-slate-500 dark:text-slate-400'
@@ -184,10 +198,17 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                         {category} · {profile.country}
                       </p>
                     </div>
-                  </div>
-                  <span
-                    className={`inline-flex items-center gap-1 text-xs font-bold shrink-0 ${
-                      saved ? 'text-[#C8F135]' : 'text-emerald-700 dark:text-[#C8F135]'
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handlePlayerClick(profile.id)}
+                    aria-pressed={saved}
+                    aria-label={`${saved ? (lang === 'es' ? 'Quitar de Favoritos' : 'Remove from Favorites') : (lang === 'es' ? 'Guardar en Favoritos' : 'Save to Favorites')}: ${profile.name}`}
+                    className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition active:scale-[0.96] shrink-0 ${
+                      saved
+                        ? 'text-[#C8F135] hover:bg-white/10'
+                        : 'text-emerald-700 hover:bg-slate-200/70 dark:text-[#C8F135] dark:hover:bg-slate-800'
                     }`}
                   >
                     <Star
@@ -195,8 +216,8 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                       aria-hidden="true"
                     />
                     {saved ? (lang === 'es' ? 'Guardado' : 'Saved') : lang === 'es' ? 'Guardar' : 'Save'}
-                  </span>
-                </button>
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -335,7 +356,17 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                         · {match.tournament}
                       </p>
                       <p className="mt-0.5 truncate text-sm font-bold text-slate-900 dark:text-white">
-                        {match.teamA.names} vs {match.teamB.names}
+                        <ClickablePairNames
+                          pair={match.teamA}
+                          category={match.category}
+                          onSelectPlayer={onSelectPlayer}
+                        />
+                        <span className="mx-1.5 font-normal text-slate-400">vs</span>
+                        <ClickablePairNames
+                          pair={match.teamB}
+                          category={match.category}
+                          onSelectPlayer={onSelectPlayer}
+                        />
                       </p>
                     </div>
                     <button

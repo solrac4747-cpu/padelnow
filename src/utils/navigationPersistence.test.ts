@@ -5,6 +5,7 @@ import {
   buildNavHistoryState,
   buildTabUrl,
   parseNavHistoryState,
+  parsePlayerSlugFromPathname,
   parseValidTab,
   resolveInitialTab,
 } from './navigationPersistence.ts';
@@ -133,4 +134,36 @@ test('areNavSnapshotsEqual detects differences in tab, match, tournament, or dra
     ),
     false
   );
+  assert.equal(
+    areNavSnapshotsEqual(
+      { tab: 'live', selectedPlayerSlug: 'tapia' },
+      { tab: 'live', selectedPlayerSlug: 'coello' }
+    ),
+    false
+  );
+});
+
+test('parsePlayerSlugFromPathname and buildTabUrl support clean /player/:slug routes', () => {
+  assert.equal(parsePlayerSlugFromPathname('/player/tapia'), 'tapia');
+  assert.equal(parsePlayerSlugFromPathname('/player/Agustin-Tapia/'), 'agustin-tapia');
+  assert.equal(parsePlayerSlugFromPathname('/?tab=live'), '');
+  assert.equal(parsePlayerSlugFromPathname('/'), '');
+
+  const playerUrl = buildTabUrl('https://padelnow.pages.dev/?tab=draw', 'draw', undefined, undefined, 'tapia');
+  assert.equal(playerUrl, '/player/tapia');
+
+  const returnToDrawUrl = buildTabUrl('https://padelnow.pages.dev/player/tapia', 'draw');
+  assert.equal(returnToDrawUrl, '/?tab=draw');
+
+  const stateWithPlayer = buildNavHistoryState({
+    tab: 'favorites',
+    selectedPlayerSlug: 'Gemma-Triay',
+    depth: 2,
+  });
+  assert.deepEqual(parseNavHistoryState(stateWithPlayer), {
+    tab: 'favorites',
+    selectedPlayerSlug: 'gemma-triay',
+    isPadelNow: true,
+    depth: 2,
+  });
 });

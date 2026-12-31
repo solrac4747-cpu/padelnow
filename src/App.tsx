@@ -11,6 +11,7 @@ import { LoginGateView } from './components/LoginGateView';
 import { MinimalTopNowBar } from './components/MinimalTopNowBar';
 import { NowBarStudioView } from './components/NowBarStudioView';
 import { PendingApprovalView } from './components/PendingApprovalView';
+import { PlayerProfileView } from './components/PlayerProfileView';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { SettingsView } from './components/SettingsView';
 import { TournamentsView } from './components/TournamentsView';
@@ -28,13 +29,17 @@ import {
   buildTabUrl,
   getInitialActiveTab,
   parseNavHistoryState,
+  parsePlayerSlugFromPathname,
   parseValidTab,
   persistActiveTab,
   persistFeaturedMatchId,
+  persistSelectedPlayerSlug,
   persistSelectedTournamentSlug,
   readInitialFeaturedMatchId,
+  readInitialSelectedPlayerSlug,
   readInitialSelectedTournamentSlug,
 } from './utils/navigationPersistence';
+import type { PadelMatch } from './padel/types';
 
 export default function App() {
   const { theme, setTheme } = useTheme();
@@ -130,6 +135,11 @@ export default function App() {
   const [selectedTournamentSlug, setSelectedTournamentSlug] = useState<string>(() =>
     readInitialSelectedTournamentSlug()
   );
+  const [selectedPlayerSlug, setSelectedPlayerSlug] = useState<string>(() =>
+    readInitialSelectedPlayerSlug()
+  );
+  const [selectedPlayerNameHint, setSelectedPlayerNameHint] = useState<string>('');
+  const [extraPlayerMatches, setExtraPlayerMatches] = useState<PadelMatch[]>([]);
 
   // Refs for History API popstate synchronization
   const isInitializedHistoryRef = useRef(false);
@@ -141,6 +151,8 @@ export default function App() {
   featuredMatchIdRef.current = featuredMatchId;
   const selectedTournamentSlugRef = useRef(selectedTournamentSlug);
   selectedTournamentSlugRef.current = selectedTournamentSlug;
+  const selectedPlayerSlugRef = useRef(selectedPlayerSlug);
+  selectedPlayerSlugRef.current = selectedPlayerSlug;
   const drawerOpenRef = useRef(drawerOpen);
   drawerOpenRef.current = drawerOpen;
 
@@ -150,6 +162,7 @@ export default function App() {
         tab: AppTab;
         featuredMatchId?: string;
         selectedTournamentSlug?: string;
+        selectedPlayerSlug?: string;
         drawerOpen?: boolean;
       },
       mode: 'push' | 'replace' = 'push'
@@ -166,6 +179,7 @@ export default function App() {
         tab: next.tab,
         featuredMatchId: next.featuredMatchId,
         selectedTournamentSlug: next.selectedTournamentSlug,
+        selectedPlayerSlug: next.selectedPlayerSlug,
         drawerOpen: next.drawerOpen,
         depth: mode === 'push' ? currentDepth + 1 : currentDepth,
       });
@@ -174,7 +188,8 @@ export default function App() {
         window.location.href,
         next.tab,
         next.tab === 'live' ? next.featuredMatchId : undefined,
-        next.tab === 'tournaments' ? next.selectedTournamentSlug : undefined
+        next.tab === 'tournaments' ? next.selectedTournamentSlug : undefined,
+        next.selectedPlayerSlug
       );
 
       try {
@@ -202,6 +217,7 @@ export default function App() {
           tab: activeTabRef.current,
           featuredMatchId: featuredMatchIdRef.current,
           selectedTournamentSlug: selectedTournamentSlugRef.current,
+          selectedPlayerSlug: selectedPlayerSlugRef.current || undefined,
           drawerOpen: false,
         },
         'replace'
@@ -219,6 +235,10 @@ export default function App() {
           snapshot.tab === 'admin' && !isSuperAdminRef.current ? 'live' : snapshot.tab;
         setDrawerOpen(Boolean(snapshot.drawerOpen));
         setActiveTab(safeTab);
+        setSelectedPlayerSlug(snapshot.selectedPlayerSlug ?? '');
+        if (!snapshot.selectedPlayerSlug) {
+          setSelectedPlayerNameHint('');
+        }
         if (safeTab === 'tournaments') {
           setSelectedTournamentSlug(snapshot.selectedTournamentSlug ?? '');
         }
@@ -228,9 +248,19 @@ export default function App() {
         return;
       }
 
-      // Fallback when returning to an entry without PadelNow state (e.g. URL query change)
+      // Fallback when returning to an entry without PadelNow state (e.g. URL query/path change)
       if (drawerOpenRef.current) {
         setDrawerOpen(false);
+        return;
+      }
+      const pathPlayer = parsePlayerSlugFromPathname(window.location.pathname);
+      if (selectedPlayerSlugRef.current && !pathPlayer) {
+        setSelectedPlayerSlug('');
+        setSelectedPlayerNameHint('');
+        return;
+      }
+      if (pathPlayer) {
+        setSelectedPlayerSlug(pathPlayer);
         return;
       }
       if (activeTabRef.current === 'tournaments' && selectedTournamentSlugRef.current) {
@@ -243,6 +273,7 @@ export default function App() {
         fromUrl && (fromUrl !== 'admin' || isSuperAdminRef.current) ? fromUrl : 'live';
       setDrawerOpen(false);
       setActiveTab(fallbackTab);
+      setSelectedPlayerSlug(params.get('player')?.trim().toLowerCase() ?? '');
       setSelectedTournamentSlug(params.get('tournament')?.trim() ?? '');
     };
 
@@ -255,7 +286,12 @@ export default function App() {
     if (isAuthorized && !isSuperAdmin && activeTab === 'admin') {
       setActiveTab('live');
       pushNavHistory(
-        { tab: 'live', featuredMatchId: featuredMatchIdRef.current, drawerOpen: false },
+        {
+          tab: 'live',
+          featuredMatchId: featuredMatchIdRef.current,
+          selectedPlayerSlug: selectedPlayerSlugRef.current || undefined,
+          drawerOpen: false,
+        },
         'replace'
       );
     }
@@ -267,9 +303,10 @@ export default function App() {
     persistActiveTab(
       activeTab,
       activeTab === 'live' ? featuredMatchId : undefined,
-      activeTab === 'tournaments' ? selectedTournamentSlug : undefined
+      activeTab === 'tournaments' ? selectedTournamentSlug : undefined,
+      selectedPlayerSlug || undefined
     );
-  }, [activeTab, featuredMatchId, isAuthorized, selectedTournamentSlug]);
+  }, [activeTab, featuredMatchId, isAuthorized, selectedPlayerSlug, selectedTournamentSlug]);
 
   useEffect(() => {
     if (!isAuthorized || !featuredMatchId) return;
@@ -281,12 +318,19 @@ export default function App() {
     persistSelectedTournamentSlug(selectedTournamentSlug);
   }, [isAuthorized, selectedTournamentSlug]);
 
+  useEffect(() => {
+    if (!isAuthorized) return;
+    persistSelectedPlayerSlug(selectedPlayerSlug);
+  }, [isAuthorized, selectedPlayerSlug]);
+
   // Support hash-based navigation changes inside Android WebViews
   useEffect(() => {
     const onHashChange = () => {
       const fromHash = parseValidTab(window.location.hash);
       if (fromHash && (fromHash !== 'admin' || isSuperAdmin)) {
         setDrawerOpen(false);
+        setSelectedPlayerSlug('');
+        setSelectedPlayerNameHint('');
         setActiveTab(fromHash);
       }
     };
@@ -307,12 +351,13 @@ export default function App() {
     (nextTab: AppTab) => {
       const safeTab: AppTab = nextTab === 'admin' && !isSuperAdminRef.current ? 'live' : nextTab;
       const wasDrawerOpen = drawerOpenRef.current;
+      const wasViewingPlayer = Boolean(selectedPlayerSlugRef.current);
 
       const nextSlug = safeTab === 'tournaments' ? selectedTournamentSlugRef.current : '';
       const nextMatch = safeTab === 'live' ? featuredMatchIdRef.current : undefined;
 
       // If selecting a tab while already on it with drawer open, close drawer cleanly
-      if (safeTab === activeTabRef.current && wasDrawerOpen) {
+      if (safeTab === activeTabRef.current && wasDrawerOpen && !wasViewingPlayer) {
         setDrawerOpen(false);
         const topState = parseNavHistoryState(window.history.state);
         if (topState?.drawerOpen && topState.depth > 0) {
@@ -331,9 +376,11 @@ export default function App() {
         return;
       }
 
-      if (safeTab === activeTabRef.current) return;
+      if (safeTab === activeTabRef.current && !wasViewingPlayer) return;
 
       setDrawerOpen(false);
+      setSelectedPlayerSlug('');
+      setSelectedPlayerNameHint('');
       setActiveTab(safeTab);
       pushNavHistory(
         {
@@ -358,6 +405,7 @@ export default function App() {
             tab: activeTabRef.current,
             featuredMatchId: featuredMatchIdRef.current,
             selectedTournamentSlug: selectedTournamentSlugRef.current,
+            selectedPlayerSlug: selectedPlayerSlugRef.current || undefined,
             drawerOpen: true,
           },
           'push'
@@ -376,6 +424,7 @@ export default function App() {
             tab: activeTabRef.current,
             featuredMatchId: featuredMatchIdRef.current,
             selectedTournamentSlug: selectedTournamentSlugRef.current,
+            selectedPlayerSlug: selectedPlayerSlugRef.current || undefined,
             drawerOpen: false,
           },
           'replace'
@@ -390,6 +439,8 @@ export default function App() {
       const currentSlug = selectedTournamentSlugRef.current;
       if (slug === currentSlug) return;
       setSelectedTournamentSlug(slug);
+      setSelectedPlayerSlug('');
+      setSelectedPlayerNameHint('');
       setDrawerOpen(false);
 
       if (!slug) {
@@ -413,12 +464,72 @@ export default function App() {
     [pushNavHistory]
   );
 
+  const handleOpenPlayer = useCallback(
+    (slug: string, displayName: string, extraMatches?: PadelMatch[]) => {
+      const normalized = slug.trim().toLowerCase();
+      if (!normalized) return;
+
+      if (extraMatches && extraMatches.length > 0) {
+        setExtraPlayerMatches((prev) => {
+          const map = new Map<string, PadelMatch>();
+          for (const m of prev) map.set(m.id, m);
+          for (const m of extraMatches) map.set(m.id, m);
+          return Array.from(map.values());
+        });
+      }
+
+      setSelectedPlayerNameHint(displayName);
+      setDrawerOpen(false);
+
+      if (selectedPlayerSlugRef.current === normalized) return;
+
+      setSelectedPlayerSlug(normalized);
+      pushNavHistory(
+        {
+          tab: activeTabRef.current,
+          featuredMatchId: featuredMatchIdRef.current,
+          selectedTournamentSlug: selectedTournamentSlugRef.current,
+          selectedPlayerSlug: normalized,
+          drawerOpen: false,
+        },
+        'push'
+      );
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    },
+    [pushNavHistory]
+  );
+
+  const handleClosePlayer = useCallback(() => {
+    const topState = parseNavHistoryState(window.history.state);
+    if (topState?.selectedPlayerSlug && topState.depth > 0) {
+      window.history.back();
+      return;
+    }
+    setSelectedPlayerSlug('');
+    setSelectedPlayerNameHint('');
+    pushNavHistory(
+      {
+        tab: activeTabRef.current,
+        featuredMatchId: featuredMatchIdRef.current,
+        selectedTournamentSlug: selectedTournamentSlugRef.current,
+        drawerOpen: false,
+      },
+      'replace'
+    );
+  }, [pushNavHistory]);
+
   const handleSelectMatch = useCallback(
     (matchId: string) => {
       const wasSameView =
-        activeTabRef.current === 'live' && featuredMatchIdRef.current === matchId;
+        !selectedPlayerSlugRef.current &&
+        activeTabRef.current === 'live' &&
+        featuredMatchIdRef.current === matchId;
       setFeaturedMatchId(matchId);
       persistFeaturedMatchId(matchId);
+      setSelectedPlayerSlug('');
+      setSelectedPlayerNameHint('');
       setDrawerOpen(false);
       setActiveTab('live');
       if (!wasSameView) {
@@ -529,77 +640,101 @@ export default function App() {
         )}
 
       <main className="mx-auto w-full max-w-6xl min-w-0 overflow-x-clip px-4 pt-4 sm:px-6 sm:pt-5">
-        {activeTab === 'live' && (
-          <LiveScoreboardView
-            matches={visibleMatches}
-            upcomingTournaments={upcomingTournaments}
-            featuredMatchId={featuredMatchId}
-            pinnedMatchId={pinnedMatchId}
-            nowBarEnabled={nowBarEnabled}
-            autoLiveEnabled={autoLiveEnabled}
-            streamConnected={streamConnected}
+        {selectedPlayerSlug ? (
+          <PlayerProfileView
+            playerSlug={selectedPlayerSlug}
+            playerNameHint={selectedPlayerNameHint || undefined}
+            matches={(() => {
+              if (extraPlayerMatches.length === 0) return matches;
+              const map = new Map<string, PadelMatch>();
+              for (const m of extraPlayerMatches) map.set(m.id, m);
+              for (const m of matches) map.set(m.id, m);
+              return Array.from(map.values());
+            })()}
+            favoritePlayerIds={favorites.playerIds}
             vibrateEnabled={prefs.vibrateEnabled}
-            favoritesFilterActive={favorites.filterScoreboardOnly}
-            totalMatchesCount={matches.length}
-            onSelectMatch={handleSelectMatch}
-            onPinToNowBar={pinMatch}
-            onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
-            onOpenNowBarStudio={() => navigateToTab('nowbar')}
-            onOpenSchedule={() => navigateToTab('tournaments')}
-            onOpenAndroidAuto={() => navigateToTab('auto')}
-            onOpenWatch4={() => navigateToTab('watch')}
-            onOpenFavorites={() => navigateToTab('favorites')}
-            onToggleFavoritesFilter={toggleScoreboardFilter}
-            onScorePoint={(id, side) => void scoreManualPoint(id, side)}
-            onResetMatch={(id) => void resetMatch(id)}
-            onToggleAutoLive={() => void toggleAutoLive()}
-            commentary={commentary}
-          />
-        )}
-
-        {activeTab === 'favorites' && (
-          <FavoritesView
-            matches={matches}
-            matchingMatches={matchingMatches}
-            favorites={favorites}
-            vibrateEnabled={prefs.vibrateEnabled}
-            onTogglePlayer={toggleFavoritePlayer}
-            onToggleTournament={toggleFavoriteTournament}
-            onToggleScoreboardFilter={toggleScoreboardFilter}
-            onClearFavorites={clearFavorites}
-            onOpenScoreboard={() => navigateToTab('live')}
+            onBack={handleClosePlayer}
+            onToggleFavorite={toggleFavoritePlayer}
+            onSelectPlayer={handleOpenPlayer}
             onFocusMatch={handleSelectMatch}
           />
-        )}
+        ) : (
+          <>
+            {activeTab === 'live' && (
+              <LiveScoreboardView
+                matches={visibleMatches}
+                upcomingTournaments={upcomingTournaments}
+                featuredMatchId={featuredMatchId}
+                pinnedMatchId={pinnedMatchId}
+                nowBarEnabled={nowBarEnabled}
+                autoLiveEnabled={autoLiveEnabled}
+                streamConnected={streamConnected}
+                vibrateEnabled={prefs.vibrateEnabled}
+                favoritesFilterActive={favorites.filterScoreboardOnly}
+                totalMatchesCount={matches.length}
+                onSelectMatch={handleSelectMatch}
+                onPinToNowBar={pinMatch}
+                onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
+                onOpenNowBarStudio={() => navigateToTab('nowbar')}
+                onOpenSchedule={() => navigateToTab('tournaments')}
+                onOpenAndroidAuto={() => navigateToTab('auto')}
+                onOpenWatch4={() => navigateToTab('watch')}
+                onOpenFavorites={() => navigateToTab('favorites')}
+                onToggleFavoritesFilter={toggleScoreboardFilter}
+                onScorePoint={(id, side) => void scoreManualPoint(id, side)}
+                onResetMatch={(id) => void resetMatch(id)}
+                onToggleAutoLive={() => void toggleAutoLive()}
+                onSelectPlayer={handleOpenPlayer}
+                commentary={commentary}
+              />
+            )}
 
-        {activeTab === 'draw' && (
-          <DrawScheduleView
-            matches={matches}
-            pinnedMatchId={pinnedMatchId}
-            onSelectMatch={handleSelectMatch}
-            onPinToNowBar={pinMatch}
-          />
-        )}
+            {activeTab === 'favorites' && (
+              <FavoritesView
+                matches={matches}
+                matchingMatches={matchingMatches}
+                favorites={favorites}
+                vibrateEnabled={prefs.vibrateEnabled}
+                onTogglePlayer={toggleFavoritePlayer}
+                onToggleTournament={toggleFavoriteTournament}
+                onToggleScoreboardFilter={toggleScoreboardFilter}
+                onClearFavorites={clearFavorites}
+                onOpenScoreboard={() => navigateToTab('live')}
+                onFocusMatch={handleSelectMatch}
+                onSelectPlayer={handleOpenPlayer}
+              />
+            )}
 
-        {activeTab === 'tournaments' && (
-          <TournamentsView
-            tournaments={tournamentsCatalog.length > 0 ? tournamentsCatalog : upcomingTournaments}
-            activeMatches={matches}
-            selectedSlug={selectedTournamentSlug}
-            pinnedMatchId={pinnedMatchId}
-            favoriteTournaments={favorites.tournaments}
-            onSelectSlug={handleSelectTournamentSlug}
-            onFetchTournamentMatches={fetchTournamentMatches}
-            onSelectMatch={handleSelectMatch}
-            onPinToNowBar={pinMatch}
-            onOpenDraw={() => navigateToTab('draw')}
-            onToggleTournamentReminder={toggleFavoriteTournament}
-            onOpenAlerts={() => navigateToTab('alerts')}
-            isLoading={tournamentsLoading}
-            loadError={tournamentsError}
-            onRetry={() => void refreshTournaments(true)}
-          />
-        )}
+            {activeTab === 'draw' && (
+              <DrawScheduleView
+                matches={matches}
+                pinnedMatchId={pinnedMatchId}
+                onSelectMatch={handleSelectMatch}
+                onPinToNowBar={pinMatch}
+                onSelectPlayer={handleOpenPlayer}
+              />
+            )}
+
+            {activeTab === 'tournaments' && (
+              <TournamentsView
+                tournaments={tournamentsCatalog.length > 0 ? tournamentsCatalog : upcomingTournaments}
+                activeMatches={matches}
+                selectedSlug={selectedTournamentSlug}
+                pinnedMatchId={pinnedMatchId}
+                favoriteTournaments={favorites.tournaments}
+                onSelectSlug={handleSelectTournamentSlug}
+                onFetchTournamentMatches={fetchTournamentMatches}
+                onSelectMatch={handleSelectMatch}
+                onPinToNowBar={pinMatch}
+                onOpenDraw={() => navigateToTab('draw')}
+                onToggleTournamentReminder={toggleFavoriteTournament}
+                onOpenAlerts={() => navigateToTab('alerts')}
+                onSelectPlayer={handleOpenPlayer}
+                isLoading={tournamentsLoading}
+                loadError={tournamentsError}
+                onRetry={() => void refreshTournaments(true)}
+              />
+            )}
 
         {activeTab === 'nowbar' &&
           (pinnedMatch ? (
@@ -731,6 +866,8 @@ export default function App() {
 
         {activeTab === 'admin' && isSuperAdmin && user && (
           <AdminAccessView currentUser={user} />
+        )}
+          </>
         )}
       </main>
 

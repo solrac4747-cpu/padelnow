@@ -18,6 +18,7 @@ import {
   writeStoredIdSet,
   writeStoredJson,
 } from '../utils/navigationPersistence';
+import { ClickablePairNames } from './ClickablePairNames';
 import { MatchStatsPanel } from './MatchStatsPanel';
 import { PlayerAvatarStack } from './PlayerAvatarStack';
 
@@ -26,6 +27,7 @@ interface DrawScheduleViewProps {
   pinnedMatchId: string;
   onSelectMatch: (matchId: string) => void;
   onPinToNowBar: (matchId: string) => void;
+  onSelectPlayer?: (slug: string, displayName: string) => void;
 }
 
 type StatusFilter = 'ALL' | MatchStatus;
@@ -36,6 +38,7 @@ export const DrawScheduleView: React.FC<DrawScheduleViewProps> = ({
   pinnedMatchId,
   onSelectMatch,
   onPinToNowBar,
+  onSelectPlayer,
 }) => {
   const { lang, t } = useLanguage();
   const initialFilters = useMemo(
@@ -269,16 +272,22 @@ export const DrawScheduleView: React.FC<DrawScheduleViewProps> = ({
                         <div className="flex flex-wrap items-center gap-2.5">
                           <div className="flex items-center gap-2">
                             <PlayerAvatarStack pair={match.teamA} size="sm" variant="card" />
-                            <span className="text-base font-bold text-slate-900 dark:text-white">
-                              {match.teamA.names}
-                            </span>
+                            <ClickablePairNames
+                              pair={match.teamA}
+                              category={match.category}
+                              onSelectPlayer={onSelectPlayer}
+                              className="text-base font-bold text-slate-900 dark:text-white"
+                            />
                           </div>
                           <span className="text-sm font-normal text-slate-400 dark:text-slate-500">vs</span>
                           <div className="flex items-center gap-2">
                             <PlayerAvatarStack pair={match.teamB} size="sm" variant="card" />
-                            <span className="text-base font-bold text-slate-900 dark:text-white">
-                              {match.teamB.names}
-                            </span>
+                            <ClickablePairNames
+                              pair={match.teamB}
+                              category={match.category}
+                              onSelectPlayer={onSelectPlayer}
+                              className="text-base font-bold text-slate-900 dark:text-white"
+                            />
                           </div>
                         </div>
                         <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{match.lastPointSummary}</p>

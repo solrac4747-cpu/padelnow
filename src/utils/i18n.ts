@@ -311,6 +311,36 @@ export const TRANSLATIONS = {
     // Admin
     'admin.subtitle': 'Panel exclusivo de Super Administrador',
     'admin.title': 'Control de acceso y usuarios',
+
+    // Player Profile
+    'player.back': 'Volver',
+    'player.profileHeader': 'Perfil del jugador',
+    'player.positionBackhand': 'Revés',
+    'player.positionForehand': 'Drive',
+    'player.positionUnknown': 'Posición por confirmar',
+    'player.currentPartner': 'Pareja actual',
+    'player.addFavorite': 'Añadir a Favoritos',
+    'player.inFavorites': 'En Favoritos',
+    'player.statsTitle': 'Estadísticas rápidas',
+    'player.fipRanking': 'Ranking FIP',
+    'player.approxFip': 'Aprox. / Temporada actual',
+    'player.unrankedLocal': 'Datos locales de partido',
+    'player.titlesFinals': 'Títulos / Finales',
+    'player.titlesFinalsHint': 'Registro reciente',
+    'player.winRate': 'Efectividad',
+    'player.recordedInApp': 'registrados',
+    'player.noCompletedYet': 'Sin partidos cerrados aún',
+    'player.bioTitle': 'Biografía y estilo de juego',
+    'player.dynamicProfileNote':
+      'Perfil generado dinámicamente a partir de los partidos y resultados disponibles en PadelNow.',
+    'player.historyTitle': 'Historial de juego',
+    'player.historySubtitle': 'Ordenado de más reciente a más antiguo combinando partidos en vivo y resultados destacados.',
+    'player.noMatchesTitle': 'Sin partidos registrados para este jugador',
+    'player.noMatchesDesc': 'Cuando aparezca en el cuadro o marcador en vivo, sus resultados se mostrarán aquí.',
+    'player.resultWin': 'Victoria',
+    'player.resultLoss': 'Derrota',
+    'player.openMatch': 'Ver partido',
+    'player.viewProfile': 'Ver perfil',
   },
   en: {
     // Common
@@ -600,6 +630,36 @@ export const TRANSLATIONS = {
     // Admin
     'admin.subtitle': 'Super Admin Console',
     'admin.title': 'Access Control & Users',
+
+    // Player Profile
+    'player.back': 'Back',
+    'player.profileHeader': 'Player profile',
+    'player.positionBackhand': 'Backhand',
+    'player.positionForehand': 'Forehand',
+    'player.positionUnknown': 'Position TBD',
+    'player.currentPartner': 'Current partner',
+    'player.addFavorite': 'Add to Favorites',
+    'player.inFavorites': 'In Favorites',
+    'player.statsTitle': 'Quick stats',
+    'player.fipRanking': 'FIP Ranking',
+    'player.approxFip': 'Approx. / Current season',
+    'player.unrankedLocal': 'Match-based profile',
+    'player.titlesFinals': 'Titles / Finals',
+    'player.titlesFinalsHint': 'Recent record',
+    'player.winRate': 'Win Rate',
+    'player.recordedInApp': 'recorded',
+    'player.noCompletedYet': 'No completed matches yet',
+    'player.bioTitle': 'Biography & Playing Style',
+    'player.dynamicProfileNote':
+      'Profile generated dynamically from live matches and results currently available in PadelNow.',
+    'player.historyTitle': 'Match History',
+    'player.historySubtitle': 'Chronological (newest first) combining live app matches and featured results.',
+    'player.noMatchesTitle': 'No recorded matches for this player yet',
+    'player.noMatchesDesc': 'Matches and results will appear here once they play in the active draw.',
+    'player.resultWin': 'Win',
+    'player.resultLoss': 'Loss',
+    'player.openMatch': 'Open match',
+    'player.viewProfile': 'View profile',
   },
 } as const;
 

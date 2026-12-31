@@ -3,6 +3,7 @@ import type { AppTab } from '../components/HeaderNav';
 export const ACTIVE_TAB_KEY = 'padelnow_active_tab';
 export const FEATURED_MATCH_KEY = 'padelnow_featured_match_id';
 export const SELECTED_TOURNAMENT_KEY = 'padelnow_selected_tournament_slug';
+export const SELECTED_PLAYER_KEY = 'padelnow_selected_player_slug';
 export const TOURNAMENT_FILTERS_KEY = 'padelnow_tournament_filters';
 export const EXPANDED_LIVE_STATS_KEY = 'padelnow_expanded_live_stats';
 export const EXPANDED_DRAW_STATS_KEY = 'padelnow_expanded_draw_stats';
@@ -72,16 +73,40 @@ export function getInitialActiveTab(): AppTab {
   });
 }
 
+export function parsePlayerSlugFromPathname(pathname: string | null | undefined): string {
+  if (!pathname) return '';
+  const match = pathname.match(/^\/player\/([^/?#]+)\/?$/i);
+  if (!match || !match[1]) return '';
+  try {
+    return decodeURIComponent(match[1]).trim().toLowerCase();
+  } catch {
+    return match[1].trim().toLowerCase();
+  }
+}
+
 export function buildTabUrl(
   currentHref: string,
   tab: AppTab,
   featuredMatchId?: string,
-  selectedTournamentSlug?: string
+  selectedTournamentSlug?: string,
+  selectedPlayerSlug?: string
 ): string {
   try {
     const url = new URL(currentHref);
+
+    if (selectedPlayerSlug) {
+      const cleanSlug = selectedPlayerSlug.trim().toLowerCase();
+      return `/player/${encodeURIComponent(cleanSlug)}`;
+    }
+
+    // Restore root path when returning from a clean /player/:slug route
+    if (/^\/player\/[^/?#]+\/?$/i.test(url.pathname)) {
+      url.pathname = '/';
+    }
+
     // Use query params (?tab=...) instead of path routes so Android WebView reloads never 404.
     url.searchParams.set('tab', tab);
+    url.searchParams.delete('player');
 
     if (tab === 'live' && featuredMatchId) {
       url.searchParams.set('match', featuredMatchId);
@@ -101,6 +126,9 @@ export function buildTabUrl(
     }
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
+    if (selectedPlayerSlug) {
+      return `/player/${encodeURIComponent(selectedPlayerSlug.trim().toLowerCase())}`;
+    }
     return `?tab=${encodeURIComponent(tab)}`;
   }
 }
@@ -108,7 +136,8 @@ export function buildTabUrl(
 export function persistActiveTab(
   tab: AppTab,
   featuredMatchId?: string,
-  selectedTournamentSlug?: string
+  selectedTournamentSlug?: string,
+  selectedPlayerSlug?: string
 ): void {
   try {
     if (typeof localStorage !== 'undefined') {
@@ -124,7 +153,8 @@ export function persistActiveTab(
         window.location.href,
         tab,
         featuredMatchId,
-        selectedTournamentSlug
+        selectedTournamentSlug,
+        selectedPlayerSlug
       );
       window.history.replaceState(
         window.history.state,
@@ -141,6 +171,7 @@ export interface NavHistorySnapshot {
   tab: AppTab;
   featuredMatchId?: string;
   selectedTournamentSlug?: string;
+  selectedPlayerSlug?: string;
   drawerOpen?: boolean;
   isPadelNow: true;
   depth: number;
@@ -150,6 +181,7 @@ export function buildNavHistoryState(input: {
   tab: AppTab;
   featuredMatchId?: string;
   selectedTournamentSlug?: string;
+  selectedPlayerSlug?: string;
   drawerOpen?: boolean;
   depth?: number;
 }): NavHistorySnapshot {
@@ -160,6 +192,9 @@ export function buildNavHistoryState(input: {
       : {}),
     ...(input.tab === 'tournaments' && input.selectedTournamentSlug
       ? { selectedTournamentSlug: input.selectedTournamentSlug }
+      : {}),
+    ...(input.selectedPlayerSlug
+      ? { selectedPlayerSlug: input.selectedPlayerSlug.trim().toLowerCase() }
       : {}),
     ...(input.drawerOpen ? { drawerOpen: true } : {}),
     isPadelNow: true,
@@ -181,6 +216,9 @@ export function parseNavHistoryState(raw: unknown): NavHistorySnapshot | null {
     ...(typeof candidate.selectedTournamentSlug === 'string' && candidate.selectedTournamentSlug
       ? { selectedTournamentSlug: candidate.selectedTournamentSlug }
       : {}),
+    ...(typeof candidate.selectedPlayerSlug === 'string' && candidate.selectedPlayerSlug
+      ? { selectedPlayerSlug: candidate.selectedPlayerSlug.trim().toLowerCase() }
+      : {}),
     ...(candidate.drawerOpen === true ? { drawerOpen: true } : {}),
     isPadelNow: true,
     depth:
@@ -191,13 +229,20 @@ export function parseNavHistoryState(raw: unknown): NavHistorySnapshot | null {
 }
 
 export function areNavSnapshotsEqual(
-  a: Pick<NavHistorySnapshot, 'tab' | 'featuredMatchId' | 'selectedTournamentSlug' | 'drawerOpen'>,
-  b: Pick<NavHistorySnapshot, 'tab' | 'featuredMatchId' | 'selectedTournamentSlug' | 'drawerOpen'>
+  a: Pick<
+    NavHistorySnapshot,
+    'tab' | 'featuredMatchId' | 'selectedTournamentSlug' | 'selectedPlayerSlug' | 'drawerOpen'
+  >,
+  b: Pick<
+    NavHistorySnapshot,
+    'tab' | 'featuredMatchId' | 'selectedTournamentSlug' | 'selectedPlayerSlug' | 'drawerOpen'
+  >
 ): boolean {
   return (
     a.tab === b.tab &&
     (a.featuredMatchId || '') === (b.featuredMatchId || '') &&
     (a.selectedTournamentSlug || '') === (b.selectedTournamentSlug || '') &&
+    (a.selectedPlayerSlug || '') === (b.selectedPlayerSlug || '') &&
     Boolean(a.drawerOpen) === Boolean(b.drawerOpen)
   );
 }
@@ -294,6 +339,29 @@ export function persistSelectedTournamentSlug(slug: string): void {
     return;
   }
   writeStoredString(SELECTED_TOURNAMENT_KEY, slug, true);
+}
+
+export function readInitialSelectedPlayerSlug(): string {
+  if (typeof window !== 'undefined') {
+    try {
+      const fromPath = parsePlayerSlugFromPathname(window.location.pathname);
+      if (fromPath) return fromPath;
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get('player')?.trim().toLowerCase();
+      if (fromQuery) return fromQuery;
+    } catch {
+      // ignore
+    }
+  }
+  return '';
+}
+
+export function persistSelectedPlayerSlug(slug: string): void {
+  if (!slug) {
+    clearStoredKey(SELECTED_PLAYER_KEY);
+    return;
+  }
+  writeStoredString(SELECTED_PLAYER_KEY, slug, false);
 }
 
 export function readStoredIdSet(key: string): Set<string> {

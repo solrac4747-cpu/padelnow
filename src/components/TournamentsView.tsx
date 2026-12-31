@@ -33,6 +33,7 @@ import {
   TOURNAMENT_FILTERS_KEY,
   writeStoredJson,
 } from '../utils/navigationPersistence';
+import { ClickablePairNames } from './ClickablePairNames';
 import { PlayerAvatarStack } from './PlayerAvatarStack';
 
 interface TournamentsViewProps {
@@ -48,6 +49,7 @@ interface TournamentsViewProps {
   onOpenDraw: () => void;
   onToggleTournamentReminder: (tournamentName: string) => void;
   onOpenAlerts: () => void;
+  onSelectPlayer?: (slug: string, displayName: string, extraMatches?: PadelMatch[]) => void;
   isLoading?: boolean;
   loadError?: string | null;
   onRetry?: () => void;
@@ -223,6 +225,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   onOpenDraw,
   onToggleTournamentReminder,
   onOpenAlerts,
+  onSelectPlayer,
   isLoading = false,
   loadError = null,
   onRetry,
@@ -782,10 +785,29 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                           {t('tourn.champions')} · {champ.category}
                         </p>
                         <p className="truncate text-sm font-extrabold text-slate-950 dark:text-white">
-                          {champ.pair.names}
+                          <ClickablePairNames
+                            pair={champ.pair}
+                            category={champ.category}
+                            onSelectPlayer={
+                              onSelectPlayer
+                                ? (slug, name) => onSelectPlayer(slug, name, reconciledDetailMatches)
+                                : undefined
+                            }
+                            tone="winner"
+                          />
                         </p>
                         <p className="truncate text-xs text-slate-600 dark:text-slate-300">
-                          vs {champ.opponent.names} · {champ.score}
+                          vs{' '}
+                          <ClickablePairNames
+                            pair={champ.opponent}
+                            category={champ.category}
+                            onSelectPlayer={
+                              onSelectPlayer
+                                ? (slug, name) => onSelectPlayer(slug, name, reconciledDetailMatches)
+                                : undefined
+                            }
+                          />{' '}
+                          · {champ.score}
                         </p>
                       </div>
                     </div>
@@ -809,10 +831,29 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                           {t('tourn.thirdPlace')} · {place.category}
                         </p>
                         <p className="truncate text-sm font-extrabold text-slate-950 dark:text-white">
-                          {place.pair.names}
+                          <ClickablePairNames
+                            pair={place.pair}
+                            category={place.category}
+                            onSelectPlayer={
+                              onSelectPlayer
+                                ? (slug, name) => onSelectPlayer(slug, name, reconciledDetailMatches)
+                                : undefined
+                            }
+                            tone="winner"
+                          />
                         </p>
                         <p className="truncate text-xs text-slate-600 dark:text-slate-300">
-                          vs {place.opponent.names} · {place.score}
+                          vs{' '}
+                          <ClickablePairNames
+                            pair={place.opponent}
+                            category={place.category}
+                            onSelectPlayer={
+                              onSelectPlayer
+                                ? (slug, name) => onSelectPlayer(slug, name, reconciledDetailMatches)
+                                : undefined
+                            }
+                          />{' '}
+                          · {place.score}
                         </p>
                       </div>
                     </div>
@@ -877,28 +918,40 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                           <div className="flex flex-wrap items-center gap-2">
                             <div className="flex items-center gap-2">
                               <PlayerAvatarStack pair={match.teamA} size="sm" variant="card" />
-                              <span
+                              <ClickablePairNames
+                                pair={match.teamA}
+                                category={match.category}
+                                onSelectPlayer={
+                                  onSelectPlayer
+                                    ? (slug, name) => onSelectPlayer(slug, name, reconciledDetailMatches)
+                                    : undefined
+                                }
+                                tone={match.winner === 'A' ? 'winner' : 'default'}
                                 className={`text-sm font-bold ${
                                   match.winner === 'A'
                                     ? 'text-emerald-700 dark:text-[#C8F135]'
                                     : 'text-slate-900 dark:text-white'
                                 }`}
-                              >
-                                {match.teamA.names}
-                              </span>
+                              />
                             </div>
                             <span className="text-xs text-slate-400">vs</span>
                             <div className="flex items-center gap-2">
                               <PlayerAvatarStack pair={match.teamB} size="sm" variant="card" />
-                              <span
+                              <ClickablePairNames
+                                pair={match.teamB}
+                                category={match.category}
+                                onSelectPlayer={
+                                  onSelectPlayer
+                                    ? (slug, name) => onSelectPlayer(slug, name, reconciledDetailMatches)
+                                    : undefined
+                                }
+                                tone={match.winner === 'B' ? 'winner' : 'default'}
                                 className={`text-sm font-bold ${
                                   match.winner === 'B'
                                     ? 'text-emerald-700 dark:text-[#C8F135]'
                                     : 'text-slate-900 dark:text-white'
                                 }`}
-                              >
-                                {match.teamB.names}
-                              </span>
+                              />
                             </div>
                           </div>
                         </div>

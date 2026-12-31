@@ -30,6 +30,7 @@ import {
   readStoredIdSet,
   writeStoredIdSet,
 } from '../utils/navigationPersistence';
+import { ClickablePairNames } from './ClickablePairNames';
 import { LiveCommentaryFeed } from './LiveCommentaryFeed';
 import { MatchStatsPanel } from './MatchStatsPanel';
 import { PlayerAvatarStack } from './PlayerAvatarStack';
@@ -60,6 +61,7 @@ interface LiveScoreboardViewProps {
   onScorePoint: (matchId: string, side: 'A' | 'B') => void;
   onResetMatch: (matchId: string) => void;
   onToggleAutoLive: () => void;
+  onSelectPlayer?: (slug: string, displayName: string) => void;
   commentary: ReturnType<typeof useCommentaryFeed>;
 }
 
@@ -86,6 +88,7 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
   onScorePoint,
   onResetMatch,
   onToggleAutoLive,
+  onSelectPlayer,
   commentary,
 }) => {
   const { lang, t } = useLanguage();
@@ -412,9 +415,13 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                           : 'bg-slate-600'
                       }`}
                     />
-                    <span className="text-sm font-bold leading-snug text-white sm:truncate sm:text-xl">
-                      {featured.teamA.names}
-                    </span>
+                    <ClickablePairNames
+                      pair={featured.teamA}
+                      category={featured.category}
+                      onSelectPlayer={onSelectPlayer}
+                      tone="hero"
+                      className="text-sm font-bold leading-snug text-white sm:truncate sm:text-xl"
+                    />
                   </div>
                   <p className="mt-1 pl-4.5 text-[11px] text-slate-300 whitespace-nowrap sm:text-xs">
                     Seed {featured.teamA.seed} · {featured.teamA.countries}
@@ -456,9 +463,13 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                           : 'bg-slate-600'
                       }`}
                     />
-                    <span className="text-sm font-bold leading-snug text-white sm:truncate sm:text-xl">
-                      {featured.teamB.names}
-                    </span>
+                    <ClickablePairNames
+                      pair={featured.teamB}
+                      category={featured.category}
+                      onSelectPlayer={onSelectPlayer}
+                      tone="hero"
+                      className="text-sm font-bold leading-snug text-white sm:truncate sm:text-xl"
+                    />
                   </div>
                   <p className="mt-1 pl-4.5 text-[11px] text-slate-300 whitespace-nowrap sm:text-xs">
                     Seed {featured.teamB.seed} · {featured.teamB.countries}
@@ -743,9 +754,12 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                               : 'bg-slate-300 dark:bg-slate-700'
                           }`}
                         />
-                        <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                          {match.teamA.names}
-                        </span>
+                        <ClickablePairNames
+                          pair={match.teamA}
+                          category={match.category}
+                          onSelectPlayer={onSelectPlayer}
+                          className="truncate text-sm font-semibold text-slate-900 dark:text-white"
+                        />
                       </div>
                       <div className="flex items-center gap-3 font-mono-tabular text-base font-bold shrink-0">
                         {match.sets.map((s, idx) => (
@@ -767,9 +781,12 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                               : 'bg-slate-300 dark:bg-slate-700'
                           }`}
                         />
-                        <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                          {match.teamB.names}
-                        </span>
+                        <ClickablePairNames
+                          pair={match.teamB}
+                          category={match.category}
+                          onSelectPlayer={onSelectPlayer}
+                          className="truncate text-sm font-semibold text-slate-900 dark:text-white"
+                        />
                       </div>
                       <div className="flex items-center gap-3 font-mono-tabular text-base font-bold shrink-0">
                         {match.sets.map((s, idx) => (
