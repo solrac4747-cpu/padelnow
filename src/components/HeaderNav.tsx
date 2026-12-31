@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, Menu, Radio, Star, Trophy } from 'lucide-react';
+import { CalendarDays, Eye, Menu, Radio, Star, Trophy } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AuthUserSummary } from '../padel/authTypes';
 import type { TranslationKey } from '../utils/i18n';
@@ -36,8 +36,12 @@ interface HeaderNavProps {
   unreadAlertCount: number;
   favoritesFilterActive: boolean;
   user: AuthUserSummary | null;
+  isGuest?: boolean;
   isSuperAdmin: boolean;
+  isSigningIn?: boolean;
   onSignOut: () => void;
+  onSignInWithGoogle?: () => void;
+  onExitGuestMode?: () => void;
   drawerOpen?: boolean;
   onDrawerOpenChange?: (open: boolean, reason?: 'user' | 'tab-select') => void;
 }
@@ -70,8 +74,12 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   unreadAlertCount,
   favoritesFilterActive,
   user,
+  isGuest = false,
   isSuperAdmin,
+  isSigningIn = false,
   onSignOut,
+  onSignInWithGoogle,
+  onExitGuestMode,
   drawerOpen: controlledDrawerOpen,
   onDrawerOpenChange,
 }) => {
@@ -320,26 +328,38 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <PWAInstallButton fallbackAction={alertsButton} />
 
-            {user && (
+            {isGuest && !user ? (
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true, 'user')}
-                aria-label={`${user.displayName} — ${t('nav.openMenu')}`}
-                className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-slate-300 bg-slate-100 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:hover:border-[#C8F135]"
+                aria-label={`${t('guest.badge')} — ${t('nav.openMenu')}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 text-[11px] font-extrabold text-emerald-700 transition hover:border-emerald-600 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135] dark:hover:border-[#C8F135]"
               >
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span className="text-[11px] font-extrabold text-slate-800 dark:text-[#C8F135]">
-                    {(user.displayName || user.email).slice(0, 2).toUpperCase()}
-                  </span>
-                )}
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">{t('guest.shortLabel')}</span>
               </button>
+            ) : (
+              user && (
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true, 'user')}
+                  aria-label={`${user.displayName} — ${t('nav.openMenu')}`}
+                  className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-slate-300 bg-slate-100 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:hover:border-[#C8F135]"
+                >
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-[11px] font-extrabold text-slate-800 dark:text-[#C8F135]">
+                      {(user.displayName || user.email).slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                </button>
+              )
             )}
           </div>
         </div>
@@ -401,10 +421,14 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         activeTab={activeTab}
         unreadAlertCount={unreadAlertCount}
         user={user}
+        isGuest={isGuest}
         isSuperAdmin={isSuperAdmin}
+        isSigningIn={isSigningIn}
         onSelectTab={handleDrawerSelectTab}
         onClose={closeDrawer}
         onSignOut={onSignOut}
+        onSignInWithGoogle={onSignInWithGoogle}
+        onExitGuestMode={onExitGuestMode}
       />
     </>
   );

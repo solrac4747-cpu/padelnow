@@ -1,16 +1,18 @@
 import React from 'react';
-import { Loader2, ShieldCheck } from 'lucide-react';
+import { Eye, Loader2, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import { BrandWordmark } from './BrandWordmark';
 
 interface LoginGateViewProps {
   onSignInWithGoogle: () => void;
+  onContinueAsGuest: () => void;
   isSigningIn: boolean;
   authError: string | null;
 }
 
 export const LoginGateView: React.FC<LoginGateViewProps> = ({
   onSignInWithGoogle,
+  onContinueAsGuest,
   isSigningIn,
   authError,
 }) => {
@@ -67,6 +69,19 @@ export const LoginGateView: React.FC<LoginGateViewProps> = ({
             </>
           )}
         </button>
+
+        <button
+          type="button"
+          onClick={onContinueAsGuest}
+          disabled={isSigningIn}
+          className="mt-3 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-5 py-2.5 text-sm font-bold text-slate-800 transition hover:border-slate-500 hover:bg-slate-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200 dark:hover:border-[#C8F135]/60 dark:hover:text-white"
+        >
+          <Eye className="h-4 w-4 shrink-0 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+          {t('login.continueGuest')}
+        </button>
+        <p className="mt-2 text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          {t('login.guestHint')}
+        </p>
 
         <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
           {t('login.footnote')}

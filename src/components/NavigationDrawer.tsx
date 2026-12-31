@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Check, LogOut, Settings, Share2, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { Bell, Check, Eye, LogIn, LogOut, Settings, Share2, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AuthUserSummary } from '../padel/authTypes';
 import { BrandWordmark } from './BrandWordmark';
@@ -46,10 +46,14 @@ interface NavigationDrawerProps {
   activeTab: AppTab;
   unreadAlertCount: number;
   user: AuthUserSummary | null;
+  isGuest?: boolean;
   isSuperAdmin: boolean;
+  isSigningIn?: boolean;
   onSelectTab: (tab: AppTab) => void;
   onClose: () => void;
   onSignOut: () => void;
+  onSignInWithGoogle?: () => void;
+  onExitGuestMode?: () => void;
 }
 
 interface DrawerNavItem {
@@ -68,10 +72,14 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   activeTab,
   unreadAlertCount,
   user,
+  isGuest = false,
   isSuperAdmin,
+  isSigningIn = false,
   onSelectTab,
   onClose,
   onSignOut,
+  onSignInWithGoogle,
+  onExitGuestMode,
 }) => {
   const { t } = useLanguage();
   const isInteractive = isOpen || isDragging;
@@ -239,42 +247,61 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             </button>
           </div>
 
-          {user && (
-            <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#121620]">
-              {user.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName}
-                  referrerPolicy="no-referrer"
-                  className="h-11 w-11 shrink-0 rounded-full border border-slate-300 object-cover dark:border-slate-700"
-                />
-              ) : (
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-extrabold text-white dark:bg-[#C8F135] dark:text-[#090B10]">
-                  {(user.displayName || user.email).slice(0, 2).toUpperCase()}
-                </div>
-              )}
-
+          {isGuest ? (
+            <div className="mt-4 flex items-center gap-3 rounded-xl border border-emerald-500/35 bg-emerald-500/5 p-3 dark:border-[#C8F135]/35 dark:bg-[#C8F135]/5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/15 dark:text-[#C8F135]">
+                <Eye className="h-5 w-5" aria-hidden="true" />
+              </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                    {user.displayName}
-                  </p>
-                </div>
-                <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">
-                  {user.email}
+                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                  {t('guest.shortLabel')}
                 </p>
-                <span
-                  className={`mt-1.5 inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
-                    isSuperAdmin
-                      ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]'
-                      : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300'
-                  }`}
-                >
-                  <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
-                  {isSuperAdmin ? t('common.superAdmin') : t('common.authorized')}
+                <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">
+                  {t('guest.drawerSubtitle')}
+                </p>
+                <span className="mt-1.5 inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
+                  {t('guest.readOnlyTag')}
                 </span>
               </div>
             </div>
+          ) : (
+            user && (
+              <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#121620]">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName}
+                    referrerPolicy="no-referrer"
+                    className="h-11 w-11 shrink-0 rounded-full border border-slate-300 object-cover dark:border-slate-700"
+                  />
+                ) : (
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-extrabold text-white dark:bg-[#C8F135] dark:text-[#090B10]">
+                    {(user.displayName || user.email).slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                      {user.displayName}
+                    </p>
+                  </div>
+                  <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">
+                    {user.email}
+                  </p>
+                  <span
+                    className={`mt-1.5 inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                      isSuperAdmin
+                        ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]'
+                        : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300'
+                    }`}
+                  >
+                    <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
+                    {isSuperAdmin ? t('common.superAdmin') : t('common.authorized')}
+                  </span>
+                </div>
+              </div>
+            )
           )}
         </div>
 
@@ -358,17 +385,51 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onSignOut();
-            }}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-extrabold text-rose-700 transition hover:bg-rose-500/20 active:scale-[0.99] dark:text-rose-300"
-          >
-            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{t('common.signOut')}</span>
-          </button>
+          {isGuest ? (
+            <>
+              {onSignInWithGoogle && (
+                <button
+                  type="button"
+                  disabled={isSigningIn}
+                  onClick={() => {
+                    onClose();
+                    onSignInWithGoogle();
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-60 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
+                >
+                  <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {isSigningIn ? t('login.connecting') : t('guest.signInGoogle')}
+                  </span>
+                </button>
+              )}
+              {onExitGuestMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onExitGuestMode();
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-extrabold text-slate-800 transition hover:border-slate-500 hover:bg-slate-100 active:scale-[0.99] dark:border-slate-700 dark:bg-[#121620] dark:text-slate-200 dark:hover:border-slate-500"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t('guest.exitGuest')}</span>
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onSignOut();
+              }}
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-extrabold text-rose-700 transition hover:bg-rose-500/20 active:scale-[0.99] dark:text-rose-300"
+            >
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{t('common.signOut')}</span>
+            </button>
+          )}
 
           <button
             type="button"

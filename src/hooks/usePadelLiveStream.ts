@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PadelMatch, UpcomingTournament } from '../padel/types';
 import { mergeTournamentsCatalog } from '../padel/premierPadelApi';
+import { createInitialMatches } from '../padel/seed';
 import { STATIC_OFFICIAL_TOURNAMENTS } from '../padel/staticCatalog';
 
 const LEGACY_CACHE_KEY = 'padelnow.cachedMatches.v1';
@@ -20,6 +21,7 @@ interface StreamPayload {
 
 interface UsePadelLiveStreamOptions {
   enabled: boolean;
+  isGuest?: boolean;
   shouldClearCache?: boolean;
   getIdToken: (forceRefresh?: boolean) => Promise<string | null>;
 }
@@ -38,10 +40,12 @@ function readCachedArray<T>(key: string): T[] {
 
 export function usePadelLiveStream({
   enabled,
+  isGuest = false,
   shouldClearCache = false,
   getIdToken,
 }: UsePadelLiveStreamOptions) {
   const [matches, setMatches] = useState<PadelMatch[]>(() => {
+    if (isGuest) return createInitialMatches();
     if (shouldClearCache) return [];
     try {
       localStorage.removeItem(LEGACY_CACHE_KEY);
@@ -54,12 +58,14 @@ export function usePadelLiveStream({
   });
 
   const [upcomingTournaments, setUpcomingTournaments] = useState<UpcomingTournament[]>(() => {
+    if (isGuest) return STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL');
     if (shouldClearCache) return [];
     const cached = readCachedArray<UpcomingTournament>(UPCOMING_CACHE_KEY);
     return cached.length > 0 ? cached : STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL');
   });
 
   const [tournamentsCatalog, setTournamentsCatalog] = useState<UpcomingTournament[]>(() => {
+    if (isGuest) return STATIC_OFFICIAL_TOURNAMENTS;
     if (shouldClearCache) return [];
     const cached = readCachedArray<UpcomingTournament>(CATALOG_CACHE_KEY);
     return cached.length > 0
@@ -69,17 +75,22 @@ export function usePadelLiveStream({
 
   const [autoLiveEnabled, setAutoLiveEnabled] = useState(true);
   const [streamConnected, setStreamConnected] = useState(false);
-  const [isLoading, setIsLoading] = useState(enabled);
-  const [tournamentsLoading, setTournamentsLoading] = useState(enabled);
+  const [isLoading, setIsLoading] = useState(enabled && !isGuest);
+  const [tournamentsLoading, setTournamentsLoading] = useState(enabled && !isGuest);
   const [tournamentsError, setTournamentsError] = useState<string | null>(null);
 
   const streamAbortRef = useRef<AbortController | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const tournamentsRetryTimerRef = useRef<number | null>(null);
   const lastStreamEventAtRef = useRef<number>(Date.now());
-  const activeRef = useRef(enabled);
+  const activeRef = useRef(enabled && !isGuest);
+  const matchesRef = useRef<PadelMatch[]>(matches);
   const upcomingTournamentsRef = useRef<UpcomingTournament[]>(upcomingTournaments);
   const tournamentsCatalogRef = useRef<UpcomingTournament[]>(tournamentsCatalog);
+
+  useEffect(() => {
+    matchesRef.current = matches;
+  }, [matches]);
 
   useEffect(() => {
     upcomingTournamentsRef.current = upcomingTournaments;
@@ -336,7 +347,14 @@ export function usePadelLiveStream({
 
   const fetchTournamentMatches = useCallback(
     async (slug: string): Promise<PadelMatch[]> => {
-      if (!activeRef.current || !slug) return [];
+      if (!slug) return [];
+      if (isGuest) {
+        const target = STATIC_OFFICIAL_TOURNAMENTS.find((t) => t.slug === slug);
+        if (!target) return [];
+        const needle = target.name.toLowerCase();
+        return matchesRef.current.filter((m) => m.tournament.toLowerCase() === needle);
+      }
+      if (!activeRef.current) return [];
       const endpoint = `/api/tournaments/${encodeURIComponent(slug)}/matches`;
       try {
         const { response: res } = await authorizedFetch(endpoint);
@@ -353,7 +371,7 @@ export function usePadelLiveStream({
       }
       return [];
     },
-    [authorizedFetch]
+    [authorizedFetch, isGuest]
   );
 
   const closeStream = useCallback(() => {
@@ -471,6 +489,20 @@ export function usePadelLiveStream({
   }, [applyPayload, clearStateAndCaches, closeStream, getIdToken]);
 
   useEffect(() => {
+    if (isGuest) {
+      activeRef.current = false;
+      closeStream();
+      clearTournamentsRetryTimer();
+      setMatches(createInitialMatches());
+      setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
+      setTournamentsCatalog(STATIC_OFFICIAL_TOURNAMENTS);
+      setStreamConnected(false);
+      setIsLoading(false);
+      setTournamentsLoading(false);
+      setTournamentsError(null);
+      return;
+    }
+
     activeRef.current = enabled;
 
     if (!enabled) {
@@ -542,6 +574,7 @@ export function usePadelLiveStream({
     closeStream,
     connectStream,
     enabled,
+    isGuest,
     refreshMatches,
     refreshTournaments,
     shouldClearCache,
@@ -549,7 +582,7 @@ export function usePadelLiveStream({
 
   // Watchdog: if Live Feed is ON and stream goes silent >14s, reconnect & sync via REST
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || isGuest) return;
     const timer = window.setInterval(() => {
       if (!activeRef.current) return;
       if (upcomingTournamentsRef.current.length === 0 || tournamentsCatalogRef.current.length === 0) {
@@ -564,7 +597,7 @@ export function usePadelLiveStream({
       }
     }, 10000);
     return () => window.clearInterval(timer);
-  }, [autoLiveEnabled, connectStream, enabled, refreshMatches, refreshTournaments]);
+  }, [autoLiveEnabled, connectStream, enabled, isGuest, refreshMatches, refreshTournaments]);
 
   const scoreManualPoint = useCallback(
     async (matchId: string, side: 'A' | 'B', shot?: string) => {

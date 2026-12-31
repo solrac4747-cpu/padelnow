@@ -29,6 +29,7 @@ import type {
 } from '../padel/authTypes';
 import { computeEmailKey, isSuperAdminEmail, normalizeEmail } from '../utils/emailKey';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrors';
+import { readGuestModeFlag, writeGuestModeFlag } from '../utils/guestMode';
 
 const MATCH_CACHE_KEYS = [
   'padelnow.cachedMatches.v1',
@@ -263,7 +264,7 @@ export function useAuthAccess() {
           setUser(null);
           setAccessRecord(null);
           setStatusFeedback(null);
-          setGateState('unauthenticated');
+          setGateState(readGuestModeFlag() ? 'guest' : 'unauthenticated');
           return;
         }
 
@@ -274,9 +275,11 @@ export function useAuthAccess() {
           setUser(null);
           setAccessRecord(null);
           setAuthError('Tu cuenta de Google debe tener un correo verificado.');
-          setGateState('unauthenticated');
+          setGateState(readGuestModeFlag() ? 'guest' : 'unauthenticated');
           return;
         }
+
+        writeGuestModeFlag(false);
 
         const summary: AuthUserSummary = {
           uid: firebaseUser.uid,
@@ -376,9 +379,34 @@ export function useAuthAccess() {
     }
   }, []);
 
+  const enterGuestMode = useCallback(() => {
+    cleanupProfileListener();
+    clearProtectedMatchCaches();
+    writeGuestModeFlag(true);
+    activeUidRef.current = null;
+    setUser(null);
+    setAccessRecord(null);
+    setAuthError(null);
+    setStatusFeedback(null);
+    setGateState('guest');
+  }, [cleanupProfileListener]);
+
+  const exitGuestMode = useCallback(() => {
+    cleanupProfileListener();
+    clearProtectedMatchCaches();
+    writeGuestModeFlag(false);
+    activeUidRef.current = null;
+    setUser(null);
+    setAccessRecord(null);
+    setAuthError(null);
+    setStatusFeedback(null);
+    setGateState('unauthenticated');
+  }, [cleanupProfileListener]);
+
   const signOutUser = useCallback(async () => {
     cleanupProfileListener();
     clearProtectedMatchCaches();
+    writeGuestModeFlag(false);
     setStatusFeedback(null);
     setAuthError(null);
     await signOut(auth);
@@ -468,12 +496,14 @@ export function useAuthAccess() {
     }
   }, [cleanupProfileListener]);
 
+  const isGuest = gateState === 'guest';
   const isSuperAdmin = Boolean(
     user?.emailVerified && isSuperAdminEmail(user.email) && gateState === 'authorized'
   );
 
   return {
     gateState,
+    isGuest,
     user,
     accessRecord,
     isSuperAdmin,
@@ -482,6 +512,8 @@ export function useAuthAccess() {
     isCheckingStatus,
     isDeletingAccount,
     statusFeedback,
+    enterGuestMode,
+    exitGuestMode,
     signInWithGoogle,
     signOutUser,
     deleteAccount,

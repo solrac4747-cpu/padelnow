@@ -25,6 +25,7 @@ export interface PreauthorizedEmailRecord {
 export type AccessGateState =
   | 'initializing'
   | 'unauthenticated'
+  | 'guest'
   | 'checking_profile'
   | 'pending'
   | 'revoked'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Loader2, X } from 'lucide-react';
+import { Bell, Eye, Loader2, LogIn, X } from 'lucide-react';
 import { AdminAccessView } from './components/AdminAccessView';
 import { AlertsConfigView } from './components/AlertsConfigView';
 import { AndroidAutoView } from './components/AndroidAutoView';
@@ -24,6 +24,10 @@ import { useNowBarBridge } from './hooks/useNowBarBridge';
 import { usePadelLiveStream } from './hooks/usePadelLiveStream';
 import { useTheme } from './hooks/useTheme';
 import {
+  createGuestActionGuard,
+  type GuestProtectedActionReason,
+} from './utils/guestMode';
+import {
   areNavSnapshotsEqual,
   buildNavHistoryState,
   buildTabUrl,
@@ -47,6 +51,7 @@ export default function App() {
 
   const {
     gateState,
+    isGuest,
     user,
     isSuperAdmin,
     authError,
@@ -54,6 +59,8 @@ export default function App() {
     isCheckingStatus,
     isDeletingAccount,
     statusFeedback,
+    enterGuestMode,
+    exitGuestMode,
     signInWithGoogle,
     signOutUser,
     deleteAccount,
@@ -62,6 +69,7 @@ export default function App() {
   } = useAuthAccess();
 
   const isAuthorized = gateState === 'authorized';
+  const canBrowseApp = isAuthorized || isGuest;
   const shouldClearProtectedCache =
     gateState === 'unauthenticated' || gateState === 'pending' || gateState === 'revoked';
 
@@ -88,6 +96,7 @@ export default function App() {
     toggleAutoLive,
   } = usePadelLiveStream({
     enabled: isAuthorized,
+    isGuest,
     shouldClearCache: shouldClearProtectedCache,
     getIdToken,
   });
@@ -127,7 +136,7 @@ export default function App() {
     toggleFavoriteTournament,
     toggleScoreboardFilter,
     clearFavorites,
-  } = useFavorites(matches);
+  } = useFavorites(matches, isGuest);
 
   const [featuredMatchId, setFeaturedMatchId] = useState<string>(() =>
     readInitialFeaturedMatchId()
@@ -140,6 +149,28 @@ export default function App() {
   );
   const [selectedPlayerNameHint, setSelectedPlayerNameHint] = useState<string>('');
   const [extraPlayerMatches, setExtraPlayerMatches] = useState<PadelMatch[]>([]);
+  const [guestPromptReason, setGuestPromptReason] = useState<GuestProtectedActionReason | null>(null);
+
+  useEffect(() => {
+    if (!isGuest) {
+      setGuestPromptReason(null);
+    }
+  }, [isGuest]);
+
+  useEffect(() => {
+    if (!guestPromptReason) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setGuestPromptReason(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [guestPromptReason]);
+
+  const openGuestAuthPrompt = useCallback((reason: GuestProtectedActionReason = 'general') => {
+    setGuestPromptReason(reason);
+  }, []);
 
   // Refs for History API popstate synchronization
   const isInitializedHistoryRef = useRef(false);
@@ -205,9 +236,9 @@ export default function App() {
     []
   );
 
-  // Seed initial History API entry once authorized so Back button steps cleanly inside the app
+  // Seed initial History API entry once authorized or guest so Back button steps cleanly inside the app
   useEffect(() => {
-    if (!isAuthorized || isInitializedHistoryRef.current) return;
+    if (!canBrowseApp || isInitializedHistoryRef.current) return;
     isInitializedHistoryRef.current = true;
 
     const existing = parseNavHistoryState(window.history.state);
@@ -223,11 +254,11 @@ export default function App() {
         'replace'
       );
     }
-  }, [isAuthorized, pushNavHistory]);
+  }, [canBrowseApp, pushNavHistory]);
 
   // Listen to browser / Android hardware Back button (popstate)
   useEffect(() => {
-    if (!isAuthorized) return;
+    if (!canBrowseApp) return;
     const onPopState = (event: PopStateEvent) => {
       const snapshot = parseNavHistoryState(event.state);
       if (snapshot) {
@@ -279,11 +310,11 @@ export default function App() {
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [isAuthorized]);
+  }, [canBrowseApp]);
 
-  // Prevent non-admin users from landing on the Admin tab
+  // Prevent non-admin or guest users from landing on the Admin tab
   useEffect(() => {
-    if (isAuthorized && !isSuperAdmin && activeTab === 'admin') {
+    if (canBrowseApp && !isSuperAdmin && activeTab === 'admin') {
       setActiveTab('live');
       pushNavHistory(
         {
@@ -295,33 +326,33 @@ export default function App() {
         'replace'
       );
     }
-  }, [activeTab, isAuthorized, isSuperAdmin, pushNavHistory]);
+  }, [activeTab, canBrowseApp, isSuperAdmin, pushNavHistory]);
 
-  // Persist active tab & optional focused match / tournament only once authorized
+  // Persist active tab & optional focused match / tournament only for authorized sessions (keep Guest isolated)
   useEffect(() => {
-    if (!isAuthorized) return;
+    if (!isAuthorized || isGuest) return;
     persistActiveTab(
       activeTab,
       activeTab === 'live' ? featuredMatchId : undefined,
       activeTab === 'tournaments' ? selectedTournamentSlug : undefined,
       selectedPlayerSlug || undefined
     );
-  }, [activeTab, featuredMatchId, isAuthorized, selectedPlayerSlug, selectedTournamentSlug]);
+  }, [activeTab, featuredMatchId, isAuthorized, isGuest, selectedPlayerSlug, selectedTournamentSlug]);
 
   useEffect(() => {
-    if (!isAuthorized || !featuredMatchId) return;
+    if (!isAuthorized || isGuest || !featuredMatchId) return;
     persistFeaturedMatchId(featuredMatchId);
-  }, [featuredMatchId, isAuthorized]);
+  }, [featuredMatchId, isAuthorized, isGuest]);
 
   useEffect(() => {
-    if (!isAuthorized) return;
+    if (!isAuthorized || isGuest) return;
     persistSelectedTournamentSlug(selectedTournamentSlug);
-  }, [isAuthorized, selectedTournamentSlug]);
+  }, [isAuthorized, isGuest, selectedTournamentSlug]);
 
   useEffect(() => {
-    if (!isAuthorized) return;
+    if (!isAuthorized || isGuest) return;
     persistSelectedPlayerSlug(selectedPlayerSlug);
-  }, [isAuthorized, selectedPlayerSlug]);
+  }, [isAuthorized, isGuest, selectedPlayerSlug]);
 
   // Support hash-based navigation changes inside Android WebViews
   useEffect(() => {
@@ -349,6 +380,10 @@ export default function App() {
 
   const navigateToTab = useCallback(
     (nextTab: AppTab) => {
+      if (nextTab === 'admin' && isGuest) {
+        openGuestAuthPrompt('admin');
+        return;
+      }
       const safeTab: AppTab = nextTab === 'admin' && !isSuperAdminRef.current ? 'live' : nextTab;
       const wasDrawerOpen = drawerOpenRef.current;
       const wasViewingPlayer = Boolean(selectedPlayerSlugRef.current);
@@ -392,7 +427,7 @@ export default function App() {
         wasDrawerOpen ? 'replace' : 'push'
       );
     },
-    [pushNavHistory]
+    [isGuest, openGuestAuthPrompt, pushNavHistory]
   );
 
   const handleDrawerOpenChange = useCallback(
@@ -527,7 +562,9 @@ export default function App() {
         activeTabRef.current === 'live' &&
         featuredMatchIdRef.current === matchId;
       setFeaturedMatchId(matchId);
-      persistFeaturedMatchId(matchId);
+      if (!isGuest) {
+        persistFeaturedMatchId(matchId);
+      }
       setSelectedPlayerSlug('');
       setSelectedPlayerNameHint('');
       setDrawerOpen(false);
@@ -543,10 +580,85 @@ export default function App() {
         );
       }
     },
-    [pushNavHistory]
+    [isGuest, pushNavHistory]
+  );
+
+  const guardedToggleFavoritePlayer = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    toggleFavoritePlayer,
+    'favorites'
+  );
+  const guardedToggleFavoriteTournament = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    toggleFavoriteTournament,
+    'favorites'
+  );
+  const guardedToggleScoreboardFilter = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    toggleScoreboardFilter,
+    'favorites'
+  );
+  const guardedClearFavorites = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    clearFavorites,
+    'favorites'
+  );
+  const guardedScoreManualPoint = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    (id: string, side: 'A' | 'B') => void scoreManualPoint(id, side),
+    'scoreboard'
+  );
+  const guardedResetMatch = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    (id: string) => void resetMatch(id),
+    'scoreboard'
+  );
+  const guardedToggleAutoLive = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    () => void toggleAutoLive(),
+    'scoreboard'
+  );
+  const guardedRequestPermission = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    () => void requestPermission(),
+    'notifications'
+  );
+  const guardedSendTestAlert = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    () => void sendTestAlert(),
+    'notifications'
+  );
+  const guardedToggleMediaBridge = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    (enabled: boolean) => void toggleMediaBridge(enabled),
+    'notifications'
+  );
+  const guardedChangeAlertPrefs = useCallback<typeof setPrefs>(
+    (updater) => {
+      if (isGuest) {
+        openGuestAuthPrompt('notifications');
+        return;
+      }
+      setPrefs(updater);
+    },
+    [isGuest, openGuestAuthPrompt, setPrefs]
   );
 
   const handleEnableAlerts = async () => {
+    if (isGuest) {
+      navigateToTab('alerts');
+      return;
+    }
     await requestPermission();
     navigateToTab('alerts');
   };
@@ -576,6 +688,7 @@ export default function App() {
     return (
       <LoginGateView
         onSignInWithGoogle={() => void signInWithGoogle()}
+        onContinueAsGuest={enterGuestMode}
         isSigningIn={isSigningIn}
         authError={authError}
       />
@@ -606,8 +719,12 @@ export default function App() {
           unreadAlertCount={alertHistory.length}
           favoritesFilterActive={favorites.filterScoreboardOnly}
           user={user}
+          isGuest={isGuest}
           isSuperAdmin={isSuperAdmin}
+          isSigningIn={isSigningIn}
           onSignOut={() => void signOutUser()}
+          onSignInWithGoogle={() => void signInWithGoogle()}
+          onExitGuestMode={exitGuestMode}
           drawerOpen={drawerOpen}
           onDrawerOpenChange={handleDrawerOpenChange}
         />
@@ -654,7 +771,7 @@ export default function App() {
             favoritePlayerIds={favorites.playerIds}
             vibrateEnabled={prefs.vibrateEnabled}
             onBack={handleClosePlayer}
-            onToggleFavorite={toggleFavoritePlayer}
+            onToggleFavorite={guardedToggleFavoritePlayer}
             onSelectPlayer={handleOpenPlayer}
             onFocusMatch={handleSelectMatch}
           />
@@ -680,10 +797,10 @@ export default function App() {
                 onOpenAndroidAuto={() => navigateToTab('auto')}
                 onOpenWatch4={() => navigateToTab('watch')}
                 onOpenFavorites={() => navigateToTab('favorites')}
-                onToggleFavoritesFilter={toggleScoreboardFilter}
-                onScorePoint={(id, side) => void scoreManualPoint(id, side)}
-                onResetMatch={(id) => void resetMatch(id)}
-                onToggleAutoLive={() => void toggleAutoLive()}
+                onToggleFavoritesFilter={guardedToggleScoreboardFilter}
+                onScorePoint={guardedScoreManualPoint}
+                onResetMatch={guardedResetMatch}
+                onToggleAutoLive={guardedToggleAutoLive}
                 onSelectPlayer={handleOpenPlayer}
               />
             )}
@@ -694,10 +811,10 @@ export default function App() {
                 matchingMatches={matchingMatches}
                 favorites={favorites}
                 vibrateEnabled={prefs.vibrateEnabled}
-                onTogglePlayer={toggleFavoritePlayer}
-                onToggleTournament={toggleFavoriteTournament}
-                onToggleScoreboardFilter={toggleScoreboardFilter}
-                onClearFavorites={clearFavorites}
+                onTogglePlayer={guardedToggleFavoritePlayer}
+                onToggleTournament={guardedToggleFavoriteTournament}
+                onToggleScoreboardFilter={guardedToggleScoreboardFilter}
+                onClearFavorites={guardedClearFavorites}
                 onOpenScoreboard={() => navigateToTab('live')}
                 onFocusMatch={handleSelectMatch}
                 onSelectPlayer={handleOpenPlayer}
@@ -726,7 +843,7 @@ export default function App() {
                 onSelectMatch={handleSelectMatch}
                 onPinToNowBar={pinMatch}
                 onOpenDraw={() => navigateToTab('draw')}
-                onToggleTournamentReminder={toggleFavoriteTournament}
+                onToggleTournamentReminder={guardedToggleFavoriteTournament}
                 onOpenAlerts={() => navigateToTab('alerts')}
                 onSelectPlayer={handleOpenPlayer}
                 isLoading={tournamentsLoading}
@@ -747,11 +864,11 @@ export default function App() {
               onToggleAutoRotate={setAutoRotateEnabled}
               onCycleCourt={(direction) => cyclePinnedMatch(direction)}
               notificationPermission={permission}
-              onRequestPermission={() => void requestPermission()}
-              onSendTestAlert={() => void sendTestAlert()}
+              onRequestPermission={guardedRequestPermission}
+              onSendTestAlert={guardedSendTestAlert}
               onSendLiveStatsCard={sendLiveStatsCard}
               mediaBridgeActive={mediaBridgeActive}
-              onToggleMediaBridge={(enabled) => void toggleMediaBridge(enabled)}
+              onToggleMediaBridge={guardedToggleMediaBridge}
               onOpenAndroidAuto={() => navigateToTab('auto')}
               onOpenWatch4={() => navigateToTab('watch')}
             />
@@ -779,7 +896,7 @@ export default function App() {
               onCycleCourt={cyclePinnedMatch}
               onAnnounceScore={announceMatchScore}
               onToggleAutoVoice={setAutoVoiceEnabled}
-              onToggleMediaBridge={(enabled) => void toggleMediaBridge(enabled)}
+              onToggleMediaBridge={guardedToggleMediaBridge}
               onExitAutoMode={() => navigateToTab('live')}
               onOpenWatch4={() => navigateToTab('watch')}
             />
@@ -809,7 +926,7 @@ export default function App() {
               onSelectCourt={pinMatch}
               onCycleCourt={cyclePinnedMatch}
               onAnnounceScore={announceMatchScore}
-              onToggleMediaBridge={(enabled) => void toggleMediaBridge(enabled)}
+              onToggleMediaBridge={guardedToggleMediaBridge}
               onExitWatchMode={() => navigateToTab('live')}
               onOpenAndroidAuto={() => navigateToTab('auto')}
             />
@@ -831,14 +948,14 @@ export default function App() {
         {activeTab === 'alerts' && (
           <AlertsConfigView
             prefs={prefs}
-            onChangePrefs={setPrefs}
+            onChangePrefs={guardedChangeAlertPrefs}
             permission={permission}
-            onRequestPermission={() => void requestPermission()}
-            onSendTestAlert={() => void sendTestAlert()}
+            onRequestPermission={guardedRequestPermission}
+            onSendTestAlert={guardedSendTestAlert}
             alertHistory={alertHistory}
             matches={matches}
             mediaBridgeActive={mediaBridgeActive}
-            onToggleMediaBridge={(enabled) => void toggleMediaBridge(enabled)}
+            onToggleMediaBridge={guardedToggleMediaBridge}
           />
         )}
 
@@ -849,18 +966,22 @@ export default function App() {
             nowBarEnabled={nowBarEnabled}
             onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
             autoLiveEnabled={autoLiveEnabled}
-            onToggleAutoLive={() => void toggleAutoLive()}
+            onToggleAutoLive={guardedToggleAutoLive}
             mediaBridgeActive={mediaBridgeActive}
-            onToggleMediaBridge={(enabled) => void toggleMediaBridge(enabled)}
+            onToggleMediaBridge={guardedToggleMediaBridge}
             notificationPermission={permission}
-            onRequestPermission={() => void requestPermission()}
+            onRequestPermission={guardedRequestPermission}
             onOpenAlerts={() => navigateToTab('alerts')}
             onOpenNowBar={() => navigateToTab('nowbar')}
             onOpenAndroidAuto={() => navigateToTab('auto')}
             user={user}
+            isGuest={isGuest}
             isSuperAdmin={isSuperAdmin}
+            isSigningIn={isSigningIn}
             isDeletingAccount={isDeletingAccount}
             onSignOut={() => void signOutUser()}
+            onSignInWithGoogle={() => void signInWithGoogle()}
+            onExitGuestMode={exitGuestMode}
             onDeleteAccount={deleteAccount}
           />
         )}
@@ -924,6 +1045,82 @@ export default function App() {
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Guest Write-Action Sign-In Modal */}
+      {isGuest && guestPromptReason && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="guest-auth-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-xs"
+          onClick={() => setGuestPromptReason(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#121620]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:border-[#C8F135]/30 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('guest.badge')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setGuestPromptReason(null)}
+                aria-label={t('common.dismiss')}
+                className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <h2
+              id="guest-auth-modal-title"
+              className="mt-4 font-display text-xl font-extrabold text-slate-950 dark:text-white"
+            >
+              {t('guest.modalTitle')}
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              {guestPromptReason === 'favorites'
+                ? t('guest.modalFavoritesHint')
+                : guestPromptReason === 'notifications'
+                  ? t('guest.modalNotificationsHint')
+                  : guestPromptReason === 'scoreboard'
+                    ? t('guest.modalScoreboardHint')
+                    : guestPromptReason === 'admin'
+                      ? t('guest.modalAdminHint')
+                      : t('guest.modalDesc')}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              {t('guest.modalDesc')}
+            </p>
+
+            <div className="mt-5 flex flex-col gap-2.5">
+              <button
+                type="button"
+                disabled={isSigningIn}
+                onClick={() => void signInWithGoogle()}
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
+              >
+                {isSigningIn ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                )}
+                {isSigningIn ? t('login.connecting') : t('guest.signInGoogle')}
+              </button>
+              <button
+                type="button"
+                disabled={isSigningIn}
+                onClick={() => setGuestPromptReason(null)}
+                className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-slate-500 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300 dark:hover:border-slate-500"
+              >
+                {t('guest.modalKeepBrowsing')}
+              </button>
+            </div>
           </div>
         </div>
       )}

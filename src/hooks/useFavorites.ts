@@ -9,26 +9,39 @@ import {
 } from '../padel/favorites';
 import type { PadelMatch } from '../padel/types';
 
-export function useFavorites(matches: PadelMatch[]) {
-  const [favorites, setFavorites] = useState<FavoritesConfig>(() => {
-    try {
-      const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
-      if (saved) {
-        return normalizeFavorites(JSON.parse(saved));
-      }
-    } catch {
-      // Ignore storage errors
+function readStoredFavorites(): FavoritesConfig {
+  try {
+    const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (saved) {
+      return normalizeFavorites(JSON.parse(saved));
     }
-    return DEFAULT_FAVORITES;
-  });
+  } catch {
+    // Ignore storage errors
+  }
+  return DEFAULT_FAVORITES;
+}
+
+export function useFavorites(matches: PadelMatch[], isGuest = false) {
+  const [favorites, setFavorites] = useState<FavoritesConfig>(() =>
+    isGuest ? DEFAULT_FAVORITES : readStoredFavorites()
+  );
 
   useEffect(() => {
+    if (isGuest) {
+      setFavorites(DEFAULT_FAVORITES);
+      return;
+    }
+    setFavorites(readStoredFavorites());
+  }, [isGuest]);
+
+  useEffect(() => {
+    if (isGuest) return;
     try {
       localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
     } catch {
       // Ignore storage errors
     }
-  }, [favorites]);
+  }, [favorites, isGuest]);
 
   const toggleFavoritePlayer = useCallback((playerId: string) => {
     setFavorites((prev) => {

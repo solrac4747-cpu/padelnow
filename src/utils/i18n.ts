@@ -78,6 +78,8 @@ export const TRANSLATIONS = {
     'login.desc':
       'Inicia sesión con tu cuenta de Google para acceder a resultados en tiempo real, calendario del circuito y Now Bar. Tu sesión permanecerá guardada en este dispositivo.',
     'login.continueGoogle': 'Continuar con Google',
+    'login.continueGuest': 'Continuar como invitado',
+    'login.guestHint': 'Solo lectura · Explora marcadores, calendario y perfiles sin registro.',
     'login.connecting': 'Conectando con Google...',
     'login.footnote':
       'Las cuentas nuevas quedan pendientes de autorización por el administrador salvo pre-autorización previa.',
@@ -383,6 +385,29 @@ export const TRANSLATIONS = {
       'La cuenta de Super Administrador está protegida y no puede eliminarse desde la aplicación.',
     'account.deleteError':
       'No se pudo eliminar la cuenta. Vuelve a iniciar sesión e inténtalo de nuevo.',
+
+    // Guest Mode (Read-only)
+    'guest.badge': 'Modo Invitado (Solo lectura)',
+    'guest.shortLabel': 'Invitado',
+    'guest.readOnlyTag': 'Solo lectura',
+    'guest.drawerSubtitle': 'Sesión local de solo lectura',
+    'guest.settingsTitle': 'Modo Invitado (Solo lectura)',
+    'guest.settingsDesc':
+      'Estás explorando PadelPulse en modo de solo lectura. Inicia sesión con Google para guardar favoritos, recordatorios o acceder a funciones sincronizadas.',
+    'guest.signInGoogle': 'Iniciar sesión con Google',
+    'guest.exitGuest': 'Salir del modo invitado',
+    'guest.modalTitle': 'Inicia sesión para guardar cambios',
+    'guest.modalDesc':
+      'Estás navegando en Modo Invitado (solo lectura). Inicia sesión con Google para guardar favoritos, configurar alertas en la nube o usar controles que requieren cuenta autorizada.',
+    'guest.modalFavoritesHint':
+      'Guardar jugadores, partidos o torneos en Favoritos requiere iniciar sesión con Google.',
+    'guest.modalNotificationsHint':
+      'Guardar preferencias de alertas y notificaciones en tu cuenta requiere iniciar sesión con Google.',
+    'guest.modalScoreboardHint':
+      'Modificar el marcador o el estado del Live Feed requiere una cuenta autorizada.',
+    'guest.modalAdminHint':
+      'El panel de administración es exclusivo para cuentas autorizadas con permisos.',
+    'guest.modalKeepBrowsing': 'Seguir como invitado',
   },
   en: {
     // Common
@@ -439,6 +464,8 @@ export const TRANSLATIONS = {
     'login.desc':
       'Sign in with your Google account to access real-time scores, pro tour calendar, and Now Bar. Your session stays saved on this device.',
     'login.continueGoogle': 'Continue with Google',
+    'login.continueGuest': 'Continue as Guest',
+    'login.guestHint': 'Read-only · Browse live scores, tour calendar, and profiles without sign-in.',
     'login.connecting': 'Connecting to Google...',
     'login.footnote':
       'New accounts remain pending approval by the administrator unless pre-authorized.',
@@ -744,6 +771,29 @@ export const TRANSLATIONS = {
       'The Super Admin account is protected and cannot be deleted from inside the app.',
     'account.deleteError':
       'Could not delete the account. Please sign in again and retry.',
+
+    // Guest Mode (Read-only)
+    'guest.badge': 'Guest Mode (Read-only)',
+    'guest.shortLabel': 'Guest',
+    'guest.readOnlyTag': 'Read-only',
+    'guest.drawerSubtitle': 'Local read-only session',
+    'guest.settingsTitle': 'Guest Mode (Read-only)',
+    'guest.settingsDesc':
+      'You are browsing PadelPulse in read-only mode. Sign in with Google to save favorites, tournament reminders, and account preferences.',
+    'guest.signInGoogle': 'Sign in with Google',
+    'guest.exitGuest': 'Exit Guest Mode',
+    'guest.modalTitle': 'Sign in to save changes',
+    'guest.modalDesc':
+      'You are browsing in Guest Mode (read-only). Sign in with Google to save favorites, persist alert preferences, or use actions that require an authorized account.',
+    'guest.modalFavoritesHint':
+      'Saving players, matches, or tournaments to Favorites requires signing in with Google.',
+    'guest.modalNotificationsHint':
+      'Saving alert rules and notification preferences requires signing in with Google.',
+    'guest.modalScoreboardHint':
+      'Updating live scores or stream controls requires an authorized Google account.',
+    'guest.modalAdminHint':
+      'The admin console is restricted to authorized administrator accounts.',
+    'guest.modalKeepBrowsing': 'Keep browsing as Guest',
   },
 } as const;
 

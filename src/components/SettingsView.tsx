@@ -3,8 +3,10 @@ import {
   Bell,
   CarFront,
   ExternalLink,
+  Eye,
   Globe,
   Loader2,
+  LogIn,
   LogOut,
   Moon,
   Pause,
@@ -36,9 +38,13 @@ interface SettingsViewProps {
   onOpenNowBar: () => void;
   onOpenAndroidAuto: () => void;
   user: AuthUserSummary | null;
+  isGuest?: boolean;
   isSuperAdmin: boolean;
+  isSigningIn?: boolean;
   isDeletingAccount?: boolean;
   onSignOut: () => void;
+  onSignInWithGoogle?: () => void;
+  onExitGuestMode?: () => void;
   onDeleteAccount?: () => Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -57,9 +63,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenNowBar,
   onOpenAndroidAuto,
   user,
+  isGuest = false,
   isSuperAdmin,
+  isSigningIn = false,
   isDeletingAccount = false,
   onSignOut,
+  onSignInWithGoogle,
+  onExitGuestMode,
   onDeleteAccount,
 }) => {
   const { lang, setLang, t } = useLanguage();
@@ -92,7 +102,62 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </h1>
       </div>
 
-      {user && (
+      {isGuest && (
+        <section
+          aria-label={t('guest.settingsTitle')}
+          className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-500/35 bg-emerald-500/5 p-5 shadow-xs dark:border-[#C8F135]/35 dark:bg-[#C8F135]/5 dark:shadow-none sm:flex-row sm:items-center"
+        >
+          <div className="flex min-w-0 items-start gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/15 dark:text-[#C8F135]">
+              <Eye className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-base font-bold text-slate-900 dark:text-white">
+                  {t('guest.settingsTitle')}
+                </p>
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
+                  {t('guest.readOnlyTag')}
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {t('guest.settingsDesc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
+            {onSignInWithGoogle && (
+              <button
+                type="button"
+                onClick={onSignInWithGoogle}
+                disabled={isSigningIn}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
+              >
+                {isSigningIn ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                )}
+                {isSigningIn ? t('login.connecting') : t('guest.signInGoogle')}
+              </button>
+            )}
+            {onExitGuestMode && (
+              <button
+                type="button"
+                onClick={onExitGuestMode}
+                disabled={isSigningIn}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-extrabold text-slate-800 transition hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200 dark:hover:border-slate-500"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                {t('guest.exitGuest')}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {!isGuest && user && (
         <section
           aria-label={t('settings.authorizedAccount')}
           className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:flex-row sm:items-center"
@@ -507,7 +572,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </a>
         </div>
 
-        {user && onDeleteAccount && (
+        {!isGuest && user && onDeleteAccount && (
           <div className="mt-5 rounded-xl border border-rose-500/25 bg-rose-500/5 p-4 dark:border-rose-500/30 dark:bg-rose-950/20">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div className="min-w-0">
