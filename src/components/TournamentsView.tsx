@@ -22,13 +22,13 @@ import {
 } from 'lucide-react';
 import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 import { useLanguage } from '../hooks/useLanguage';
-import { getCountryMeta } from '../padel/playerProfiles';
-import { CURRENT_OPEN_SEASON_YEAR, isHistoricalSeasonLocked } from '../utils/guestMode';
 import {
-  getTournamentFipPoints,
-  reconcileThirdPlacePlayoffs,
-  resolveOfficialBroadcastLink,
-} from '../padel/premierPadelApi';
+  getCountryMeta,
+  getTournamentRankingPoints,
+  reconcileTournamentPlayoffs,
+  resolveTournamentBroadcastLink,
+} from '../services/padelDataAdapter';
+import { CURRENT_OPEN_SEASON_YEAR, isHistoricalSeasonLocked } from '../utils/guestMode';
 import { formatSetsLine } from '../padel/scoring';
 import type { MatchStatus, PadelMatch, UpcomingTournament } from '../padel/types';
 import type { AppLanguage } from '../utils/i18n';
@@ -487,8 +487,10 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
 
     const tier = getTierKey(selectedTournament);
     const phase = getTournamentStatus(selectedTournament);
-    const fipPoints = getTournamentFipPoints(selectedTournament.type || selectedTournament.category);
-    const broadcast = resolveOfficialBroadcastLink(selectedTournament);
+    const fipPoints = getTournamentRankingPoints(
+      selectedTournament.type || selectedTournament.category
+    );
+    const broadcast = resolveTournamentBroadcastLink(selectedTournament);
     const dateRange = formatTournamentDateRange(
       selectedTournament.startDateUtc,
       selectedTournament.endDateUtc,
@@ -508,7 +510,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
     );
 
     const activeMatchIdSet = new Set(activeMatches.map((m) => m.id));
-    const reconciledDetailMatches = reconcileThirdPlacePlayoffs(detailMatches);
+    const reconciledDetailMatches = reconcileTournamentPlayoffs(detailMatches);
     const finalsChampions = reconciledDetailMatches
       .filter(
         (m) =>

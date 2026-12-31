@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, MapPin, Tv } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
-import { getCountryMeta } from '../padel/playerProfiles';
+import { getCountryMeta } from '../services/padelDataAdapter';
 import type { UpcomingTournament } from '../padel/types';
 import type { AppLanguage } from '../utils/i18n';
 import {

@@ -15,11 +15,11 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import {
-  resolvePlayerProfile,
+  getNormalizedPlayerProfile,
   resolveTournamentPlacement,
   type PlacementTone,
   type TournamentPlacementKey,
-} from '../padel/playerProfiles';
+} from '../services/padelDataAdapter';
 import type { PadelMatch } from '../padel/types';
 import { triggerHaptic } from '../utils/haptics';
 import type { TranslationKey } from '../utils/i18n';
@@ -116,7 +116,7 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
   const [selectedSeason, setSelectedSeason] = useState<string>('ALL');
 
   const profile = useMemo(
-    () => resolvePlayerProfile(playerSlug, matches, playerNameHint),
+    () => getNormalizedPlayerProfile(playerSlug, matches, playerNameHint),
     [playerSlug, matches, playerNameHint]
   );
 

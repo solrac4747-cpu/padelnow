@@ -1,5 +1,5 @@
 import React from 'react';
-import { resolvePairPlayersForLinks } from '../padel/playerProfiles';
+import { resolvePairPlayersForLinks } from '../services/padelDataAdapter';
 import type { PlayerPair, TourCategory } from '../padel/types';
 
 interface ClickablePairNamesProps {
