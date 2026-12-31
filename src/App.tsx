@@ -17,7 +17,6 @@ import { SettingsView } from './components/SettingsView';
 import { TournamentsView } from './components/TournamentsView';
 import { Watch4View } from './components/Watch4View';
 import { useAuthAccess } from './hooks/useAuthAccess';
-import { useCommentaryFeed } from './hooks/useCommentaryFeed';
 import { useFavorites } from './hooks/useFavorites';
 import { useLanguage } from './hooks/useLanguage';
 import { useNowBarBridge } from './hooks/useNowBarBridge';
@@ -126,8 +125,6 @@ export default function App() {
     toggleScoreboardFilter,
     clearFavorites,
   } = useFavorites(matches);
-
-  const commentary = useCommentaryFeed(matches, pinnedMatchId);
 
   const [featuredMatchId, setFeaturedMatchId] = useState<string>(() =>
     readInitialFeaturedMatchId()
@@ -685,7 +682,6 @@ export default function App() {
                 onResetMatch={(id) => void resetMatch(id)}
                 onToggleAutoLive={() => void toggleAutoLive()}
                 onSelectPlayer={handleOpenPlayer}
-                commentary={commentary}
               />
             )}
 

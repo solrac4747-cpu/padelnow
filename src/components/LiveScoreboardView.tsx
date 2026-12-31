@@ -21,7 +21,6 @@ import {
   formatNowBarPayload,
   getSituationLabel,
 } from '../padel/scoring';
-import type { useCommentaryFeed } from '../hooks/useCommentaryFeed';
 import { useLanguage } from '../hooks/useLanguage';
 import type { PadelMatch, UpcomingTournament } from '../padel/types';
 import { triggerHaptic } from '../utils/haptics';
@@ -31,7 +30,6 @@ import {
   writeStoredIdSet,
 } from '../utils/navigationPersistence';
 import { ClickablePairNames } from './ClickablePairNames';
-import { LiveCommentaryFeed } from './LiveCommentaryFeed';
 import { MatchStatsPanel } from './MatchStatsPanel';
 import { PlayerAvatarStack } from './PlayerAvatarStack';
 import { UpcomingTournamentCard } from './UpcomingTournamentCard';
@@ -62,7 +60,6 @@ interface LiveScoreboardViewProps {
   onResetMatch: (matchId: string) => void;
   onToggleAutoLive: () => void;
   onSelectPlayer?: (slug: string, displayName: string) => void;
-  commentary: ReturnType<typeof useCommentaryFeed>;
 }
 
 export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
@@ -89,7 +86,6 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
   onResetMatch,
   onToggleAutoLive,
   onSelectPlayer,
-  commentary,
 }) => {
   const { lang, t } = useLanguage();
   const [imgFailed, setImgFailed] = useState(false);
@@ -655,27 +651,6 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
           <MatchStatsPanel match={featured} />
         </section>
       )}
-
-      {/* Real-Time Text-to-Speech Match Commentary Audio Feed */}
-      <LiveCommentaryFeed
-        enabled={commentary.enabled}
-        scope={commentary.scope}
-        speechRate={commentary.speechRate}
-        pinnedOnly={commentary.pinnedOnly}
-        entries={commentary.entries}
-        isSpeaking={commentary.isSpeaking}
-        currentlySpeakingId={commentary.currentlySpeakingId}
-        queuedCount={commentary.queuedCount}
-        speechSupported={commentary.speechSupported}
-        vibrateEnabled={vibrateEnabled}
-        onToggleEnabled={commentary.toggleEnabled}
-        onChangeScope={commentary.setScope}
-        onCycleSpeed={commentary.cycleSpeechRate}
-        onTogglePinnedOnly={() => commentary.setPinnedOnly((p) => !p)}
-        onSpeakEntry={commentary.speakEntry}
-        onStopAudio={commentary.stopAudio}
-        onTriggerChampionshipPreview={commentary.triggerChampionshipPreview}
-      />
 
       {/* Other Courts & Matches */}
       {otherMatches.length > 0 ? (
