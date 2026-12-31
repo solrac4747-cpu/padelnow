@@ -643,6 +643,31 @@ export default function App() {
     (enabled: boolean) => void toggleMediaBridge(enabled),
     'notifications'
   );
+  const guardedPinMatch = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    pinMatch,
+    'nowbar'
+  );
+  const guardedToggleNowBar = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    (enabled?: boolean) => void toggleNowBar(enabled),
+    'nowbar'
+  );
+  const guardedSetAutoRotateEnabled = createGuestActionGuard(
+    isGuest,
+    openGuestAuthPrompt,
+    setAutoRotateEnabled,
+    'nowbar'
+  );
+  const guardedSendLiveStatsCard = useCallback(async () => {
+    if (isGuest) {
+      openGuestAuthPrompt('nowbar');
+      return false;
+    }
+    return sendLiveStatsCard();
+  }, [isGuest, openGuestAuthPrompt, sendLiveStatsCard]);
   const guardedChangeAlertPrefs = useCallback<typeof setPrefs>(
     (updater) => {
       if (isGuest) {
@@ -730,6 +755,37 @@ export default function App() {
         />
       )}
 
+      {!isStandaloneWatchMode && isGuest && (
+        <div
+          role="region"
+          aria-label={t('guest.badge')}
+          className="border-b border-emerald-500/25 bg-emerald-500/10 px-3 py-2 dark:border-[#C8F135]/20 dark:bg-[#C8F135]/5 sm:px-6"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5">
+            <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
+              <Eye
+                className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]"
+                aria-hidden="true"
+              />
+              <span className="leading-snug">{t('guest.previewBannerText')}</span>
+            </div>
+            <button
+              type="button"
+              disabled={isSigningIn}
+              onClick={() => void signInWithGoogle()}
+              className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-slate-950 px-3 py-1 text-[11px] font-extrabold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
+            >
+              {isSigningIn ? (
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogIn className="h-3 w-3" aria-hidden="true" />
+              )}
+              {isSigningIn ? t('login.connecting') : t('guest.previewBannerCta')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {!isStandaloneWatchMode &&
         activeTab !== 'auto' &&
         activeTab !== 'watch' &&
@@ -746,8 +802,8 @@ export default function App() {
               matches.findIndex((m) => m.id === pinnedMatch.id)
             )}
             totalMatches={matches.length}
-            onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
-            onToggleAutoRotate={setAutoRotateEnabled}
+            onToggleNowBar={guardedToggleNowBar}
+            onToggleAutoRotate={guardedSetAutoRotateEnabled}
             onCycleCourt={(direction) => cyclePinnedMatch(direction ?? 'next')}
             onSpeakScore={() => announceMatchScore(pinnedMatch)}
             onFocusMatch={handleSelectMatch}
@@ -770,6 +826,8 @@ export default function App() {
             })()}
             favoritePlayerIds={favorites.playerIds}
             vibrateEnabled={prefs.vibrateEnabled}
+            isGuest={isGuest}
+            onRequireAuth={openGuestAuthPrompt}
             onBack={handleClosePlayer}
             onToggleFavorite={guardedToggleFavoritePlayer}
             onSelectPlayer={handleOpenPlayer}
@@ -790,8 +848,8 @@ export default function App() {
                 favoritesFilterActive={favorites.filterScoreboardOnly}
                 totalMatchesCount={matches.length}
                 onSelectMatch={handleSelectMatch}
-                onPinToNowBar={pinMatch}
-                onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
+                onPinToNowBar={guardedPinMatch}
+                onToggleNowBar={guardedToggleNowBar}
                 onOpenNowBarStudio={() => navigateToTab('nowbar')}
                 onOpenSchedule={() => navigateToTab('tournaments')}
                 onOpenAndroidAuto={() => navigateToTab('auto')}
@@ -826,7 +884,7 @@ export default function App() {
                 matches={matches}
                 pinnedMatchId={pinnedMatchId}
                 onSelectMatch={handleSelectMatch}
-                onPinToNowBar={pinMatch}
+                onPinToNowBar={guardedPinMatch}
                 onSelectPlayer={handleOpenPlayer}
               />
             )}
@@ -841,7 +899,7 @@ export default function App() {
                 onSelectSlug={handleSelectTournamentSlug}
                 onFetchTournamentMatches={fetchTournamentMatches}
                 onSelectMatch={handleSelectMatch}
-                onPinToNowBar={pinMatch}
+                onPinToNowBar={guardedPinMatch}
                 onOpenDraw={() => navigateToTab('draw')}
                 onToggleTournamentReminder={guardedToggleFavoriteTournament}
                 onOpenAlerts={() => navigateToTab('alerts')}
@@ -849,6 +907,8 @@ export default function App() {
                 isLoading={tournamentsLoading}
                 loadError={tournamentsError}
                 onRetry={() => void refreshTournaments(true)}
+                isGuest={isGuest}
+                onRequireAuth={openGuestAuthPrompt}
               />
             )}
 
@@ -859,14 +919,14 @@ export default function App() {
               pinnedMatch={pinnedMatch}
               nowBarEnabled={nowBarEnabled}
               autoRotateEnabled={autoRotateEnabled}
-              onPinMatch={pinMatch}
-              onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
-              onToggleAutoRotate={setAutoRotateEnabled}
+              onPinMatch={guardedPinMatch}
+              onToggleNowBar={guardedToggleNowBar}
+              onToggleAutoRotate={guardedSetAutoRotateEnabled}
               onCycleCourt={(direction) => cyclePinnedMatch(direction)}
               notificationPermission={permission}
               onRequestPermission={guardedRequestPermission}
               onSendTestAlert={guardedSendTestAlert}
-              onSendLiveStatsCard={sendLiveStatsCard}
+              onSendLiveStatsCard={guardedSendLiveStatsCard}
               mediaBridgeActive={mediaBridgeActive}
               onToggleMediaBridge={guardedToggleMediaBridge}
               onOpenAndroidAuto={() => navigateToTab('auto')}
@@ -892,7 +952,7 @@ export default function App() {
               autoVoiceEnabled={autoVoiceEnabled}
               isSpeaking={isSpeaking}
               vibrateEnabled={prefs.vibrateEnabled}
-              onSelectCourt={pinMatch}
+              onSelectCourt={guardedPinMatch}
               onCycleCourt={cyclePinnedMatch}
               onAnnounceScore={announceMatchScore}
               onToggleAutoVoice={setAutoVoiceEnabled}
@@ -923,7 +983,7 @@ export default function App() {
               vibrateEnabled={prefs.vibrateEnabled}
               mediaBridgeActive={mediaBridgeActive}
               isStandaloneWatchMode={isStandaloneWatchMode}
-              onSelectCourt={pinMatch}
+              onSelectCourt={guardedPinMatch}
               onCycleCourt={cyclePinnedMatch}
               onAnnounceScore={announceMatchScore}
               onToggleMediaBridge={guardedToggleMediaBridge}
@@ -964,7 +1024,7 @@ export default function App() {
             theme={theme}
             onChangeTheme={setTheme}
             nowBarEnabled={nowBarEnabled}
-            onToggleNowBar={(enabled) => void toggleNowBar(enabled)}
+            onToggleNowBar={guardedToggleNowBar}
             autoLiveEnabled={autoLiveEnabled}
             onToggleAutoLive={guardedToggleAutoLive}
             mediaBridgeActive={mediaBridgeActive}
@@ -1088,11 +1148,17 @@ export default function App() {
                 ? t('guest.modalFavoritesHint')
                 : guestPromptReason === 'notifications'
                   ? t('guest.modalNotificationsHint')
-                  : guestPromptReason === 'scoreboard'
-                    ? t('guest.modalScoreboardHint')
-                    : guestPromptReason === 'admin'
-                      ? t('guest.modalAdminHint')
-                      : t('guest.modalDesc')}
+                  : guestPromptReason === 'nowbar'
+                    ? t('guest.modalNowBarHint')
+                    : guestPromptReason === 'history'
+                      ? t('guest.modalHistoryHint')
+                      : guestPromptReason === 'playerHistory'
+                        ? t('guest.modalPlayerHistoryHint')
+                        : guestPromptReason === 'scoreboard'
+                          ? t('guest.modalScoreboardHint')
+                          : guestPromptReason === 'admin'
+                            ? t('guest.modalAdminHint')
+                            : t('guest.modalDesc')}
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               {t('guest.modalDesc')}

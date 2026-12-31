@@ -386,28 +386,44 @@ export const TRANSLATIONS = {
     'account.deleteError':
       'No se pudo eliminar la cuenta. Vuelve a iniciar sesión e inténtalo de nuevo.',
 
-    // Guest Mode (Read-only)
+    // Guest Mode (Read-only Preview)
     'guest.badge': 'Modo Invitado (Solo lectura)',
     'guest.shortLabel': 'Invitado',
     'guest.readOnlyTag': 'Solo lectura',
     'guest.drawerSubtitle': 'Sesión local de solo lectura',
+    'guest.previewBannerText':
+      'Modo Vista Previa · Inicia sesión gratis con Google para desbloquear el historial completo (2022–2025), desglose de jugadores y favoritos',
+    'guest.previewBannerCta': 'Iniciar sesión',
+    'guest.lockedTag': 'Solo miembros',
+    'guest.lockedSeasonHint': 'Temporadas 2022–2025 disponibles al iniciar sesión gratis con Google.',
+    'guest.playerHistoryLockedTitle': 'Historial detallado por torneo y rondas',
+    'guest.playerHistoryLockedDesc':
+      'Consulta cada parada disputada, ronda alcanzada, pareja y marcador por temporada de 2022 a 2026.',
+    'guest.playerHistoryUnlockBtn':
+      'Inicia sesión gratis con Google para ver el historial completo de torneos y rondas',
     'guest.settingsTitle': 'Modo Invitado (Solo lectura)',
     'guest.settingsDesc':
-      'Estás explorando PadelPulse en modo de solo lectura. Inicia sesión con Google para guardar favoritos, recordatorios o acceder a funciones sincronizadas.',
-    'guest.signInGoogle': 'Iniciar sesión con Google',
+      'Estás explorando PadelPulse en modo Vista Previa. Inicia sesión gratis con Google para desbloquear el historial 2022–2025, desglose de jugadores, favoritos y Now Bar.',
+    'guest.signInGoogle': 'Iniciar sesión gratis con Google',
     'guest.exitGuest': 'Salir del modo invitado',
-    'guest.modalTitle': 'Inicia sesión para guardar cambios',
+    'guest.modalTitle': 'Inicia sesión gratis con Google',
     'guest.modalDesc':
-      'Estás navegando en Modo Invitado (solo lectura). Inicia sesión con Google para guardar favoritos, configurar alertas en la nube o usar controles que requieren cuenta autorizada.',
+      'Estás navegando en Modo Vista Previa (solo lectura). Inicia sesión gratis con Google para desbloquear el historial completo, favoritos y personalización.',
     'guest.modalFavoritesHint':
-      'Guardar jugadores, partidos o torneos en Favoritos requiere iniciar sesión con Google.',
+      'Guardar jugadores, partidos o torneos en Favoritos requiere iniciar sesión gratis con Google.',
     'guest.modalNotificationsHint':
-      'Guardar preferencias de alertas y notificaciones en tu cuenta requiere iniciar sesión con Google.',
+      'Configurar alertas y notificaciones personalizadas requiere iniciar sesión gratis con Google.',
+    'guest.modalNowBarHint':
+      'Fijar pistas o personalizar la Now Bar requiere iniciar sesión gratis con Google.',
+    'guest.modalHistoryHint':
+      'Las temporadas históricas (2022–2025) de torneos se desbloquean al iniciar sesión gratis con Google.',
+    'guest.modalPlayerHistoryHint':
+      'El historial completo de torneos y rondas por jugador se desbloquea al iniciar sesión gratis con Google.',
     'guest.modalScoreboardHint':
       'Modificar el marcador o el estado del Live Feed requiere una cuenta autorizada.',
     'guest.modalAdminHint':
       'El panel de administración es exclusivo para cuentas autorizadas con permisos.',
-    'guest.modalKeepBrowsing': 'Seguir como invitado',
+    'guest.modalKeepBrowsing': 'Seguir en Vista Previa',
   },
   en: {
     // Common
@@ -772,28 +788,44 @@ export const TRANSLATIONS = {
     'account.deleteError':
       'Could not delete the account. Please sign in again and retry.',
 
-    // Guest Mode (Read-only)
+    // Guest Mode (Read-only Preview)
     'guest.badge': 'Guest Mode (Read-only)',
     'guest.shortLabel': 'Guest',
     'guest.readOnlyTag': 'Read-only',
     'guest.drawerSubtitle': 'Local read-only session',
+    'guest.previewBannerText':
+      'Preview Mode · Sign in free with Google to unlock full history (2022–2025), player breakdowns, and favorites',
+    'guest.previewBannerCta': 'Sign in',
+    'guest.lockedTag': 'Members only',
+    'guest.lockedSeasonHint': '2022–2025 seasons unlock when you sign in free with Google.',
+    'guest.playerHistoryLockedTitle': 'Detailed Tournament & Round History',
+    'guest.playerHistoryLockedDesc':
+      'Explore every tournament stop, round reached, partner, and set score across seasons 2022–2026.',
+    'guest.playerHistoryUnlockBtn':
+      'Sign in free with Google to view full tournament & round history',
     'guest.settingsTitle': 'Guest Mode (Read-only)',
     'guest.settingsDesc':
-      'You are browsing PadelPulse in read-only mode. Sign in with Google to save favorites, tournament reminders, and account preferences.',
-    'guest.signInGoogle': 'Sign in with Google',
+      'You are browsing PadelPulse in Preview Mode. Sign in free with Google to unlock 2022–2025 history, player breakdowns, favorites, and Now Bar customization.',
+    'guest.signInGoogle': 'Sign in free with Google',
     'guest.exitGuest': 'Exit Guest Mode',
-    'guest.modalTitle': 'Sign in to save changes',
+    'guest.modalTitle': 'Sign in free with Google',
     'guest.modalDesc':
-      'You are browsing in Guest Mode (read-only). Sign in with Google to save favorites, persist alert preferences, or use actions that require an authorized account.',
+      'You are browsing in Preview Mode (read-only). Sign in free with Google to unlock full history, favorites, and customization.',
     'guest.modalFavoritesHint':
-      'Saving players, matches, or tournaments to Favorites requires signing in with Google.',
+      'Saving players, matches, or tournaments to Favorites requires signing in free with Google.',
     'guest.modalNotificationsHint':
-      'Saving alert rules and notification preferences requires signing in with Google.',
+      'Configuring alert rules and notification preferences requires signing in free with Google.',
+    'guest.modalNowBarHint':
+      'Pinning courts or customizing Now Bar requires signing in free with Google.',
+    'guest.modalHistoryHint':
+      'Historical tournament seasons (2022–2025) unlock when you sign in free with Google.',
+    'guest.modalPlayerHistoryHint':
+      'Full tournament and round-by-round player history unlocks when you sign in free with Google.',
     'guest.modalScoreboardHint':
       'Updating live scores or stream controls requires an authorized Google account.',
     'guest.modalAdminHint':
       'The admin console is restricted to authorized administrator accounts.',
-    'guest.modalKeepBrowsing': 'Keep browsing as Guest',
+    'guest.modalKeepBrowsing': 'Continue in Preview Mode',
   },
 } as const;
 

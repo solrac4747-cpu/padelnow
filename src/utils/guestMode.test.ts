@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   createGuestActionGuard,
   GUEST_MODE_STORAGE_KEY,
+  isHistoricalSeasonLocked,
   readGuestModeFlag,
   writeGuestModeFlag,
   type GuestProtectedActionReason,
@@ -78,4 +79,17 @@ test('createGuestActionGuard allows protected actions for authorized users', () 
 
   assert.deepEqual(mutations, ['coello']);
   assert.deepEqual(prompts, []);
+});
+
+test('isHistoricalSeasonLocked locks 2022-2025 for guests while keeping 2026 open', () => {
+  assert.equal(isHistoricalSeasonLocked(2026, true), false);
+  assert.equal(isHistoricalSeasonLocked(2025, true), true);
+  assert.equal(isHistoricalSeasonLocked(2024, true), true);
+  assert.equal(isHistoricalSeasonLocked(2023, true), true);
+  assert.equal(isHistoricalSeasonLocked(2022, true), true);
+
+  // Authorized users always have full access to all seasons
+  assert.equal(isHistoricalSeasonLocked(2022, false), false);
+  assert.equal(isHistoricalSeasonLocked(2025, false), false);
+  assert.equal(isHistoricalSeasonLocked(2026, false), false);
 });

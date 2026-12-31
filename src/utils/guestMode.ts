@@ -1,4 +1,15 @@
 export const GUEST_MODE_STORAGE_KEY = 'padelpulse_guest_mode';
+export const CURRENT_OPEN_SEASON_YEAR = 2026;
+
+export function isHistoricalSeasonLocked(
+  year: number | undefined | null,
+  isGuest: boolean,
+  openSeasonYear = CURRENT_OPEN_SEASON_YEAR
+): boolean {
+  if (!isGuest) return false;
+  if (typeof year !== 'number' || !Number.isFinite(year)) return false;
+  return year < openSeasonYear;
+}
 
 export function readGuestModeFlag(storage?: Pick<Storage, 'getItem'> | null): boolean {
   try {
@@ -30,6 +41,9 @@ export function writeGuestModeFlag(
 export type GuestProtectedActionReason =
   | 'favorites'
   | 'notifications'
+  | 'nowbar'
+  | 'history'
+  | 'playerHistory'
   | 'scoreboard'
   | 'admin'
   | 'general';

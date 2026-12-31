@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Layers,
   Loader2,
+  Lock,
   MapPin,
   Pin,
   Search,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import { getCountryMeta } from '../padel/playerProfiles';
+import { CURRENT_OPEN_SEASON_YEAR, isHistoricalSeasonLocked } from '../utils/guestMode';
 import {
   getTournamentFipPoints,
   reconcileThirdPlacePlayoffs,
@@ -54,10 +56,18 @@ interface TournamentsViewProps {
   isLoading?: boolean;
   loadError?: string | null;
   onRetry?: () => void;
+  isGuest?: boolean;
+  onRequireAuth?: (reason?: 'history' | 'favorites') => void;
 }
 
 type CategoryFilter = 'ALL' | 'MAJOR' | 'P1' | 'P2' | 'FINALS';
 type StatusFilter = 'ALL' | 'UPCOMING' | 'LIVE' | 'FINAL';
+
+function resolveTournamentYear(t: UpcomingTournament): number {
+  if (typeof t.year === 'number' && Number.isFinite(t.year)) return t.year;
+  const d = new Date(t.startDateUtc);
+  return Number.isNaN(d.getTime()) ? CURRENT_OPEN_SEASON_YEAR : d.getUTCFullYear();
+}
 
 function getTournamentStatus(t: UpcomingTournament, nowMs = Date.now()): MatchStatus {
   if (t.status === 'LIVE' || t.status === 'FINAL' || t.status === 'UPCOMING') {
@@ -230,6 +240,8 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   isLoading = false,
   loadError = null,
   onRetry,
+  isGuest = false,
+  onRequireAuth,
 }) => {
   const { lang, t } = useLanguage();
   const initialFilters = useMemo(() => {
@@ -263,9 +275,18 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
   const [searchQuery, setSearchQuery] = useState(initialFilters.search);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(initialFilters.category);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialFilters.status);
+  const [seasonFilter, setSeasonFilter] = useState<'ALL' | number>(() =>
+    isGuest ? CURRENT_OPEN_SEASON_YEAR : 'ALL'
+  );
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() => {
     return initialFilters.status === 'UPCOMING' ? 'asc' : 'desc';
   });
+
+  useEffect(() => {
+    if (isGuest && typeof seasonFilter === 'number' && isHistoricalSeasonLocked(seasonFilter, true)) {
+      setSeasonFilter(CURRENT_OPEN_SEASON_YEAR);
+    }
+  }, [isGuest, seasonFilter]);
 
   useEffect(() => {
     if (statusFilter === 'UPCOMING') {
@@ -332,6 +353,14 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
     };
   }, [activeMatches, onFetchTournamentMatches, selectedTournament]);
 
+  const availableSeasons = useMemo(() => {
+    const years = new Set<number>();
+    for (const item of tournaments) {
+      years.add(resolveTournamentYear(item));
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [tournaments]);
+
   const counts = useMemo(() => {
     return {
       total: tournaments.length,
@@ -346,6 +375,8 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
     return tournaments.filter((t) => {
       const tier = getTierKey(t);
       const status = getTournamentStatus(t);
+      const tourYear = resolveTournamentYear(t);
+      if (seasonFilter !== 'ALL' && tourYear !== seasonFilter) return false;
       if (categoryFilter !== 'ALL' && tier !== categoryFilter) return false;
       if (statusFilter !== 'ALL' && status !== statusFilter) return false;
       if (!q) return true;
@@ -356,7 +387,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
         (t.venue || '').toLowerCase().includes(q)
       );
     });
-  }, [tournaments, searchQuery, categoryFilter, statusFilter]);
+  }, [tournaments, searchQuery, seasonFilter, categoryFilter, statusFilter]);
 
   const sortedTournaments = useMemo(() => {
     const items = [...filteredTournaments];
@@ -415,6 +446,44 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
 
   // --- DETAIL VIEW ---
   if (selectedTournament) {
+    const selectedYear = resolveTournamentYear(selectedTournament);
+    if (isHistoricalSeasonLocked(selectedYear, isGuest)) {
+      return (
+        <div className="space-y-6">
+          <button
+            type="button"
+            onClick={() => onSelectSlug('')}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-extrabold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-white dark:hover:border-[#C8F135]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t('tourn.backToList')}
+          </button>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs dark:border-slate-800 dark:bg-[#121620]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
+              <Lock className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h1 className="mt-4 font-display text-2xl font-extrabold text-slate-950 dark:text-white">
+              {selectedTournament.name}
+            </h1>
+            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              {t('guest.modalHistoryHint')}
+            </p>
+            {onRequireAuth && (
+              <button
+                type="button"
+                onClick={() => onRequireAuth('history')}
+                className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
+              >
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('guest.signInGoogle')}
+              </button>
+            )}
+          </section>
+        </div>
+      );
+    }
+
     const tier = getTierKey(selectedTournament);
     const phase = getTournamentStatus(selectedTournament);
     const fipPoints = getTournamentFipPoints(selectedTournament.type || selectedTournament.category);
@@ -1037,6 +1106,58 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
 
       {/* Search & Filters */}
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#121620]">
+        {availableSeasons.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('tourn.season')}>
+              <button
+                type="button"
+                onClick={() => setSeasonFilter('ALL')}
+                aria-pressed={seasonFilter === 'ALL'}
+                className={`min-h-[34px] rounded-lg px-3 py-1 text-xs font-bold transition ${
+                  seasonFilter === 'ALL'
+                    ? 'bg-slate-950 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300'
+                }`}
+              >
+                {t('common.all')}
+              </button>
+              {availableSeasons.map((yr) => {
+                const locked = isHistoricalSeasonLocked(yr, isGuest);
+                const active = seasonFilter === yr;
+                return (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => {
+                      if (locked) {
+                        onRequireAuth?.('history');
+                        return;
+                      }
+                      setSeasonFilter(yr);
+                    }}
+                    aria-pressed={active}
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 font-mono-tabular text-xs font-bold transition ${
+                      locked
+                        ? 'border border-slate-200 bg-slate-100/70 text-slate-500 hover:border-emerald-500/50 hover:text-emerald-700 dark:border-slate-800 dark:bg-[#090B10] dark:text-slate-400 dark:hover:border-[#C8F135]/50 dark:hover:text-[#C8F135]'
+                        : active
+                          ? 'bg-slate-950 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300'
+                    }`}
+                  >
+                    {locked && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                    <span>{yr}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {isGuest && (
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {t('guest.lockedSeasonHint')}
+              </span>
+            )}
+          </div>
+        )}
+
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -1182,16 +1303,26 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                   const phase = getTournamentStatus(tItem);
                   const statusLabel = getCountdownLabel(tItem, lang);
                   const dateRange = formatTournamentDateRange(tItem.startDateUtc, tItem.endDateUtc, lang);
+                  const tourYear = resolveTournamentYear(tItem);
+                  const isLocked = isHistoricalSeasonLocked(tourYear, isGuest);
 
                   return (
                     <button
                       key={tItem.slug}
                       type="button"
-                      onClick={() => onSelectSlug(tItem.slug)}
+                      onClick={() => {
+                        if (isLocked) {
+                          onRequireAuth?.('history');
+                          return;
+                        }
+                        onSelectSlug(tItem.slug);
+                      }}
                       className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99] ${
-                        tItem.isNext
-                          ? 'border-emerald-500/50 bg-white dark:border-[#C8F135]/50 dark:bg-[#121620]'
-                          : 'border-slate-200 bg-white hover:border-slate-400 dark:border-slate-800 dark:bg-[#121620] dark:hover:border-slate-600'
+                        isLocked
+                          ? 'border-slate-200/90 bg-slate-50/70 opacity-90 hover:border-emerald-500/40 dark:border-slate-800 dark:bg-[#0E121B] dark:hover:border-[#C8F135]/40'
+                          : tItem.isNext
+                            ? 'border-emerald-500/50 bg-white dark:border-[#C8F135]/50 dark:bg-[#121620]'
+                            : 'border-slate-200 bg-white hover:border-slate-400 dark:border-slate-800 dark:bg-[#121620] dark:hover:border-slate-600'
                       }`}
                     >
                       <div>
@@ -1251,9 +1382,16 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                           {statusLabel}
                         </span>
 
-                        <span className="text-[11px] font-bold text-slate-500 transition group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-[#C8F135]">
-                          {t('tourn.viewDetail')}
-                        </span>
+                        {isLocked ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-[#C8F135]">
+                            <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            {t('guest.lockedTag')}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-bold text-slate-500 transition group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-[#C8F135]">
+                            {t('tourn.viewDetail')}
+                          </span>
+                        )}
                       </div>
                     </button>
                   );

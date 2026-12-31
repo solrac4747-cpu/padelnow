@@ -5,6 +5,8 @@ import {
   CalendarDays,
   ChevronRight,
   History,
+  Lock,
+  LogIn,
   MapPin,
   Star,
   TrendingUp,
@@ -29,6 +31,8 @@ interface PlayerProfileViewProps {
   matches: PadelMatch[];
   favoritePlayerIds: string[];
   vibrateEnabled: boolean;
+  isGuest?: boolean;
+  onRequireAuth?: (reason?: 'playerHistory' | 'favorites') => void;
   onBack: () => void;
   onToggleFavorite: (playerId: string) => void;
   onSelectPlayer: (slug: string, displayName: string) => void;
@@ -101,6 +105,8 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
   matches,
   favoritePlayerIds,
   vibrateEnabled,
+  isGuest = false,
+  onRequireAuth,
   onBack,
   onToggleFavorite,
   onSelectPlayer,
@@ -397,51 +403,101 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
           <div>
             <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-950 dark:text-white">
               <CalendarDays className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-              {t('player.historyTitle')} ({visibleHistory.length})
+              {t('player.historyTitle')}
+              {!isGuest && ` (${visibleHistory.length})`}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {t('player.historyLatestRoundNote')}
             </p>
           </div>
 
-          {profile.seasons.length > 1 && (
-            <div
-              role="group"
-              aria-label={lang === 'es' ? 'Filtrar por temporada' : 'Filter by season'}
-              className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-[#090B10]"
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedSeason('ALL')}
-                aria-pressed={selectedSeason === 'ALL'}
-                className={`min-h-[32px] rounded-md px-2.5 py-1 text-[11px] font-bold transition whitespace-nowrap ${
-                  selectedSeason === 'ALL'
-                    ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
-                    : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
-                }`}
+          {isGuest ? (
+            <span className="inline-flex items-center gap-1.5 self-start rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135] sm:self-auto">
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              {t('guest.lockedTag')}
+            </span>
+          ) : (
+            profile.seasons.length > 1 && (
+              <div
+                role="group"
+                aria-label={lang === 'es' ? 'Filtrar por temporada' : 'Filter by season'}
+                className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-[#090B10]"
               >
-                {t('player.allSeasons')}
-              </button>
-              {profile.seasons.map((season) => (
                 <button
-                  key={season}
                   type="button"
-                  onClick={() => setSelectedSeason(season)}
-                  aria-pressed={selectedSeason === season}
-                  className={`min-h-[32px] rounded-md px-2.5 py-1 font-mono-tabular text-[11px] font-bold transition whitespace-nowrap ${
-                    selectedSeason === season
+                  onClick={() => setSelectedSeason('ALL')}
+                  aria-pressed={selectedSeason === 'ALL'}
+                  className={`min-h-[32px] rounded-md px-2.5 py-1 text-[11px] font-bold transition whitespace-nowrap ${
+                    selectedSeason === 'ALL'
                       ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
                       : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
-                  {season}
+                  {t('player.allSeasons')}
                 </button>
-              ))}
-            </div>
+                {profile.seasons.map((season) => (
+                  <button
+                    key={season}
+                    type="button"
+                    onClick={() => setSelectedSeason(season)}
+                    aria-pressed={selectedSeason === season}
+                    className={`min-h-[32px] rounded-md px-2.5 py-1 font-mono-tabular text-[11px] font-bold transition whitespace-nowrap ${
+                      selectedSeason === season
+                        ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                        : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    {season}
+                  </button>
+                ))}
+              </div>
+            )
           )}
         </div>
 
-        {visibleHistory.length === 0 ? (
+        {isGuest ? (
+          <div className="relative overflow-hidden p-5 sm:p-8">
+            {/* Blurred placeholder rows — no real match data rendered in Guest DOM */}
+            <div aria-hidden="true" className="pointer-events-none select-none space-y-3 opacity-35 blur-[4px]">
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#090B10]"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="h-4 w-20 rounded bg-emerald-500/30 dark:bg-[#C8F135]/30" />
+                      <span className="h-4 w-14 rounded bg-slate-300 dark:bg-slate-700" />
+                      <span className="h-4 w-36 rounded bg-slate-300 dark:bg-slate-700" />
+                    </div>
+                    <div className="h-4 w-56 rounded bg-slate-200 dark:bg-slate-800" />
+                  </div>
+                  <div className="h-5 w-16 rounded bg-slate-300 dark:bg-slate-700" />
+                </div>
+              ))}
+            </div>
+
+            <div className="relative z-10 -mt-36 flex flex-col items-center rounded-2xl border border-emerald-500/35 bg-white/95 p-6 text-center shadow-lg backdrop-blur-md dark:border-[#C8F135]/35 dark:bg-[#0D1017]/95 sm:-mt-40 sm:p-7">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/15 dark:text-[#C8F135]">
+                <Lock className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h3 className="mt-3 font-display text-lg font-extrabold text-slate-950 dark:text-white">
+                {t('guest.playerHistoryLockedTitle')}
+              </h3>
+              <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {t('guest.playerHistoryLockedDesc')}
+              </p>
+              <button
+                type="button"
+                onClick={() => onRequireAuth?.('playerHistory')}
+                className="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800 active:scale-[0.99] dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]"
+              >
+                <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('guest.playerHistoryUnlockBtn')}</span>
+              </button>
+            </div>
+          </div>
+        ) : visibleHistory.length === 0 ? (
           <div className="p-8 text-center">
             <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
               {t('player.noMatchesTitle')}
