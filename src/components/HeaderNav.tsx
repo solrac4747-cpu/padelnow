@@ -12,6 +12,7 @@ import {
   shouldOpenDrawerOnRelease,
   type SwipeIntent,
 } from '../utils/swipeGesture';
+import { BrandWordmark } from './BrandWordmark';
 import { NavigationDrawer } from './NavigationDrawer';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -273,9 +274,10 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 e.preventDefault();
                 onSelectTab('live');
               }}
-              className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap"
+              className="inline-flex items-center whitespace-nowrap transition-opacity hover:opacity-90"
+              aria-label="PadelPulse"
             >
-              PadelNow
+              <BrandWordmark size="md" />
             </a>
           </div>
 

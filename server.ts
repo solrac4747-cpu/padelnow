@@ -1181,7 +1181,7 @@ async function runTournamentCalendarFetch(): Promise<{
 
   const [stripRes, liveRes, y1UpcomingRes, y2UpcomingRes, y1PastRes] = await Promise.all([
     fetchPremierPadelApi<any>('/tournament/getTournamentStrip', 'GET').catch((err) => {
-      console.warn('[PadelNow] getTournamentStrip failed:', err?.message || err);
+      console.warn('[PadelPulse] getTournamentStrip failed:', err?.message || err);
       return null;
     }),
     fetchPremierPadelApi<any>('/tournament/getLiveTournament', 'POST', {}).catch(() => null),
@@ -1189,21 +1189,21 @@ async function runTournamentCalendarFetch(): Promise<{
       type: 'upcoming',
       year: currentYear,
     }).catch((err) => {
-      console.warn(`[PadelNow] getTournaments upcoming ${currentYear} failed:`, err?.message || err);
+      console.warn(`[PadelPulse] getTournaments upcoming ${currentYear} failed:`, err?.message || err);
       return null;
     }),
     fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
       type: 'upcoming',
       year: currentYear + 1,
     }).catch((err) => {
-      console.warn(`[PadelNow] getTournaments upcoming ${currentYear + 1} failed:`, err?.message || err);
+      console.warn(`[PadelPulse] getTournaments upcoming ${currentYear + 1} failed:`, err?.message || err);
       return null;
     }),
     fetchPremierPadelApi<any>('/tournament/getTournaments', 'POST', {
       type: 'past',
       year: currentYear,
     }).catch((err) => {
-      console.warn(`[PadelNow] getTournaments past ${currentYear} failed:`, err?.message || err);
+      console.warn(`[PadelPulse] getTournaments past ${currentYear} failed:`, err?.message || err);
       return null;
     }),
   ]);
@@ -1247,7 +1247,7 @@ async function refreshUpcomingTournaments(force = false): Promise<UpcomingTourna
       try {
         await getPremierPadelToken(true);
       } catch (err: any) {
-        console.warn('[PadelNow] Token refresh before tournament retry failed:', err?.message || err);
+        console.warn('[PadelPulse] Token refresh before tournament retry failed:', err?.message || err);
       }
       ({ builtUpcoming, builtCatalog } = await runTournamentCalendarFetch());
     }
@@ -1267,11 +1267,11 @@ async function refreshUpcomingTournaments(force = false): Promise<UpcomingTourna
       upcomingTournamentsFetchedAt = fetchNow;
       lastTournamentsSyncError = null;
       console.log(
-        `[PadelNow] Tournaments synced: ${builtUpcoming.length} upcoming, ${builtCatalog.length} catalog`
+        `[PadelPulse] Tournaments synced: ${builtUpcoming.length} upcoming, ${builtCatalog.length} catalog`
       );
     } else if (builtUpcoming.length === 0 && upcomingTournaments.length === 0) {
       lastTournamentsSyncError = 'No se pudieron obtener torneos próximos desde la API oficial.';
-      console.warn('[PadelNow] refreshUpcomingTournaments returned 0 upcoming stops');
+      console.warn('[PadelPulse] refreshUpcomingTournaments returned 0 upcoming stops');
     }
 
     if (updated) {
@@ -1661,7 +1661,7 @@ async function syncPremierPadelMatches(force = false) {
     }
   } catch (ppErr: any) {
     lastSyncError = `Premier Padel sync warning: ${ppErr?.message || String(ppErr)}`;
-    console.warn('[PadelNow] Premier Padel official API issue, checking fallback:', lastSyncError);
+    console.warn('[PadelPulse] Premier Padel official API issue, checking fallback:', lastSyncError);
   }
 
   // 2. Secondary Fallback: RapidAPI SofaScore (only if key configured and not in quota cooldown)
@@ -1760,7 +1760,7 @@ async function syncPremierPadelMatches(force = false) {
       const isMonthlyExceeded = /monthly/i.test(errMsg);
       quotaCooldownUntil = Date.now() + (isMonthlyExceeded ? 6 * 60 * 60 * 1000 : 15 * 60 * 1000);
     } else {
-      console.warn('[PadelNow] Transient fallback sync issue:', errMsg);
+      console.warn('[PadelPulse] Transient fallback sync issue:', errMsg);
     }
     if (matches.length === 0) activeDataMode = 'tour_schedule_fallback';
   }
@@ -1797,7 +1797,7 @@ async function verifyCallerAccess(
   try {
     decoded = await firebaseAdminAuth.verifyIdToken(idToken);
   } catch (err: any) {
-    console.warn('[PadelNow] verifyIdToken failed:', err?.code || err?.message || 'unknown_error');
+    console.warn('[PadelPulse] verifyIdToken failed:', err?.code || err?.message || 'unknown_error');
     return { ok: false, statusCode: 401, error: 'invalid_auth_token' };
   }
 
@@ -1863,7 +1863,7 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      service: 'PadelNow',
+      service: 'PadelPulse',
       mode: activeDataMode,
       lastSyncAt,
     });
@@ -2091,13 +2091,13 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PadelNow server listening on http://localhost:${PORT}`);
+    console.log(`PadelPulse server listening on http://localhost:${PORT}`);
     void refreshUpcomingTournaments(true);
     void syncPremierPadelMatches(false);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start PadelNow server:', err);
+  console.error('Failed to start PadelPulse server:', err);
   process.exit(1);
 });

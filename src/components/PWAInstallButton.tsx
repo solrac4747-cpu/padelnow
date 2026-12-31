@@ -49,7 +49,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ fallbackActi
           >
             <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-[#121620]">
               <h3 id="ios-install-title" className="text-lg font-bold text-slate-900 dark:text-white">
-                Add PadelNow to Home Screen
+                Add PadelPulse to Home Screen
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 1. Tap the <strong>Share</strong> icon in your browser toolbar.

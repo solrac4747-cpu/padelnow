@@ -29,7 +29,7 @@ export async function onRequest(context: EventContext): Promise<Response> {
     if (subPath === '/health' && method === 'GET') {
       return jsonResponse({
         ok: true,
-        service: 'PadelNow',
+        service: 'PadelPulse',
         runtime: 'cloudflare-pages-functions',
         serverTime: Date.now(),
       });
@@ -63,7 +63,7 @@ export async function onRequest(context: EventContext): Promise<Response> {
         const matches = await getTournamentMatchesBySlug(slug, catalogEntry, 16);
         return jsonResponse({ slug, matches });
       } catch (err) {
-        console.warn(`[PadelNow CF] matches fetch failed for ${slug}:`, err);
+        console.warn(`[PadelPulse CF] matches fetch failed for ${slug}:`, err);
         return jsonResponse(
           { slug, matches: [], error: err instanceof Error ? err.message : 'fetch_failed' },
           502
@@ -135,7 +135,7 @@ export async function onRequest(context: EventContext): Promise<Response> {
 
     return jsonResponse({ error: 'not_found', path: subPath }, 404);
   } catch (err) {
-    console.error('[PadelNow CF] Unhandled error:', err);
+    console.error('[PadelPulse CF] Unhandled error:', err);
     return jsonResponse(
       { error: 'internal_error', message: err instanceof Error ? err.message : String(err) },
       500

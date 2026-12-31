@@ -23,7 +23,7 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error): void {
-    console.error('[PadelNow ErrorBoundary]', error);
+    console.error('[PadelPulse ErrorBoundary]', error);
   }
 
   private handleReload = () => {
@@ -54,7 +54,7 @@ export class ErrorBoundary extends React.Component<
               className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#C8F135] px-5 py-2.5 text-sm font-extrabold text-[#090B10] transition hover:bg-[#d6f75e]"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Recargar PadelNow
+              Recargar PadelPulse
             </button>
           </div>
         </div>

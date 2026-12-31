@@ -218,7 +218,7 @@ export function usePadelLiveStream({
           clearStateAndCaches();
         } else {
           console.warn(
-            `[PadelNow] ${forceSync ? '/api/sync' : '/api/matches'} returned status ${res?.status ?? 'none'} (${res?.headers.get('content-type') || 'no content-type'})`
+            `[PadelPulse] ${forceSync ? '/api/sync' : '/api/matches'} returned status ${res?.status ?? 'none'} (${res?.headers.get('content-type') || 'no content-type'})`
           );
         }
       } catch {
@@ -306,7 +306,7 @@ export function usePadelLiveStream({
           const status = res ? res.status : 'network_error';
           const contentType = res?.headers.get('content-type') || 'none';
           console.warn(
-            `[PadelNow] /api/tournaments failed (status=${status}, content-type=${contentType}); keeping existing/official snapshot`
+            `[PadelPulse] /api/tournaments failed (status=${status}, content-type=${contentType}); keeping existing/official snapshot`
           );
           if (upcomingTournamentsRef.current.length === 0) {
             setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
@@ -317,7 +317,7 @@ export function usePadelLiveStream({
           setTournamentsError(null);
         }
       } catch (err) {
-        console.warn('[PadelNow] /api/tournaments fetch exception:', err);
+        console.warn('[PadelPulse] /api/tournaments fetch exception:', err);
         if (upcomingTournamentsRef.current.length === 0) {
           setUpcomingTournaments(STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.status !== 'FINAL'));
         }
@@ -346,10 +346,10 @@ export function usePadelLiveStream({
           return Array.isArray(data.matches) ? data.matches : [];
         }
         console.warn(
-          `[PadelNow] ${endpoint} failed (status=${res?.status ?? 'none'}, content-type=${res?.headers.get('content-type') || 'none'})`
+          `[PadelPulse] ${endpoint} failed (status=${res?.status ?? 'none'}, content-type=${res?.headers.get('content-type') || 'none'})`
         );
       } catch (err) {
-        console.warn(`[PadelNow] ${endpoint} fetch exception:`, err);
+        console.warn(`[PadelPulse] ${endpoint} fetch exception:`, err);
       }
       return [];
     },

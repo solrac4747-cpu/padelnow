@@ -195,7 +195,7 @@ export async function verifyCallerAccess(
   try {
     decoded = await verifyFirebaseIdToken(idToken, projectId);
   } catch (err) {
-    console.warn('[PadelNow CF] Token verify failed:', err instanceof Error ? err.message : err);
+    console.warn('[PadelPulse CF] Token verify failed:', err instanceof Error ? err.message : err);
     return { ok: false, statusCode: 401, error: 'invalid_auth_token' };
   }
 

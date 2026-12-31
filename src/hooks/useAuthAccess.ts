@@ -64,7 +64,7 @@ function mapFirestoreUserRecord(uid: string, data: Record<string, unknown>): Use
   return {
     uid: String(data.uid || uid),
     email,
-    displayName: String(data.displayName || email.split('@')[0] || 'Usuario PadelNow'),
+    displayName: String(data.displayName || email.split('@')[0] || 'Usuario PadelPulse'),
     photoURL: String(data.photoURL || ''),
     role,
     status: isSuperAdminEmail(email) ? 'approved' : status,
@@ -141,7 +141,7 @@ export function useAuthAccess() {
     const uid = firebaseUser.uid;
     const email = normalizeEmail(firebaseUser.email || '');
     const displayName =
-      (firebaseUser.displayName || email.split('@')[0] || 'Usuario PadelNow').slice(0, 120);
+      (firebaseUser.displayName || email.split('@')[0] || 'Usuario PadelPulse').slice(0, 120);
     const photoURL = (firebaseUser.photoURL || '').slice(0, 512);
     const userDocRef = doc(db, 'users', uid);
 
@@ -259,7 +259,7 @@ export function useAuthAccess() {
         const summary: AuthUserSummary = {
           uid: firebaseUser.uid,
           email,
-          displayName: firebaseUser.displayName || email.split('@')[0] || 'Usuario PadelNow',
+          displayName: firebaseUser.displayName || email.split('@')[0] || 'Usuario PadelPulse',
           photoURL: firebaseUser.photoURL || '',
           emailVerified: firebaseUser.emailVerified,
         };

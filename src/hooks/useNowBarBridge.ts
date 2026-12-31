@@ -561,7 +561,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: payload.lockTitle,
         artist: payload.lockSubtitle,
-        album: `${pinnedMatch.tournament} · PadelNow`,
+        album: `${pinnedMatch.tournament} · PadelPulse`,
         artwork: [
           { src: `${origin}/pwa-192x192.png`, sizes: '192x192', type: 'image/png' },
           { src: `${origin}/pwa-512x512.png`, sizes: '512x512', type: 'image/png' },

@@ -42,7 +42,7 @@ interface Watch4ViewProps {
 function buildWearOsKotlinCode(baseUrl: string): string {
   return `// Galaxy Watch 4 Classic 46mm (Wear OS · Rotating Bezel + Tile)
 // Dependencies: androidx.wear.compose:compose-material, androidx.wear.tiles:tiles
-package com.padelnow.wear
+package com.padelpulse.wear
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -78,12 +78,12 @@ data class WatchMatch(
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    setContent { PadelNowWatchScreen() }
+    setContent { PadelPulseWatchScreen() }
   }
 }
 
 @Composable
-fun PadelNowWatchScreen() {
+fun PadelPulseWatchScreen() {
   var matches by remember { mutableStateOf<List<WatchMatch>>(emptyList()) }
   var selectedIndex by remember { mutableIntStateOf(0) }
   val focusRequester = remember { FocusRequester() }
@@ -227,7 +227,7 @@ export const Watch4View: React.FC<Watch4ViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'PadelNowWatchActivity.kt';
+    a.download = 'PadelPulseWatchActivity.kt';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -468,7 +468,7 @@ export const Watch4View: React.FC<Watch4ViewProps> = ({
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-[#121620] dark:text-slate-200"
           >
             <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Full PadelNow View
+            Full PadelPulse View
           </button>
         </div>
       </div>
@@ -524,7 +524,7 @@ export const Watch4View: React.FC<Watch4ViewProps> = ({
             <div className="flex items-center gap-2">
               <Watch className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
               <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                How to use PadelNow on your Galaxy Watch 4 Classic 46mm
+                How to use PadelPulse on your Galaxy Watch 4 Classic 46mm
               </h2>
             </div>
 
@@ -591,7 +591,7 @@ export const Watch4View: React.FC<Watch4ViewProps> = ({
               <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    PadelNowWatchActivity.kt (Wear OS · Rotary Bezel)
+                    PadelPulseWatchActivity.kt (Wear OS · Rotary Bezel)
                   </span>
                   <button
                     type="button"

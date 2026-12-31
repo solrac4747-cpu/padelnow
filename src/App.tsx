@@ -3,6 +3,7 @@ import { Bell, Loader2, X } from 'lucide-react';
 import { AdminAccessView } from './components/AdminAccessView';
 import { AlertsConfigView } from './components/AlertsConfigView';
 import { AndroidAutoView } from './components/AndroidAutoView';
+import { BrandWordmark } from './components/BrandWordmark';
 import { DrawScheduleView } from './components/DrawScheduleView';
 import { FavoritesView } from './components/FavoritesView';
 import { HeaderNav, type AppTab } from './components/HeaderNav';
@@ -556,9 +557,9 @@ export default function App() {
             className="mx-auto h-7 w-7 animate-spin text-emerald-600 dark:text-[#C8F135]"
             aria-hidden="true"
           />
-          <p className="mt-3 font-display text-lg font-extrabold text-slate-900 dark:text-white">
-            PadelNow
-          </p>
+          <div className="mt-3 flex justify-center">
+            <BrandWordmark size="md" />
+          </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {gateState === 'initializing'
               ? t('common.loadingSession')

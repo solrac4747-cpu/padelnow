@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Check, LogOut, Settings, Share2, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AuthUserSummary } from '../padel/authTypes';
+import { BrandWordmark } from './BrandWordmark';
 import type { AppTab } from './HeaderNav';
 
-const PADELNOW_INVITE_URL = 'https://padelnow.ai.studio/';
+const PADELPULSE_INVITE_URL = 'https://padelpulse.pages.dev/';
 
 async function copyTextWithFallback(text: string): Promise<boolean> {
   try {
@@ -99,7 +100,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const handleInvite = useCallback(async () => {
     const shareTitle = t('drawer.inviteShareTitle');
     const shareText = t('drawer.inviteShareText');
-    const inviteUrl = typeof window !== 'undefined' ? window.location.origin : 'https://padelnow.pages.dev';
+    const inviteUrl = PADELPULSE_INVITE_URL;
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
@@ -227,9 +228,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         {/* Top Drawer Header & Connected Google Profile */}
         <div className="shrink-0 border-b border-slate-200 px-4 pt-4 pb-4 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-display text-xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-              PadelNow
-            </span>
+            <BrandWordmark size="md" />
             <button
               type="button"
               onClick={onClose}

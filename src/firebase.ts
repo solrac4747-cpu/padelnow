@@ -13,7 +13,7 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
 export const authPersistenceReady = setPersistence(auth, browserLocalPersistence).catch((err) => {
-  console.warn('[PadelNow] Failed to lock browserLocalPersistence:', err);
+  console.warn('[PadelPulse] Failed to lock browserLocalPersistence:', err);
 });
 
 export const db =

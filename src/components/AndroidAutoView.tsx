@@ -38,8 +38,8 @@ interface AndroidAutoViewProps {
 
 function buildAndroidAutoKotlinCode(baseUrl: string): string {
   return `// Android Auto CarAppService (androidx.car.app:app:1.4.0)
-// Connects directly to your PadelNow backend: ${baseUrl}/api/matches
-package com.padelnow.auto
+// Connects directly to your PadelPulse backend: ${baseUrl}/api/matches
+package com.padelpulse.auto
 
 import android.content.Intent
 import androidx.car.app.CarAppService
@@ -51,12 +51,12 @@ import kotlinx.coroutines.*
 import org.json.JSONObject
 import java.net.URL
 
-class PadelNowCarAppService : CarAppService() {
+class PadelPulseCarAppService : CarAppService() {
   override fun createHostValidator() = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
-  override fun onCreateSession(): Session = PadelNowCarSession()
+  override fun onCreateSession(): Session = PadelPulseCarSession()
 }
 
-class PadelNowCarSession : Session() {
+class PadelPulseCarSession : Session() {
   override fun onCreateScreen(intent: Intent): Screen = object : Screen(carContext) {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var rows: List<Pair<String, String>> = emptyList()
@@ -95,7 +95,7 @@ class PadelNowCarSession : Session() {
       }
       return ListTemplate.Builder()
         .setSingleList(listBuilder.build())
-        .setTitle("PadelNow Live")
+        .setTitle("PadelPulse Live")
         .setHeaderAction(Action.APP_ICON)
         .build()
     }
@@ -503,7 +503,7 @@ export const AndroidAutoView: React.FC<AndroidAutoViewProps> = ({
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none space-y-5">
         <div>
           <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-            Using PadelNow in Android Auto on Galaxy S26 Ultra
+            Using PadelPulse in Android Auto on Galaxy S26 Ultra
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             Keep your eyes on the road while monitoring live pro padel courts through Bluetooth car audio and steering-wheel MediaSession controls.
@@ -548,7 +548,7 @@ export const AndroidAutoView: React.FC<AndroidAutoViewProps> = ({
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'PadelNowCarAppService.kt';
+                a.download = 'PadelPulseCarAppService.kt';
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);

@@ -1732,11 +1732,11 @@ export function resolvePlayerProfile(
   const initials = canonical?.initials ?? deriveInitials(targetDisplayName);
 
   const defaultBioEs = partnerObj
-    ? `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito internacional de pádel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Compite actualmente junto a ${partnerObj.name} y cuenta con ${mergedHistory.length} ${mergedHistory.length === 1 ? 'torneo registrado' : 'torneos registrados'} en PadelNow.`
+    ? `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito internacional de pádel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Compite actualmente junto a ${partnerObj.name} y cuenta con ${mergedHistory.length} ${mergedHistory.length === 1 ? 'torneo registrado' : 'torneos registrados'} en PadelPulse.`
     : `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito internacional de pádel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Consulta aquí su actividad reciente, estadísticas y resultados registrados en la temporada.`;
 
   const defaultBioEn = partnerObj
-    ? `Professional competitor on the international pro padel tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Currently competing alongside ${partnerObj.name} with ${mergedHistory.length} recorded ${mergedHistory.length === 1 ? 'tournament' : 'tournaments'} in PadelNow.`
+    ? `Professional competitor on the international pro padel tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Currently competing alongside ${partnerObj.name} with ${mergedHistory.length} recorded ${mergedHistory.length === 1 ? 'tournament' : 'tournaments'} in PadelPulse.`
     : `Professional competitor on the international pro padel tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Explore recent activity, statistics, and results recorded this season.`;
 
   const recentTitlesDynamic = completed.filter(

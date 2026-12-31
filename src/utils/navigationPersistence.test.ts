@@ -149,10 +149,10 @@ test('parsePlayerSlugFromPathname and buildTabUrl support clean /player/:slug ro
   assert.equal(parsePlayerSlugFromPathname('/?tab=live'), '');
   assert.equal(parsePlayerSlugFromPathname('/'), '');
 
-  const playerUrl = buildTabUrl('https://padelnow.pages.dev/?tab=draw', 'draw', undefined, undefined, 'tapia');
+  const playerUrl = buildTabUrl('https://padelpulse.pages.dev/?tab=draw', 'draw', undefined, undefined, 'tapia');
   assert.equal(playerUrl, '/player/tapia');
 
-  const returnToDrawUrl = buildTabUrl('https://padelnow.pages.dev/player/tapia', 'draw');
+  const returnToDrawUrl = buildTabUrl('https://padelpulse.pages.dev/player/tapia', 'draw');
   assert.equal(returnToDrawUrl, '/?tab=draw');
 
   const stateWithPlayer = buildNavHistoryState({

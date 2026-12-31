@@ -1,6 +1,7 @@
 import React from 'react';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { BrandWordmark } from './BrandWordmark';
 
 interface LoginGateViewProps {
   onSignInWithGoogle: () => void;
@@ -18,9 +19,7 @@ export const LoginGateView: React.FC<LoginGateViewProps> = ({
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10 text-slate-900 dark:bg-[#090B10] dark:text-slate-100">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-xl dark:border-slate-800 dark:bg-[#121620] dark:shadow-2xl">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-display text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            PadelNow
-          </span>
+          <BrandWordmark size="lg" />
           <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:border-[#C8F135]/30 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             {t('login.privateAccess')}

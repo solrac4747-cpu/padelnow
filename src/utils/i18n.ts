@@ -68,9 +68,9 @@ export const TRANSLATIONS = {
     'drawer.invite': 'Invitar',
     'drawer.inviteCopied': 'Enlace copiado',
     'drawer.inviteCopyError': 'No se pudo copiar el enlace',
-    'drawer.inviteShareTitle': 'PadelNow · Pádel Profesional en Vivo',
+    'drawer.inviteShareTitle': 'PadelPulse · Pádel Profesional en Vivo',
     'drawer.inviteShareText':
-      'Únete a PadelNow para seguir marcadores en vivo y torneos de pádel profesional.',
+      'Únete a PadelPulse para seguir marcadores en vivo y torneos de pádel profesional.',
 
     // Login & Pending Approval
     'login.privateAccess': 'Acceso privado',
@@ -99,7 +99,7 @@ export const TRANSLATIONS = {
     'settings.subtitle': 'Idioma, pantalla, accesibilidad y preferencias del dispositivo',
     'settings.title': 'Ajustes',
     'settings.languageTitle': 'Idioma de la interfaz',
-    'settings.languageDesc': 'Cambia al instante todos los textos de PadelNow entre español e inglés.',
+    'settings.languageDesc': 'Cambia al instante todos los textos de PadelPulse entre español e inglés.',
     'settings.langEs': 'Español',
     'settings.langEn': 'English',
     'settings.langActive': 'Activo',
@@ -280,7 +280,7 @@ export const TRANSLATIONS = {
     'nowbar.setupTitle': 'Configuración de tarjeta deportiva en vivo',
     'nowbar.setupDesc':
       'Muestra el marcador en tiempo real, sets y estadísticas (Winners, Break Points, 1er Saque %) con estilo deportivo limpio.',
-    'nowbar.step1Title': '01. Instala PadelNow en la pantalla de inicio',
+    'nowbar.step1Title': '01. Instala PadelPulse en la pantalla de inicio',
     'nowbar.step1Desc':
       'Ábrela en Chrome o Samsung Internet e instálala como app independiente para notificaciones persistentes en pantalla de bloqueo.',
     'nowbar.step1Fallback': 'Menú del navegador → Añadir a pantalla de inicio',
@@ -332,7 +332,7 @@ export const TRANSLATIONS = {
     'player.noCompletedYet': 'Sin partidos cerrados aún',
     'player.bioTitle': 'Biografía y estilo de juego',
     'player.dynamicProfileNote':
-      'Perfil generado dinámicamente a partir de los partidos y resultados disponibles en PadelNow.',
+      'Perfil generado dinámicamente a partir de los partidos y resultados disponibles en PadelPulse.',
     'player.historyTitle': 'Historial de juego',
     'player.historySubtitle': 'Ordenado de más reciente a más antiguo combinando partidos en vivo y resultados destacados.',
     'player.noMatchesTitle': 'Sin partidos registrados para este jugador',
@@ -366,7 +366,7 @@ export const TRANSLATIONS = {
     'legal.sectionTitle': 'Aviso legal y propiedad intelectual',
     'legal.independentBadge': 'App independiente',
     'legal.disclaimerText':
-      'PadelNow es una plataforma independiente de estadísticas, calendarios y marcadores en tiempo real creada por aficionados al pádel. No está afiliada, patrocinada ni respaldada oficialmente por Premier Padel, la Federación Internacional de Pádel (FIP) ni ninguna marca deportiva. Los nombres de torneos, rankings y modelos de equipamiento se citan únicamente con fines informativos; los avatares de jugadores utilizan retratos estilizados propios e iniciales vectoriales.',
+      'PadelPulse es una plataforma independiente de estadísticas, calendarios y marcadores en tiempo real creada por aficionados al pádel. No está afiliada, patrocinada ni respaldada oficialmente por Premier Padel, la Federación Internacional de Pádel (FIP) ni ninguna marca deportiva. Los nombres de torneos, rankings y modelos de equipamiento se citan únicamente con fines informativos; los avatares de jugadores utilizan retratos estilizados propios e iniciales vectoriales.',
     'legal.footerLink': 'Aviso legal · Plataforma independiente sin afiliación oficial',
   },
   en: {
@@ -414,9 +414,9 @@ export const TRANSLATIONS = {
     'drawer.invite': 'Invite',
     'drawer.inviteCopied': 'Link copied',
     'drawer.inviteCopyError': 'Could not copy link',
-    'drawer.inviteShareTitle': 'PadelNow · Live Pro Padel',
+    'drawer.inviteShareTitle': 'PadelPulse · Live Pro Padel',
     'drawer.inviteShareText':
-      'Join PadelNow to follow live pro padel scores and tournaments.',
+      'Join PadelPulse to follow live pro padel scores and tournaments.',
 
     // Login & Pending Approval
     'login.privateAccess': 'Private Access',
@@ -445,7 +445,7 @@ export const TRANSLATIONS = {
     'settings.subtitle': 'Language, display, accessibility & device preferences',
     'settings.title': 'Settings',
     'settings.languageTitle': 'Interface language',
-    'settings.languageDesc': 'Switch all PadelNow interface labels instantly between Spanish and English.',
+    'settings.languageDesc': 'Switch all PadelPulse interface labels instantly between Spanish and English.',
     'settings.langEs': 'Español',
     'settings.langEn': 'English',
     'settings.langActive': 'Active',
@@ -626,7 +626,7 @@ export const TRANSLATIONS = {
     'nowbar.setupTitle': 'Google-Style Live Score & Stats Setup',
     'nowbar.setupDesc':
       'Display real-time match scores, set breakdowns, and live padel statistics (Winners, Break Points, 1st Serve %) like a clean sports score card.',
-    'nowbar.step1Title': '01. Install PadelNow to Home Screen',
+    'nowbar.step1Title': '01. Install PadelPulse to Home Screen',
     'nowbar.step1Desc':
       'Open in Chrome or Samsung Internet and install as a standalone app for persistent lock-screen sports notifications.',
     'nowbar.step1Fallback': 'Browser Menu → Add to Home screen',
@@ -678,7 +678,7 @@ export const TRANSLATIONS = {
     'player.noCompletedYet': 'No completed matches yet',
     'player.bioTitle': 'Biography & Playing Style',
     'player.dynamicProfileNote':
-      'Profile generated dynamically from live matches and results currently available in PadelNow.',
+      'Profile generated dynamically from live matches and results currently available in PadelPulse.',
     'player.historyTitle': 'Match History',
     'player.historySubtitle': 'Chronological (newest first) combining live app matches and featured results.',
     'player.noMatchesTitle': 'No recorded matches for this player yet',
@@ -712,7 +712,7 @@ export const TRANSLATIONS = {
     'legal.sectionTitle': 'Legal Notice & Disclaimer',
     'legal.independentBadge': 'Independent App',
     'legal.disclaimerText':
-      'PadelNow is an independent real-time scoreboard, calendar, and statistics platform built by padel fans. It is not affiliated with, sponsored by, or officially endorsed by Premier Padel, the International Padel Federation (FIP), or any equipment brand. Tournament names, rankings, and equipment model names are provided strictly for informational purposes; player avatars use original stylized portraits and vector initials.',
+      'PadelPulse is an independent real-time scoreboard, calendar, and statistics platform built by padel fans. It is not affiliated with, sponsored by, or officially endorsed by Premier Padel, the International Padel Federation (FIP), or any equipment brand. Tournament names, rankings, and equipment model names are provided strictly for informational purposes; player avatars use original stylized portraits and vector initials.',
     'legal.footerLink': 'Legal notice · Independent fan-made platform',
   },
 } as const;

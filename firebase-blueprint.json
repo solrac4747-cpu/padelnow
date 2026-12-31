@@ -2,7 +2,7 @@
   "entities": {
     "UserAccessRecord": {
       "title": "UserAccessRecord",
-      "description": "Authenticated Google user profile and authorization status for PadelNow access control.",
+      "description": "Authenticated Google user profile and authorization status for PadelPulse access control.",
       "type": "object",
       "properties": {
         "uid": {

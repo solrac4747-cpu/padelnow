@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock3, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AuthUserSummary } from '../padel/authTypes';
+import { BrandWordmark } from './BrandWordmark';
 
 interface PendingApprovalViewProps {
   user: AuthUserSummary;
@@ -27,9 +28,7 @@ export const PendingApprovalView: React.FC<PendingApprovalViewProps> = ({
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10 text-slate-900 dark:bg-[#090B10] dark:text-slate-100">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-xl dark:border-slate-800 dark:bg-[#121620] dark:shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
-          <span className="font-display text-xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            PadelNow
-          </span>
+          <BrandWordmark size="md" />
           <span
             className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider ${
               isRevoked
