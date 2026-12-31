@@ -5,9 +5,12 @@ import {
   normalizeTournamentAliasKey,
   resolvePairPlayersForLinks,
   resolvePlayerProfile,
+  resolveTournamentPlacement,
   slugifyPlayerName,
   STATIC_PLAYER_PROFILES,
 } from './playerProfiles.ts';
+import { mergeTournamentsCatalog } from './premierPadelApi.ts';
+import { STATIC_OFFICIAL_TOURNAMENTS } from './staticCatalog.ts';
 import type { PadelMatch } from './types.ts';
 
 function makeMockMatch(overrides: Partial<PadelMatch>): PadelMatch {
@@ -103,7 +106,9 @@ test('STATIC_PLAYER_PROFILES includes all requested Premier Padel circuit stars 
   assert.ok(galan.rackets?.currentRacket.includes('Adidas Metalbone'));
   assert.ok((galan.rackets?.previousRackets.length ?? 0) >= 3);
   assert.ok(galan.seasons.includes('2026') && galan.seasons.includes('2022'));
-  assert.ok(galan.matches.some((m) => m.tournamentKey === 'finals-2026' && m.round === '3rd Place' && m.won));
+  const galanBarca = galan.matches.find((m) => m.tournamentKey === 'finals-2026');
+  assert.ok(galanBarca && galanBarca.round === '3rd Place' && galanBarca.won);
+  assert.equal(galanBarca.opponentsNames, 'F. Stupaczuk / J. Sanz');
 
   const lebron = resolvePlayerProfile('lebron', []);
   assert.ok(lebron.rackets?.currentRacket.includes('Babolat Technical Viper'));
@@ -113,7 +118,32 @@ test('STATIC_PLAYER_PROFILES includes all requested Premier Padel circuit stars 
   assert.ok(josemaria.matches.some((m) => m.tournamentKey === 'finals-2026' && m.round === 'F' && m.won));
 
   const icardo = resolvePlayerProfile('icardo', []);
-  assert.ok(icardo.matches.some((m) => m.tournamentKey === 'finals-2026' && m.round === '3rd Place' && m.won));
+  const icardoBarca = icardo.matches.find((m) => m.tournamentKey === 'finals-2026');
+  assert.ok(icardoBarca && icardoBarca.round === '3rd Place' && icardoBarca.won);
+  assert.equal(icardoBarca.opponentsNames, 'M. Ortega / S. Araújo');
+
+  // Verify Riyadh Season P1 2024 (Lebrón/Galán def. Coello/Tapia; Sánchez/Josemaría def. Brea/González)
+  const riyadhGalan = galan.matches.find((m) => m.tournamentKey === 'riyadh-p1-2024');
+  assert.ok(riyadhGalan && riyadhGalan.round === 'F' && riyadhGalan.won === true);
+  assert.equal(riyadhGalan.partnerName, 'Juan Lebrón');
+  assert.equal(riyadhGalan.opponentsNames, 'A. Tapia / A. Coello');
+  assert.equal(riyadhGalan.score, '6-7, 6-4, 6-4');
+
+  const riyadhLebron = lebron.matches.find((m) => m.tournamentKey === 'riyadh-p1-2024');
+  assert.ok(riyadhLebron && riyadhLebron.round === 'F' && riyadhLebron.won === true);
+
+  const tapia = resolvePlayerProfile('tapia', []);
+  const riyadhTapia = tapia.matches.find((m) => m.tournamentKey === 'riyadh-p1-2024');
+  assert.ok(riyadhTapia && riyadhTapia.round === 'F' && riyadhTapia.won === false);
+  assert.equal(riyadhTapia.opponentsNames, 'J. Lebrón / A. Galán');
+
+  const riyadhJosemaria = josemaria.matches.find((m) => m.tournamentKey === 'riyadh-p1-2024');
+  assert.ok(riyadhJosemaria && riyadhJosemaria.round === 'F' && riyadhJosemaria.won === true);
+  assert.equal(riyadhJosemaria.opponentsNames, 'D. Brea / B. González');
+
+  const brea = resolvePlayerProfile('brea', []);
+  const riyadhBrea = brea.matches.find((m) => m.tournamentKey === 'riyadh-p1-2024');
+  assert.ok(riyadhBrea && riyadhBrea.round === 'F' && riyadhBrea.won === false);
 });
 
 test('getRoundRank and normalizeTournamentAliasKey normalize aliases and rank rounds accurately', () => {
@@ -132,6 +162,12 @@ test('getRoundRank and normalizeTournamentAliasKey normalize aliases and rank ro
   const milanAliasA = normalizeTournamentAliasKey('Milano P1', '2026-10-18');
   const milanAliasB = normalizeTournamentAliasKey('Milan P1 2026', '2026-10-18');
   assert.equal(milanAliasA.key, milanAliasB.key);
+
+  const acapulco2024 = normalizeTournamentAliasKey('Acapulco Premier Padel P1', '2024-03-24');
+  const mexicoMajor2024 = normalizeTournamentAliasKey('GNP Mexico Major', '2024-12-01');
+  assert.equal(acapulco2024.key, 'acapulco-p1-2024');
+  assert.equal(mexicoMajor2024.key, 'mexico-major-2024');
+  assert.notEqual(acapulco2024.key, mexicoMajor2024.key);
 });
 
 test('resolvePlayerProfile keeps strictly 1 latest round per tournament and preserves inAppMatchId', () => {
@@ -247,3 +283,89 @@ test('resolvePairPlayersForLinks splits canonical and uncatalogued pairs cleanly
   assert.equal(unknownLinks[0].slug, 'p-nunez');
   assert.equal(unknownLinks[1].slug, 'd-gomez');
 });
+
+test('resolveTournamentPlacement computes accurate placement keys and tones across all rounds and statuses', () => {
+  assert.deepEqual(resolveTournamentPlacement({ round: 'F', won: true, status: 'FINAL' }), {
+    key: 'champion',
+    tone: 'gold',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'Final', won: false, status: 'FINAL' }), {
+    key: 'runnerUp',
+    tone: 'silver',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: '3rd Place', won: true, status: 'FINAL' }), {
+    key: 'thirdPlace',
+    tone: 'bronze',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: '3rd Place', won: false, status: 'FINAL' }), {
+    key: 'fourthPlace',
+    tone: 'neutral',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'SF', won: false, status: 'FINAL' }), {
+    key: 'semifinals',
+    tone: 'neutral',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'QF', won: false, status: 'FINAL' }), {
+    key: 'quarterfinals',
+    tone: 'neutral',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'R16', won: false, status: 'FINAL' }), {
+    key: 'r16',
+    tone: 'neutral',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'R32', won: false, status: 'FINAL' }), {
+    key: 'r32',
+    tone: 'neutral',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'R64', won: false, status: 'FINAL' }), {
+    key: 'r64',
+    tone: 'neutral',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'Previa Q2', won: false, status: 'FINAL' }), {
+    key: 'qualifiers',
+    tone: 'neutral',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'Group A', won: true, status: 'FINAL' }), {
+    key: 'groupStage',
+    tone: 'neutral',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'QF', won: false, status: 'LIVE' }), {
+    key: 'inProgress',
+    tone: 'accent',
+  });
+  assert.deepEqual(resolveTournamentPlacement({ round: 'R16', won: false, status: 'UPCOMING' }), {
+    key: 'scheduled',
+    tone: 'neutral',
+  });
+});
+
+test('STATIC_OFFICIAL_TOURNAMENTS includes full 2022–2026 seasons and mergeTournamentsCatalog preserves history', () => {
+  const byYear = new Map<string, number>();
+  for (const t of STATIC_OFFICIAL_TOURNAMENTS) {
+    const year = t.startDateUtc.slice(0, 4);
+    byYear.set(year, (byYear.get(year) ?? 0) + 1);
+  }
+  assert.equal(byYear.get('2022'), 8);
+  assert.equal(byYear.get('2023'), 6);
+  assert.equal(byYear.get('2024'), 24);
+  assert.equal(byYear.get('2025'), 23);
+  assert.equal(byYear.get('2026'), 25);
+
+  assert.ok(
+    STATIC_OFFICIAL_TOURNAMENTS.some(
+      (t) =>
+        t.startDateUtc.startsWith('2024-02') &&
+        t.name.toLowerCase().includes('riyadh') &&
+        t.city === 'Riyadh' &&
+        t.type === 'P1'
+    )
+  );
+
+  // When live API returns only 2026-2027 tournaments, merging keeps 2022-2025 without duplicating 2026
+  const liveOnly2026 = STATIC_OFFICIAL_TOURNAMENTS.filter((t) => t.startDateUtc.startsWith('2026'));
+  const merged = mergeTournamentsCatalog(liveOnly2026, STATIC_OFFICIAL_TOURNAMENTS);
+  assert.equal(merged.length, STATIC_OFFICIAL_TOURNAMENTS.length);
+  assert.ok(merged.some((t) => t.startDateUtc.startsWith('2022')));
+  assert.ok(merged.some((t) => t.startDateUtc.startsWith('2024')));
+});
+

@@ -1265,5 +1265,44 @@ export function resolveOfficialBroadcastLink(tournament: UpcomingTournament): {
   };
 }
 
+function getTournamentYearKey(t: UpcomingTournament): string {
+  if (t.year && Number.isFinite(t.year)) return String(t.year);
+  const m = /^(\d{4})-/.exec(t.startDateUtc || '');
+  return m ? m[1] : '';
+}
+
+function normalizeTournamentLookupKey(t: UpcomingTournament): string {
+  const year = getTournamentYearKey(t);
+  const nameToken = (t.name || t.slug || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\b20\d{2}\b/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `${nameToken}::${year}`;
+}
+
+export function mergeTournamentsCatalog(
+  liveCatalog: UpcomingTournament[],
+  staticCatalog: UpcomingTournament[]
+): UpcomingTournament[] {
+  const merged = [...liveCatalog];
+  const seenSlugs = new Set(liveCatalog.map((t) => `${t.slug}::${getTournamentYearKey(t)}`));
+  const seenNames = new Set(liveCatalog.map((t) => normalizeTournamentLookupKey(t)));
+
+  for (const entry of staticCatalog) {
+    const slugKey = `${entry.slug}::${getTournamentYearKey(entry)}`;
+    const nameKey = normalizeTournamentLookupKey(entry);
+    if (seenSlugs.has(slugKey) || seenNames.has(nameKey)) continue;
+    seenSlugs.add(slugKey);
+    seenNames.add(nameKey);
+    merged.push(entry);
+  }
+
+  return merged.sort((a, b) => Date.parse(b.startDateUtc) - Date.parse(a.startDateUtc));
+}
+
+
 
 

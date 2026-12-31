@@ -12,9 +12,15 @@ import {
   Users,
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
-import { resolvePlayerProfile } from '../padel/playerProfiles';
+import {
+  resolvePlayerProfile,
+  resolveTournamentPlacement,
+  type PlacementTone,
+  type TournamentPlacementKey,
+} from '../padel/playerProfiles';
 import type { PadelMatch } from '../padel/types';
 import { triggerHaptic } from '../utils/haptics';
+import type { TranslationKey } from '../utils/i18n';
 import { PlayerAvatarCircle } from './PlayerAvatarStack';
 
 interface PlayerProfileViewProps {
@@ -64,6 +70,30 @@ function formatHistoryDate(dateIso: string, lang: 'es' | 'en'): string {
     return dateIso;
   }
 }
+
+const PLACEMENT_KEY_TO_I18N: Record<TournamentPlacementKey, TranslationKey> = {
+  champion: 'player.placement.champion',
+  runnerUp: 'player.placement.runnerUp',
+  thirdPlace: 'player.placement.thirdPlace',
+  fourthPlace: 'player.placement.fourthPlace',
+  semifinals: 'player.placement.semifinals',
+  quarterfinals: 'player.placement.quarterfinals',
+  r16: 'player.placement.r16',
+  r32: 'player.placement.r32',
+  r64: 'player.placement.r64',
+  qualifiers: 'player.placement.qualifiers',
+  groupStage: 'player.placement.groupStage',
+  inProgress: 'player.placement.inProgress',
+  scheduled: 'player.placement.scheduled',
+};
+
+const PLACEMENT_TONE_CLASSES: Record<PlacementTone, string> = {
+  gold: 'border-amber-500/45 bg-amber-500/15 text-amber-800 dark:border-[#C8F135]/60 dark:bg-[#C8F135]/15 dark:text-[#C8F135]',
+  silver: 'border-slate-400/50 bg-slate-200/70 text-slate-800 dark:border-slate-500/50 dark:bg-slate-400/15 dark:text-slate-200',
+  bronze: 'border-orange-500/40 bg-orange-500/12 text-orange-800 dark:border-amber-400/40 dark:bg-amber-400/12 dark:text-amber-300',
+  accent: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/50 dark:bg-[#C8F135]/20 dark:text-[#C8F135]',
+  neutral: 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300',
+};
 
 export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
   playerSlug,
@@ -422,7 +452,11 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
         ) : (
           <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
             {visibleHistory.map((match) => {
-              const badgeClass =
+              const placement = resolveTournamentPlacement(match);
+              const placementLabel = t(PLACEMENT_KEY_TO_I18N[placement.key]);
+              const placementClass = PLACEMENT_TONE_CLASSES[placement.tone];
+
+              const statusBadgeClass =
                 match.status === 'LIVE'
                   ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/50 dark:bg-[#C8F135]/20 dark:text-[#C8F135]'
                   : match.status === 'UPCOMING'
@@ -431,7 +465,7 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
                       ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]'
                       : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:border-rose-400/30 dark:bg-rose-400/10 dark:text-rose-300';
 
-              const badgeLabel =
+              const statusBadgeLabel =
                 match.status === 'LIVE'
                   ? t('common.live')
                   : match.status === 'UPCOMING'
@@ -448,9 +482,17 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                       <span
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${badgeClass}`}
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${placementClass}`}
                       >
-                        {badgeLabel}
+                        {placement.key === 'champion' && (
+                          <Trophy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
+                        {placementLabel}
+                      </span>
+                      <span
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${statusBadgeClass}`}
+                      >
+                        {statusBadgeLabel}
                       </span>
                       <span className="font-mono-tabular font-bold text-slate-500 dark:text-slate-400">
                         {match.season}

@@ -216,49 +216,49 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     partnerId: 'coello',
     rankingFip: 1,
     recentTitles: 14,
-    recentFinals: 18,
-    seasonWinRate: 91,
+    recentFinals: 19,
+    seasonWinRate: 90,
     bioEs:
       'El "Mozart de Catamarca" es el jugador más desequilibrante del circuito desde el revés. Combina una muñeca privilegiada, voleas cortadas imposibles y una lectura táctica sobresaliente junto a Arturo Coello.',
     bioEn:
       'Known as the "Mozart of Catamarca," Tapia is the circuit’s most electric backhand player. He blends extraordinary touch, deceptive slice volleys, and lethal net finishing alongside Arturo Coello.',
-    highlightsEs: ['N.º 1 Ranking FIP', '14 títulos en la temporada', 'Campeón múltiples Majors'],
-    highlightsEn: ['World No. 1 FIP', '14 titles this season', 'Multiple Major champion'],
+    highlightsEs: ['N.º 1 Ranking FIP', '14 títulos en la temporada 2026', 'Campeón múltiples Majors'],
+    highlightsEn: ['World No. 1 FIP', '14 titles in 2026 season', 'Multiple Major champion'],
     featuredMatches: [
       {
         id: 'cat-tapia-1',
         tournament: 'Barcelona Premier Padel Finals 2026',
-        dateIso: '2026-12-12',
-        round: 'SF',
+        dateIso: '2026-12-13',
+        round: 'F',
         category: 'Men',
         partnerId: 'coello',
         partnerName: 'Arturo Coello',
         opponentsNames: 'J. Lebrón / L. Augsburger',
-        score: '6-4, 4-6, 5-7',
+        score: '5-7, 7-6, 6-7',
         won: false,
       },
       {
         id: 'cat-tapia-2',
         tournament: 'Mexico Major 2026',
-        dateIso: '2026-11-29',
+        dateIso: '2026-11-30',
         round: 'F',
         category: 'Men',
         partnerId: 'coello',
         partnerName: 'Arturo Coello',
-        opponentsNames: 'A. Galán / F. Chingotto',
-        score: '6-3, 6-4',
+        opponentsNames: 'Í. Jofre / J. Esbrí',
+        score: '6-2, 4-6, 6-3',
         won: true,
       },
       {
         id: 'cat-tapia-3',
-        tournament: 'Milan P1 2026',
-        dateIso: '2026-11-08',
+        tournament: 'Milano P1 2026',
+        dateIso: '2026-10-18',
         round: 'F',
         category: 'Men',
         partnerId: 'coello',
         partnerName: 'Arturo Coello',
-        opponentsNames: 'F. Stupaczuk / J. Sanz',
-        score: '6-2, 7-5',
+        opponentsNames: 'J. Lebrón / L. Augsburger',
+        score: '4-6, 6-3, 6-2',
         won: true,
       },
     ],
@@ -270,8 +270,8 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     partnerId: 'tapia',
     rankingFip: 1,
     recentTitles: 14,
-    recentFinals: 18,
-    seasonWinRate: 91,
+    recentFinals: 19,
+    seasonWinRate: 90,
     bioEs:
       'Zurdo dominante desde el drive con una envergadura que cierra la red como nadie. Su remate por tres y su presión constante en los juegos de servicio definen el estándar del pádel moderno.',
     bioEn:
@@ -282,37 +282,37 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
       {
         id: 'cat-coello-1',
         tournament: 'Barcelona Premier Padel Finals 2026',
-        dateIso: '2026-12-12',
-        round: 'SF',
+        dateIso: '2026-12-13',
+        round: 'F',
         category: 'Men',
         partnerId: 'tapia',
         partnerName: 'Agustín Tapia',
         opponentsNames: 'J. Lebrón / L. Augsburger',
-        score: '6-4, 4-6, 5-7',
+        score: '5-7, 7-6, 6-7',
         won: false,
       },
       {
         id: 'cat-coello-2',
         tournament: 'Mexico Major 2026',
-        dateIso: '2026-11-29',
+        dateIso: '2026-11-30',
         round: 'F',
         category: 'Men',
         partnerId: 'tapia',
         partnerName: 'Agustín Tapia',
-        opponentsNames: 'A. Galán / F. Chingotto',
-        score: '6-3, 6-4',
+        opponentsNames: 'Í. Jofre / J. Esbrí',
+        score: '6-2, 4-6, 6-3',
         won: true,
       },
       {
         id: 'cat-coello-3',
-        tournament: 'Milan P1 2026',
-        dateIso: '2026-11-08',
+        tournament: 'Milano P1 2026',
+        dateIso: '2026-10-18',
         round: 'F',
         category: 'Men',
         partnerId: 'tapia',
         partnerName: 'Agustín Tapia',
-        opponentsNames: 'F. Stupaczuk / J. Sanz',
-        score: '6-2, 7-5',
+        opponentsNames: 'J. Lebrón / L. Augsburger',
+        score: '4-6, 6-3, 6-2',
         won: true,
       },
     ],
@@ -324,14 +324,14 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     partnerId: 'chingotto',
     rankingFip: 3,
     recentTitles: 7,
-    recentFinals: 15,
-    seasonWinRate: 84,
+    recentFinals: 14,
+    seasonWinRate: 83,
     bioEs:
       'Referente absoluto del pádel agresivo y físico. Desde el revés cubre media pista con aceleración explosiva, bloqueos eléctricos y un remate capaz de definir desde cualquier altura.',
     bioEn:
       'The blueprint for explosive, athletic padel from the backhand side. Galán covers massive court space with lightning reflexes, piercing volleys, and an unstoppable overhead.',
-    highlightsEs: ['Top 3 Ranking FIP', '3er lugar Barcelona Finals 2026', 'Ex N.º 1 mundial'],
-    highlightsEn: ['Top 3 FIP Ranking', '3rd place Barcelona Finals 2026', 'Former World No. 1'],
+    highlightsEs: ['Top 3 Ranking FIP', '3er lugar Barcelona Finals 2026', 'Campeón Madrid P1 2026'],
+    highlightsEn: ['Top 3 FIP Ranking', '3rd place Barcelona Finals 2026', '2026 Madrid P1 Champion'],
     featuredMatches: [
       {
         id: 'cat-galan-1',
@@ -341,21 +341,21 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
         category: 'Men',
         partnerId: 'chingotto',
         partnerName: 'Federico Chingotto',
-        opponentsNames: 'M. Yanguas / C. Nieto',
-        score: '6-4, 6-3',
+        opponentsNames: 'F. Stupaczuk / J. Sanz',
+        score: '7-5, 6-4',
         won: true,
       },
       {
         id: 'cat-galan-2',
-        tournament: 'Mexico Major 2026',
-        dateIso: '2026-11-29',
+        tournament: 'Comunidad De Madrid P1 2026',
+        dateIso: '2026-09-06',
         round: 'F',
         category: 'Men',
         partnerId: 'chingotto',
         partnerName: 'Federico Chingotto',
-        opponentsNames: 'A. Tapia / A. Coello',
-        score: '3-6, 4-6',
-        won: false,
+        opponentsNames: 'C. Nieto / M. Yanguas',
+        score: '6-4, 5-7, 6-4',
+        won: true,
       },
     ],
   },
@@ -366,8 +366,8 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     partnerId: 'galan',
     rankingFip: 4,
     recentTitles: 7,
-    recentFinals: 15,
-    seasonWinRate: 84,
+    recentFinals: 14,
+    seasonWinRate: 83,
     bioEs:
       'El "Ratón" es el metrónomo táctico del circuito. Su defensa incansable, chiquitas milimétricas y globos profundos abren el espacio ideal para que su compañero defina arriba.',
     bioEn:
@@ -383,21 +383,21 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
         category: 'Men',
         partnerId: 'galan',
         partnerName: 'Alejandro Galán',
-        opponentsNames: 'M. Yanguas / C. Nieto',
-        score: '6-4, 6-3',
+        opponentsNames: 'F. Stupaczuk / J. Sanz',
+        score: '7-5, 6-4',
         won: true,
       },
       {
         id: 'cat-chingotto-2',
-        tournament: 'Mexico Major 2026',
-        dateIso: '2026-11-29',
+        tournament: 'Comunidad De Madrid P1 2026',
+        dateIso: '2026-09-06',
         round: 'F',
         category: 'Men',
         partnerId: 'galan',
         partnerName: 'Alejandro Galán',
-        opponentsNames: 'A. Tapia / A. Coello',
-        score: '3-6, 4-6',
-        won: false,
+        opponentsNames: 'C. Nieto / M. Yanguas',
+        score: '6-4, 5-7, 6-4',
+        won: true,
       },
     ],
   },
@@ -407,15 +407,15 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     position: 'forehand',
     partnerId: 'augsburger',
     rankingFip: 5,
-    recentTitles: 4,
-    recentFinals: 9,
-    seasonWinRate: 78,
+    recentTitles: 3,
+    recentFinals: 7,
+    seasonWinRate: 79,
     bioEs:
-      'El "Lobo" revolucionó el pádel profesional con su salto atlético, remate desde fondo y competitividad feroz. Campeón de las Barcelona Finals 2026 junto a Leo Augsburger.',
+      'El "Lobo" revolucionó el pádel profesional con su salto atlético, remate desde fondo y competitividad feroz. Campeón de las Barcelona Finals 2026 y Dubai P1 2026 junto a Leo Augsburger.',
     bioEn:
-      '"El Lobo" reshaped professional padel with explosive athleticism, deep-court smashes, and fierce intensity. Crowned 2026 Barcelona Finals champion alongside Leo Augsburger.',
-    highlightsEs: ['Campeón Barcelona Finals 2026', 'Top 5 Ranking FIP', 'Ex N.º 1 durante 3 temporadas'],
-    highlightsEn: ['2026 Barcelona Finals Champion', 'Top 5 FIP Ranking', '3-year former World No. 1'],
+      '"El Lobo" reshaped professional padel with explosive athleticism, deep-court smashes, and fierce intensity. Crowned 2026 Barcelona Finals and Dubai P1 champion alongside Leo Augsburger.',
+    highlightsEs: ['Campeón Barcelona Finals 2026', 'Campeón Dubai P1 2026', 'Ex N.º 1 durante 3 temporadas'],
+    highlightsEn: ['2026 Barcelona Finals Champion', '2026 Dubai P1 Champion', '3-year former World No. 1'],
     featuredMatches: [
       {
         id: 'cat-lebron-1',
@@ -426,19 +426,19 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
         partnerId: 'augsburger',
         partnerName: 'Leo Augsburger',
         opponentsNames: 'A. Tapia / A. Coello',
-        score: '7-6, 6-4',
+        score: '7-5, 6-7, 7-6',
         won: true,
       },
       {
         id: 'cat-lebron-2',
         tournament: 'Dubai P1 2026',
         dateIso: '2026-11-15',
-        round: 'SF',
+        round: 'F',
         category: 'Men',
         partnerId: 'augsburger',
         partnerName: 'Leo Augsburger',
-        opponentsNames: 'F. Stupaczuk / J. Sanz',
-        score: '6-3, 7-6',
+        opponentsNames: 'T. Libaak / G. Alfonso',
+        score: '7-6, 5-7, 6-3',
         won: true,
       },
     ],
@@ -450,14 +450,14 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     partnerId: 'lebron',
     rankingFip: 11,
     recentTitles: 3,
-    recentFinals: 6,
-    seasonWinRate: 75,
+    recentFinals: 7,
+    seasonWinRate: 77,
     bioEs:
-      'Joven pegador argentino con uno de los remates más potentes del circuito mundial. En diciembre de 2026 conquistó el título de las Barcelona Finals junto a Juan Lebrón.',
+      'Joven pegador argentino con uno de los remates más potentes del circuito mundial. En 2026 conquistó las Barcelona Finals, Dubai P1 y Brussels P2 junto a Juan Lebrón.',
     bioEn:
-      'Explosive Argentine powerhouse boasting one of the heaviest smashes in the sport. Captured the 2026 Barcelona Finals title alongside Juan Lebrón.',
-    highlightsEs: ['Campeón Barcelona Finals 2026', 'Mayor velocidad de remate', 'Estrella emergente FIP'],
-    highlightsEn: ['2026 Barcelona Finals Champion', 'Top smash velocity on tour', 'Breakout FIP star'],
+      'Explosive Argentine powerhouse boasting one of the heaviest smashes in the sport. Captured the 2026 Barcelona Finals, Dubai P1, and Brussels P2 titles alongside Juan Lebrón.',
+    highlightsEs: ['Campeón Barcelona Finals 2026', 'Campeón Dubai P1 y Brussels P2 2026', 'Mayor velocidad de remate'],
+    highlightsEn: ['2026 Barcelona Finals Champion', '2026 Dubai P1 & Brussels P2 Winner', 'Top smash velocity on tour'],
     featuredMatches: [
       {
         id: 'cat-augsburger-1',
@@ -468,7 +468,19 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
         partnerId: 'lebron',
         partnerName: 'Juan Lebrón',
         opponentsNames: 'A. Tapia / A. Coello',
-        score: '7-6, 6-4',
+        score: '7-5, 6-7, 7-6',
+        won: true,
+      },
+      {
+        id: 'cat-augsburger-2',
+        tournament: 'Dubai P1 2026',
+        dateIso: '2026-11-15',
+        round: 'F',
+        category: 'Men',
+        partnerId: 'lebron',
+        partnerName: 'Juan Lebrón',
+        opponentsNames: 'T. Libaak / G. Alfonso',
+        score: '7-6, 5-7, 6-3',
         won: true,
       },
     ],
@@ -486,19 +498,31 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
       'Ritmo vertiginoso y mentalidad de guerrero. "Stupa" destaca por su famosa rulo a la verja, aceleración física en cada pelota dividida y regularidad en rondas finales.',
     bioEn:
       'High-tempo competitor famed for his biting rulo to the fence, fearless court coverage, and relentless energy deep into championship weekends.',
-    highlightsEs: ['Top 6 Ranking FIP', 'Múltiple semifinalista de Major', 'Especialista en rulo a la verja'],
-    highlightsEn: ['Top 6 FIP Ranking', 'Regular Major semifinalist', 'Signature fence-rulo shot'],
+    highlightsEs: ['Top 6 Ranking FIP', 'Semifinalista Barcelona Finals 2026', 'Especialista en rulo a la verja'],
+    highlightsEn: ['Top 6 FIP Ranking', '2026 Barcelona Finals Semifinalist', 'Signature fence-rulo shot'],
     featuredMatches: [
       {
         id: 'cat-stupa-1',
-        tournament: 'Milan P1 2026',
-        dateIso: '2026-11-08',
+        tournament: 'Barcelona Premier Padel Finals 2026',
+        dateIso: '2026-12-13',
+        round: '3rd Place',
+        category: 'Men',
+        partnerId: 'sanz',
+        partnerName: 'Jon Sanz',
+        opponentsNames: 'A. Galán / F. Chingotto',
+        score: '5-7, 4-6',
+        won: false,
+      },
+      {
+        id: 'cat-stupa-2',
+        tournament: 'Germany P2 2026',
+        dateIso: '2026-10-11',
         round: 'F',
         category: 'Men',
         partnerId: 'sanz',
         partnerName: 'Jon Sanz',
         opponentsNames: 'A. Tapia / A. Coello',
-        score: '2-6, 5-7',
+        score: '2-6, 6-7',
         won: false,
       },
     ],
@@ -576,19 +600,31 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
       'Gran altura, agresividad en la volea y un bloque físico muy difícil de superar. Yanguas se ha consolidado en la élite mundial combinando potencia con madurez competitiva.',
     bioEn:
       'Tall, commanding forehand attacker who pairs heavy volleys with relentless grit. Yanguas has cemented himself inside the global top 10.',
-    highlightsEs: ['Top 10 Ranking FIP', 'Semifinalista en Finals 2026', 'Gran dominio aéreo'],
-    highlightsEn: ['Top 10 FIP Ranking', '2026 Finals semifinalist', 'Commanding aerial game'],
+    highlightsEs: ['Top 10 Ranking FIP', 'Finalista Madrid P1 2026', 'Gran dominio aéreo'],
+    highlightsEn: ['Top 10 FIP Ranking', '2026 Madrid P1 Finalist', 'Commanding aerial game'],
     featuredMatches: [
       {
         id: 'cat-yanguas-1',
         tournament: 'Barcelona Premier Padel Finals 2026',
         dateIso: '2026-12-13',
-        round: '3rd Place',
+        round: 'QF',
+        category: 'Men',
+        partnerId: 'nieto',
+        partnerName: 'Coki Nieto',
+        opponentsNames: 'F. Stupaczuk / J. Sanz',
+        score: '4-6, 6-7',
+        won: false,
+      },
+      {
+        id: 'cat-yanguas-2',
+        tournament: 'Comunidad De Madrid P1 2026',
+        dateIso: '2026-09-06',
+        round: 'F',
         category: 'Men',
         partnerId: 'nieto',
         partnerName: 'Coki Nieto',
         opponentsNames: 'A. Galán / F. Chingotto',
-        score: '4-6, 3-6',
+        score: '4-6, 7-5, 4-6',
         won: false,
       },
     ],
@@ -599,26 +635,38 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     position: 'backhand',
     partnerId: 'yanguas',
     rankingFip: 10,
-    recentTitles: 1,
-    recentFinals: 4,
-    seasonWinRate: 69,
+    recentTitles: 2,
+    recentFinals: 5,
+    seasonWinRate: 70,
     bioEs:
-      'Solidez total desde el revés con una capacidad defensiva sobresaliente y contraataques veloces. Uno de los jugadores más regulares del top 10 masculino.',
+      'Solidez total desde el revés con una capacidad defensiva sobresaliente y contraataques veloces. Campeón de las Barcelona Finals 2024 y pilar del top 10 masculino.',
     bioEn:
-      'Relentless backhand competitor celebrated for airtight defense, rapid transition speed, and rock-solid consistency across the season.',
-    highlightsEs: ['Top 10 Ranking FIP', 'Semifinalista Barcelona Finals', 'Campeón Master Final histórico'],
-    highlightsEn: ['Top 10 FIP Ranking', 'Barcelona Finals semifinalist', 'Big-match composure'],
+      'Relentless backhand competitor celebrated for airtight defense, rapid transition speed, and his 2024 Barcelona Finals title.',
+    highlightsEs: ['Top 10 Ranking FIP', 'Campeón Barcelona Finals 2024', 'Finalista Madrid P1 2026'],
+    highlightsEn: ['Top 10 FIP Ranking', '2024 Barcelona Finals Champion', '2026 Madrid P1 Finalist'],
     featuredMatches: [
       {
         id: 'cat-nieto-1',
         tournament: 'Barcelona Premier Padel Finals 2026',
         dateIso: '2026-12-13',
-        round: '3rd Place',
+        round: 'QF',
+        category: 'Men',
+        partnerId: 'yanguas',
+        partnerName: 'Mike Yanguas',
+        opponentsNames: 'F. Stupaczuk / J. Sanz',
+        score: '4-6, 6-7',
+        won: false,
+      },
+      {
+        id: 'cat-nieto-2',
+        tournament: 'Comunidad De Madrid P1 2026',
+        dateIso: '2026-09-06',
+        round: 'F',
         category: 'Men',
         partnerId: 'yanguas',
         partnerName: 'Mike Yanguas',
         opponentsNames: 'A. Galán / F. Chingotto',
-        score: '4-6, 3-6',
+        score: '4-6, 7-5, 4-6',
         won: false,
       },
     ],
@@ -641,7 +689,7 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     featuredMatches: [
       {
         id: 'cat-garrido-1',
-        tournament: 'Madrid P1 2026',
+        tournament: 'Comunidad De Madrid P1 2026',
         dateIso: '2026-09-06',
         round: 'QF',
         category: 'Men',
@@ -660,25 +708,37 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     partnerId: 'stupaczuk',
     rankingFip: 10,
     recentTitles: 2,
-    recentFinals: 5,
-    seasonWinRate: 70,
+    recentFinals: 6,
+    seasonWinRate: 71,
     bioEs:
-      'Zurdo eléctrico con una velocidad de piernas y reflejos de otro planeta. Desequilibra con sus salidas rápidas de pared y voleas incisivas.',
+      'Zurdo eléctrico con una velocidad de piernas y reflejos de otro planeta. Campeón de las Barcelona Finals 2024 y referente de agresividad desde la derecha.',
     bioEn:
-      'Electric left-hander with blistering foot speed and razor-sharp reflexes. Sanz turns defense into instant attack on the forehand wing.',
-    highlightsEs: ['Top 10 Ranking FIP', 'Velocidad explosiva', 'Campeón Tour Finals'],
-    highlightsEn: ['Top 10 FIP Ranking', 'Blistering court speed', 'Tour Finals pedigree'],
+      'Electric left-hander with blistering foot speed and razor-sharp reflexes. 2024 Barcelona Finals champion who turns defense into instant attack on the forehand wing.',
+    highlightsEs: ['Top 10 Ranking FIP', 'Campeón Barcelona Finals 2024', 'Velocidad explosiva'],
+    highlightsEn: ['Top 10 FIP Ranking', '2024 Barcelona Finals Champion', 'Blistering court speed'],
     featuredMatches: [
       {
         id: 'cat-sanz-1',
-        tournament: 'Milan P1 2026',
-        dateIso: '2026-11-08',
+        tournament: 'Barcelona Premier Padel Finals 2026',
+        dateIso: '2026-12-13',
+        round: '3rd Place',
+        category: 'Men',
+        partnerId: 'stupaczuk',
+        partnerName: 'Franco Stupaczuk',
+        opponentsNames: 'A. Galán / F. Chingotto',
+        score: '5-7, 4-6',
+        won: false,
+      },
+      {
+        id: 'cat-sanz-2',
+        tournament: 'Germany P2 2026',
+        dateIso: '2026-10-11',
         round: 'F',
         category: 'Men',
         partnerId: 'stupaczuk',
         partnerName: 'Franco Stupaczuk',
         opponentsNames: 'A. Tapia / A. Coello',
-        score: '2-6, 5-7',
+        score: '2-6, 6-7',
         won: false,
       },
     ],
@@ -689,38 +749,38 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     position: 'backhand',
     partnerId: 'brea',
     rankingFip: 1,
-    recentTitles: 9,
+    recentTitles: 7,
     recentFinals: 14,
-    seasonWinRate: 86,
+    seasonWinRate: 85,
     bioEs:
       'Autoridad absoluta en el juego aéreo femenino. Gemma domina con una bandeja profunda, voleas limpias de tenis y mentalidad ganadora en cada final.',
     bioEn:
       'Commanding force in the women’s game. Triay dictates tempo with a heavy bandeja, textbook volleys, and championship poise on the biggest stages.',
-    highlightsEs: ['Top 2 Ranking FIP Femenino', 'Ex N.º 1 del mundo', 'Múltiple campeona Major'],
-    highlightsEn: ['Top 2 Women’s FIP', 'Former World No. 1', 'Multiple Major winner'],
+    highlightsEs: ['Top 2 Ranking FIP Femenino', 'Campeona Kuwait Major e Italy Major 2026', 'Múltiple campeona Major'],
+    highlightsEn: ['Top 2 Women’s FIP', '2026 Kuwait & Italy Major Winner', 'Multiple Major winner'],
     featuredMatches: [
       {
         id: 'cat-triay-1',
-        tournament: 'Barcelona Premier Padel Finals 2026',
-        dateIso: '2026-12-13',
-        round: 'F',
-        category: 'Women',
-        partnerId: 'brea',
-        partnerName: 'Delfina Brea',
-        opponentsNames: 'P. Josemaría / B. González',
-        score: '4-6, 5-7',
-        won: false,
-      },
-      {
-        id: 'cat-triay-2',
-        tournament: 'Mexico Major 2026',
-        dateIso: '2026-11-29',
+        tournament: 'Kuwait Major 2026',
+        dateIso: '2026-10-31',
         round: 'F',
         category: 'Women',
         partnerId: 'brea',
         partnerName: 'Delfina Brea',
         opponentsNames: 'A. Sánchez / A. Ustero',
-        score: '6-3, 6-4',
+        score: '3-6, 6-1, 6-1',
+        won: true,
+      },
+      {
+        id: 'cat-triay-2',
+        tournament: 'Comunidad De Madrid P1 2026',
+        dateIso: '2026-09-06',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'brea',
+        partnerName: 'Delfina Brea',
+        opponentsNames: 'P. Josemaría / B. González',
+        score: '6-4, 6-3',
         won: true,
       },
     ],
@@ -732,26 +792,38 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     partnerId: 'calvo',
     rankingFip: 4,
     recentTitles: 6,
-    recentFinals: 11,
-    seasonWinRate: 80,
+    recentFinals: 12,
+    seasonWinRate: 81,
     bioEs:
-      'Prodigio madrileña con una madurez táctica sorprendente para su edad. Su globos altos y precisión milimétrica desde el drive desesperan a cualquier rival.',
+      'Prodigio madrileña con una madurez táctica sorprendente para su edad. Campeona de las Barcelona Finals 2025 junto a Bea González y finalista en Barcelona Finals 2026 con Martina Calvo.',
     bioEn:
-      'Madrid prodigy displaying remarkable composure and tactical IQ. Her towering lobs and pinpoint right-side placement frustrate top seeds week after week.',
-    highlightsEs: ['Top 4 Ranking FIP Femenino', 'Campeona más joven de un P1', 'Gran consistencia defensiva'],
-    highlightsEn: ['Top 4 Women’s FIP', 'Youngest P1 champion', 'Ice-cold composure'],
+      'Madrid prodigy displaying remarkable composure and tactical IQ. Crowned 2025 Barcelona Finals champion with Bea González and 2026 finalist alongside Martina Calvo.',
+    highlightsEs: ['Top 4 Ranking FIP Femenino', 'Campeona Barcelona Finals 2025', 'Finalista Barcelona Finals 2026'],
+    highlightsEn: ['Top 4 Women’s FIP', '2025 Barcelona Finals Champion', '2026 Barcelona Finals Runner-up'],
     featuredMatches: [
       {
         id: 'cat-fernandez-1',
-        tournament: 'Milan P1 2026',
-        dateIso: '2026-11-08',
-        round: 'SF',
+        tournament: 'Barcelona Premier Padel Finals 2026',
+        dateIso: '2026-12-13',
+        round: 'F',
         category: 'Women',
         partnerId: 'calvo',
         partnerName: 'Martina Calvo',
         opponentsNames: 'P. Josemaría / B. González',
-        score: '3-6, 6-7',
+        score: '4-6, 2-6',
         won: false,
+      },
+      {
+        id: 'cat-fernandez-2',
+        tournament: 'Dubai P1 2026',
+        dateIso: '2026-11-15',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'calvo',
+        partnerName: 'Martina Calvo',
+        opponentsNames: 'P. Josemaría / B. González',
+        score: '6-4, 7-5',
+        won: true,
       },
     ],
   },
@@ -761,27 +833,39 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     position: 'backhand',
     partnerId: 'ustero',
     rankingFip: 2,
-    recentTitles: 7,
-    recentFinals: 12,
-    seasonWinRate: 82,
+    recentTitles: 5,
+    recentFinals: 10,
+    seasonWinRate: 81,
     bioEs:
-      'La magia de Reus. Ari lee el juego como pocas jugadoras en la historia, mezclando víboras envenenadas, cambios de dirección y dejadas quirúrgicas.',
+      'La magia de Reus. Ari lee el juego como pocas jugadoras en la historia, mezclando víboras envenenadas, cambios de dirección y títulos Major en 2026 junto a Andrea Ustero.',
     bioEn:
-      'The magician from Reus. Ari Sánchez blends unmatched tactical vision with venomous víboras, sharp angle changes, and surgical touch at the net.',
-    highlightsEs: ['Top 3 Ranking FIP Femenino', 'Ex N.º 1 del mundo', 'Más de 30 títulos profesionales'],
-    highlightsEn: ['Top 3 Women’s FIP', 'Former World No. 1', '30+ pro titles'],
+      'The magician from Reus. Ari Sánchez blends unmatched tactical vision with venomous víboras and captured Major honors in 2026 alongside Andrea Ustero.',
+    highlightsEs: ['Top 3 Ranking FIP Femenino', 'Campeona Paris Major y Milano P1 2026', 'Más de 30 títulos profesionales'],
+    highlightsEn: ['Top 3 Women’s FIP', '2026 Paris Major & Milano P1 Winner', '30+ pro titles'],
     featuredMatches: [
       {
         id: 'cat-sanchez-1',
-        tournament: 'Mexico Major 2026',
-        dateIso: '2026-11-29',
+        tournament: 'Milano P1 2026',
+        dateIso: '2026-10-18',
         round: 'F',
         category: 'Women',
         partnerId: 'ustero',
         partnerName: 'Andrea Ustero',
-        opponentsNames: 'G. Triay / D. Brea',
-        score: '3-6, 4-6',
-        won: false,
+        opponentsNames: 'P. Josemaría / B. González',
+        score: '7-6, 6-3',
+        won: true,
+      },
+      {
+        id: 'cat-sanchez-2',
+        tournament: 'Paris Major 2026',
+        dateIso: '2026-09-13',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'ustero',
+        partnerName: 'Andrea Ustero',
+        opponentsNames: 'C. Fernández / M. Calvo',
+        score: '6-2, 6-0',
+        won: true,
       },
     ],
   },
@@ -791,15 +875,15 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     position: 'forehand',
     partnerId: 'bgonzalez',
     rankingFip: 1,
-    recentTitles: 10,
+    recentTitles: 8,
     recentFinals: 14,
-    seasonWinRate: 87,
+    seasonWinRate: 86,
     bioEs:
-      '"Dinamita" zurda imparable desde la derecha. Su intensidad física, presión constante en la red y remate agresivo la llevaron a conquistar las Barcelona Finals 2026 junto a Bea González.',
+      '"Dinamita" zurda imparable desde la derecha. Su intensidad física, presión constante en la red y remate agresivo la llevaron a conquistar el Mexico Major y las Barcelona Finals 2026 junto a Bea González.',
     bioEn:
-      'Left-handed "Dinamita" brings ferocious intensity and aggressive net pressure. Crowned 2026 Barcelona Finals champion alongside Bea González.',
-    highlightsEs: ['Campeona Barcelona Finals 2026', 'N.º 1 Ranking FIP Femenino', 'Potencia zurda diferencial'],
-    highlightsEn: ['2026 Barcelona Finals Champion', 'World No. 1 Women’s FIP', 'Explosive lefty firepower'],
+      'Left-handed "Dinamita" brings ferocious intensity and aggressive net pressure. Crowned 2026 Mexico Major and Barcelona Finals champion alongside Bea González.',
+    highlightsEs: ['Campeona Barcelona Finals 2026', 'Campeona Mexico Major 2026', 'N.º 1 Ranking FIP Femenino'],
+    highlightsEn: ['2026 Barcelona Finals Champion', '2026 Mexico Major Champion', 'World No. 1 Women’s FIP'],
     featuredMatches: [
       {
         id: 'cat-josemaria-1',
@@ -809,8 +893,20 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
         category: 'Women',
         partnerId: 'bgonzalez',
         partnerName: 'Beatriz González',
-        opponentsNames: 'G. Triay / D. Brea',
-        score: '6-4, 7-5',
+        opponentsNames: 'C. Fernández / M. Calvo',
+        score: '6-4, 6-2',
+        won: true,
+      },
+      {
+        id: 'cat-josemaria-2',
+        tournament: 'Mexico Major 2026',
+        dateIso: '2026-11-30',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'bgonzalez',
+        partnerName: 'Beatriz González',
+        opponentsNames: 'C. Fernández / M. Calvo',
+        score: '6-4, 6-3',
         won: true,
       },
     ],
@@ -822,14 +918,14 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     partnerId: 'josemaria',
     rankingFip: 2,
     recentTitles: 8,
-    recentFinals: 13,
-    seasonWinRate: 85,
+    recentFinals: 14,
+    seasonWinRate: 86,
     bioEs:
-      '"La Perla de El Palo" combina potencia física, agresividad sin miedo y una volea de revés devastadora. Campeona de las Barcelona Finals 2026 junto a Paula Josemaría.',
+      '"La Perla de El Palo" combina potencia física, agresividad sin miedo y una volea de revés devastadora. Bicampeona consecutiva de las Barcelona Finals (2025 y 2026).',
     bioEn:
-      'Malaga’s "Perla" fuses explosive athleticism with fearless backhand attacking. Crowned 2026 Barcelona Finals champion alongside Paula Josemaría.',
-    highlightsEs: ['Campeona Barcelona Finals 2026', 'Top 3 Ranking FIP Femenino', 'Mejor remate del cuadro femenino'],
-    highlightsEn: ['2026 Barcelona Finals Champion', 'Top 3 Women’s FIP', 'Elite overhead power'],
+      'Malaga’s "Perla" fuses explosive athleticism with fearless backhand attacking. Back-to-back Barcelona Finals champion (2025 & 2026).',
+    highlightsEs: ['Campeona Barcelona Finals 2025 y 2026', 'Campeona Mexico Major 2026', 'Mejor remate del cuadro femenino'],
+    highlightsEn: ['2025 & 2026 Barcelona Finals Winner', '2026 Mexico Major Champion', 'Elite overhead power'],
     featuredMatches: [
       {
         id: 'cat-bgonzalez-1',
@@ -839,8 +935,20 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
         category: 'Women',
         partnerId: 'josemaria',
         partnerName: 'Paula Josemaría',
-        opponentsNames: 'G. Triay / D. Brea',
-        score: '6-4, 7-5',
+        opponentsNames: 'C. Fernández / M. Calvo',
+        score: '6-4, 6-2',
+        won: true,
+      },
+      {
+        id: 'cat-bgonzalez-2',
+        tournament: 'Mexico Major 2026',
+        dateIso: '2026-11-30',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'josemaria',
+        partnerName: 'Paula Josemaría',
+        opponentsNames: 'C. Fernández / M. Calvo',
+        score: '6-4, 6-3',
         won: true,
       },
     ],
@@ -851,27 +959,39 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     position: 'forehand',
     partnerId: 'triay',
     rankingFip: 3,
-    recentTitles: 7,
-    recentFinals: 12,
+    recentTitles: 6,
+    recentFinals: 14,
     seasonWinRate: 82,
     bioEs:
-      'Talento argentino de máxima precisión en el drive. Destaca por su velocidad de manos en los duelos de volea, lectura táctica brillante y gran defensa por abajo.',
+      'Talento argentino de máxima precisión en el drive. Destaca por su velocidad de manos en los duelos de volea, lectura táctica brillante y títulos Major junto a Gemma Triay.',
     bioEn:
-      'Composed Argentine forehand star known for lightning-quick volley exchanges, sharp tactical awareness, and airtight low defense.',
-    highlightsEs: ['Top 3 Ranking FIP Femenino', 'Finalista Barcelona Finals 2026', 'Múltiple campeona P1'],
-    highlightsEn: ['Top 3 Women’s FIP', '2026 Barcelona Finals finalist', 'Multiple P1 champion'],
+      'Composed Argentine forehand star known for lightning-quick volley exchanges, sharp tactical awareness, and Major triumphs alongside Gemma Triay.',
+    highlightsEs: ['Top 3 Ranking FIP Femenino', 'Campeona Kuwait Major e Italy Major 2026', 'Múltiple campeona P1'],
+    highlightsEn: ['Top 3 Women’s FIP', '2026 Kuwait & Italy Major Winner', 'Multiple P1 champion'],
     featuredMatches: [
       {
         id: 'cat-brea-1',
-        tournament: 'Barcelona Premier Padel Finals 2026',
-        dateIso: '2026-12-13',
+        tournament: 'Kuwait Major 2026',
+        dateIso: '2026-10-31',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'triay',
+        partnerName: 'Gemma Triay',
+        opponentsNames: 'A. Sánchez / A. Ustero',
+        score: '3-6, 6-1, 6-1',
+        won: true,
+      },
+      {
+        id: 'cat-brea-2',
+        tournament: 'Comunidad De Madrid P1 2026',
+        dateIso: '2026-09-06',
         round: 'F',
         category: 'Women',
         partnerId: 'triay',
         partnerName: 'Gemma Triay',
         opponentsNames: 'P. Josemaría / B. González',
-        score: '4-6, 5-7',
-        won: false,
+        score: '6-4, 6-3',
+        won: true,
       },
     ],
   },
@@ -881,27 +1001,39 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     position: 'forehand',
     partnerId: 'sanchez',
     rankingFip: 8,
-    recentTitles: 3,
-    recentFinals: 6,
-    seasonWinRate: 76,
+    recentTitles: 5,
+    recentFinals: 10,
+    seasonWinRate: 78,
     bioEs:
-      'La gran joya zurda de la nueva generación española. Andrea irrumpe con descaro, aceleración brutal y una mano exquisita en la definición de la red.',
+      'La gran joya zurda de la nueva generación española. Andrea conquistó el Paris Major, Milano P1 y Valencia P1 en 2026 formando una dupla explosiva con Ari Sánchez.',
     bioEn:
-      'The breakout left-handed jewel of Spain’s new generation. Ustero plays with fearless flair, blistering pace, and silky finishing touch at the net.',
-    highlightsEs: ['Top 10 Ranking FIP Femenino', 'Finalista de Major 2026', 'Jugadora revelación del circuito'],
-    highlightsEn: ['Top 10 Women’s FIP', '2026 Major finalist', 'Breakout star of the season'],
+      'The breakout left-handed jewel of Spain’s new generation. Ustero captured the 2026 Paris Major, Milano P1, and Valencia P1 alongside Ari Sánchez.',
+    highlightsEs: ['Top 10 Ranking FIP Femenino', 'Campeona Paris Major 2026', 'Jugadora revelación del circuito'],
+    highlightsEn: ['Top 10 Women’s FIP', '2026 Paris Major Champion', 'Breakout star of the season'],
     featuredMatches: [
       {
         id: 'cat-ustero-1',
-        tournament: 'Mexico Major 2026',
-        dateIso: '2026-11-29',
+        tournament: 'Milano P1 2026',
+        dateIso: '2026-10-18',
         round: 'F',
         category: 'Women',
         partnerId: 'sanchez',
         partnerName: 'Ariana Sánchez',
-        opponentsNames: 'G. Triay / D. Brea',
-        score: '3-6, 4-6',
-        won: false,
+        opponentsNames: 'P. Josemaría / B. González',
+        score: '7-6, 6-3',
+        won: true,
+      },
+      {
+        id: 'cat-ustero-2',
+        tournament: 'Paris Major 2026',
+        dateIso: '2026-09-13',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'sanchez',
+        partnerName: 'Ariana Sánchez',
+        opponentsNames: 'C. Fernández / M. Calvo',
+        score: '6-2, 6-0',
+        won: true,
       },
     ],
   },
@@ -918,19 +1050,19 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
       '"La Doctora" es sinónimo de regularidad, inteligencia táctica y espíritu inagotable. Un muro desde la derecha que siempre eleva el nivel en las grandes citas.',
     bioEn:
       'Known as "La Doctora," Ortega exemplifies consistency, court IQ, and relentless fighting spirit on the forehand side.',
-    highlightsEs: ['Top 6 Ranking FIP Femenino', 'Ex N.º 1 del mundo', 'Múltiple campeona Major'],
-    highlightsEn: ['Top 6 Women’s FIP', 'Former World No. 1', 'Multiple Major winner'],
+    highlightsEs: ['Top 6 Ranking FIP Femenino', 'Semifinalista Barcelona Finals 2026', 'Múltiple campeona Major'],
+    highlightsEn: ['Top 6 Women’s FIP', '2026 Barcelona Finals Semifinalist', 'Multiple Major winner'],
     featuredMatches: [
       {
         id: 'cat-ortega-1',
-        tournament: 'Dubai P1 2026',
-        dateIso: '2026-11-15',
-        round: 'SF',
+        tournament: 'Barcelona Premier Padel Finals 2026',
+        dateIso: '2026-12-13',
+        round: '3rd Place',
         category: 'Women',
         partnerId: 'araujo',
         partnerName: 'Sofia Araújo',
-        opponentsNames: 'P. Josemaría / B. González',
-        score: '5-7, 4-6',
+        opponentsNames: 'T. Icardo / C. Jensen',
+        score: '1-6, 3-6',
         won: false,
       },
     ],
@@ -948,19 +1080,19 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
       'La "Leona" portuguesa destaca por su potencia demoledora en el remate y su carácter competitivo. Lidera el crecimiento internacional del pádel femenino.',
     bioEn:
       'Portugal’s "Leona" brings booming overhead power and fearless intensity, spearheading the global rise of women’s padel.',
-    highlightsEs: ['Top 7 Ranking FIP Femenino', 'Referente de Portugal', 'Gran pegada desde el revés'],
-    highlightsEn: ['Top 7 Women’s FIP', 'Portugal’s top seed', 'Heavy backhand power'],
+    highlightsEs: ['Top 7 Ranking FIP Femenino', 'Semifinalista Barcelona Finals 2026', 'Gran pegada desde el revés'],
+    highlightsEn: ['Top 7 Women’s FIP', '2026 Barcelona Finals Semifinalist', 'Heavy backhand power'],
     featuredMatches: [
       {
         id: 'cat-araujo-1',
-        tournament: 'Dubai P1 2026',
-        dateIso: '2026-11-15',
-        round: 'SF',
+        tournament: 'Barcelona Premier Padel Finals 2026',
+        dateIso: '2026-12-13',
+        round: '3rd Place',
         category: 'Women',
         partnerId: 'ortega',
         partnerName: 'Marta Ortega',
-        opponentsNames: 'P. Josemaría / B. González',
-        score: '5-7, 4-6',
+        opponentsNames: 'T. Icardo / C. Jensen',
+        score: '1-6, 3-6',
         won: false,
       },
     ],
@@ -973,13 +1105,13 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     rankingFip: 9,
     recentTitles: 2,
     recentFinals: 5,
-    seasonWinRate: 72,
+    seasonWinRate: 73,
     bioEs:
-      'Garra valenciana y gran orden táctico desde el revés. Conquistó el 3er lugar en las Barcelona Finals 2026 junto a Claudia Jensen.',
+      'Garra valenciana y gran orden táctico desde el revés. Campeona del Bordeaux P2 y 3er lugar en las Barcelona Finals 2026 junto a Claudia Jensen.',
     bioEn:
-      'Gritty Valencian backhand player prized for tactical discipline and relentless defense. Claimed 3rd place at the 2026 Barcelona Finals with Claudia Jensen.',
-    highlightsEs: ['Top 10 Ranking FIP Femenino', '3er lugar Barcelona Finals 2026', 'Excelente defensa de cristal'],
-    highlightsEn: ['Top 10 Women’s FIP', '3rd place Barcelona Finals 2026', 'Resilient glass defense'],
+      'Gritty Valencian backhand player prized for tactical discipline and relentless defense. Won Bordeaux P2 and claimed 3rd place at the 2026 Barcelona Finals with Claudia Jensen.',
+    highlightsEs: ['Top 10 Ranking FIP Femenino', '3er lugar Barcelona Finals 2026', 'Campeona Bordeaux P2 2026'],
+    highlightsEn: ['Top 10 Women’s FIP', '3rd place Barcelona Finals 2026', '2026 Bordeaux P2 Champion'],
     featuredMatches: [
       {
         id: 'cat-icardo-1',
@@ -989,8 +1121,20 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
         category: 'Women',
         partnerId: 'jensen',
         partnerName: 'Claudia Jensen',
-        opponentsNames: 'A. Sánchez / A. Ustero',
-        score: '6-4, 7-6',
+        opponentsNames: 'M. Ortega / S. Araújo',
+        score: '6-3, 6-1',
+        won: true,
+      },
+      {
+        id: 'cat-icardo-2',
+        tournament: 'Bordeaux P2 2026',
+        dateIso: '2026-07-05',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'jensen',
+        partnerName: 'Claudia Jensen',
+        opponentsNames: 'G. Triay / D. Brea',
+        score: '6-4, 7-5',
         won: true,
       },
     ],
@@ -1003,13 +1147,13 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     rankingFip: 10,
     recentTitles: 2,
     recentFinals: 5,
-    seasonWinRate: 72,
+    seasonWinRate: 73,
     bioEs:
-      'Zurda argentina de enorme talento natural y calma competitiva. Junto a Tamara Icardo subió al podio de las Barcelona Finals 2026 en 3er lugar.',
+      'Zurda argentina de enorme talento natural y calma competitiva. Junto a Tamara Icardo ganó Bordeaux P2 y subió al podio de las Barcelona Finals 2026 en 3er lugar.',
     bioEn:
-      'Supremely gifted left-handed Argentine forehand star. Joined Tamara Icardo on the podium with a 3rd-place finish at the 2026 Barcelona Finals.',
-    highlightsEs: ['Top 10 Ranking FIP Femenino', '3er lugar Barcelona Finals 2026', 'Zurda polivalente'],
-    highlightsEn: ['Top 10 Women’s FIP', '3rd place Barcelona Finals 2026', 'Versatile lefty game'],
+      'Supremely gifted left-handed Argentine forehand star. Joined Tamara Icardo to win Bordeaux P2 and finish 3rd at the 2026 Barcelona Finals.',
+    highlightsEs: ['Top 10 Ranking FIP Femenino', '3er lugar Barcelona Finals 2026', 'Campeona Bordeaux P2 2026'],
+    highlightsEn: ['Top 10 Women’s FIP', '3rd place Barcelona Finals 2026', '2026 Bordeaux P2 Champion'],
     featuredMatches: [
       {
         id: 'cat-jensen-1',
@@ -1019,8 +1163,20 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
         category: 'Women',
         partnerId: 'icardo',
         partnerName: 'Tamara Icardo',
-        opponentsNames: 'A. Sánchez / A. Ustero',
-        score: '6-4, 7-6',
+        opponentsNames: 'M. Ortega / S. Araújo',
+        score: '6-3, 6-1',
+        won: true,
+      },
+      {
+        id: 'cat-jensen-2',
+        tournament: 'Bordeaux P2 2026',
+        dateIso: '2026-07-05',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'icardo',
+        partnerName: 'Tamara Icardo',
+        opponentsNames: 'G. Triay / D. Brea',
+        score: '6-4, 7-5',
         won: true,
       },
     ],
@@ -1030,28 +1186,40 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
     slug: 'calvo',
     position: 'backhand',
     partnerId: 'fernandez',
-    rankingFip: 14,
-    recentTitles: 1,
-    recentFinals: 3,
-    seasonWinRate: 68,
+    rankingFip: 12,
+    recentTitles: 3,
+    recentFinals: 7,
+    seasonWinRate: 76,
     bioEs:
-      'Una de las grandes promesas del pádel femenino español. Combina envergadura, volea agresiva y mucha valentía en los momentos calientes.',
+      'Una de las grandes revelaciones del circuito femenino. En 2026 conquistó London P1, Germany P2 y Dubai P1 y alcanzó la final de las Barcelona Finals junto a Claudia Fernández.',
     bioEn:
-      'Rising Spanish standout combining impressive reach, crisp volleys, and fearless shot-making under pressure.',
-    highlightsEs: ['Top 15 Ranking FIP Femenino', 'Promesa consolidada 2026', 'Potencia de revés'],
-    highlightsEn: ['Top 15 Women’s FIP', '2026 breakout contender', 'Attacking backhand style'],
+      'Breakout Spanish standout who captured London P1, Germany P2, and Dubai P1 in 2026 while reaching the Barcelona Finals championship match with Claudia Fernández.',
+    highlightsEs: ['Finalista Barcelona Finals 2026', 'Campeona Dubai P1 y London P1 2026', 'Potencia de revés'],
+    highlightsEn: ['2026 Barcelona Finals Finalist', '2026 Dubai P1 & London P1 Winner', 'Attacking backhand style'],
     featuredMatches: [
       {
         id: 'cat-calvo-1',
-        tournament: 'Milan P1 2026',
-        dateIso: '2026-11-08',
-        round: 'SF',
+        tournament: 'Barcelona Premier Padel Finals 2026',
+        dateIso: '2026-12-13',
+        round: 'F',
         category: 'Women',
         partnerId: 'fernandez',
         partnerName: 'Claudia Fernández',
         opponentsNames: 'P. Josemaría / B. González',
-        score: '3-6, 6-7',
+        score: '4-6, 2-6',
         won: false,
+      },
+      {
+        id: 'cat-calvo-2',
+        tournament: 'Dubai P1 2026',
+        dateIso: '2026-11-15',
+        round: 'F',
+        category: 'Women',
+        partnerId: 'fernandez',
+        partnerName: 'Claudia Fernández',
+        opponentsNames: 'P. Josemaría / B. González',
+        score: '6-4, 7-5',
+        won: true,
       },
     ],
   },
@@ -1068,12 +1236,12 @@ export const STATIC_PLAYER_PROFILES: Record<string, ExtendedPlayerCatalogEntry> 
       'Trabajo silencioso, reflejos felinos y colocación milimétrica desde el drive brasileño. Un pilar defensivo que hace brillar a cualquier pegador.',
     bioEn:
       'Silent workhorse from Brazil prized for cat-like reflexes, sharp placement, and rock-solid forehand support beside big hitters.',
-    highlightsEs: ['Top 15 Ranking FIP', 'N.º 1 de Brasil', 'Gran precisión en globos'],
-    highlightsEn: ['Top 15 FIP Ranking', 'Brazil’s No. 1', 'Surgical lob control'],
+    highlightsEs: ['Top 15 Ranking FIP', 'N.º 1 de Brasil', 'Finalista Buenos Aires P1 2025'],
+    highlightsEn: ['Top 15 FIP Ranking', 'Brazil’s No. 1', '2025 Buenos Aires P1 Finalist'],
     featuredMatches: [
       {
         id: 'cat-bergamini-1',
-        tournament: 'Madrid P1 2026',
+        tournament: 'Comunidad De Madrid P1 2026',
         dateIso: '2026-09-06',
         round: 'QF',
         category: 'Men',
@@ -1255,10 +1423,12 @@ const TOURNAMENT_STOP_ALIASES: Array<{ pattern: RegExp; key: string; display: st
   { pattern: /\b(qatar|doha)\b/, key: 'qatar-major', display: 'Qatar Major' },
   { pattern: /\b(italy|italia|roma|rome)\b/, key: 'italy-major', display: 'Italy Major' },
   { pattern: /\b(paris|roland garros)\b/, key: 'paris-major', display: 'Paris Major' },
-  { pattern: /\b(mexico|acapulco)\b/, key: 'mexico-major', display: 'Mexico Major' },
+  { pattern: /\bacapulco\b.*\bp1\b|\bp1\b.*\bacapulco\b/, key: 'acapulco-p1', display: 'Acapulco P1' },
+  { pattern: /\b(mexico|acapulco|monterrey)\b/, key: 'mexico-major', display: 'Mexico Major' },
   { pattern: /\b(kuwait)\b/, key: 'kuwait-major', display: 'Kuwait Major' },
   { pattern: /\b(milan|milano)\b/, key: 'milano-p1', display: 'Milano P1' },
   { pattern: /\b(madrid)\b/, key: 'madrid-p1', display: 'Comunidad De Madrid P1' },
+  { pattern: /\b(tarragona)\b/, key: 'tarragona-p1', display: 'Cupra Costa Daurada Tarragona P1' },
   { pattern: /\b(malaga)\b/, key: 'malaga-p1', display: 'Andalucia Malaga P1' },
   { pattern: /\b(riyadh|riad)\b/, key: 'riyadh-p1', display: 'Riyadh Season P1' },
   { pattern: /\b(dubai)\b/, key: 'dubai-p1', display: 'Dubai P1' },
@@ -1282,7 +1452,7 @@ const TOURNAMENT_STOP_ALIASES: Array<{ pattern: RegExp; key: string; display: st
   { pattern: /\b(cancun)\b/, key: 'cancun-p2', display: 'Cancún P2' },
   { pattern: /\b(finland|finlandia|nokia)\b/, key: 'finland-p2', display: 'Finland P2' },
   { pattern: /\b(sevilla|seville)\b/, key: 'sevilla-p2', display: 'Sevilla P2' },
-  { pattern: /\b(genova|genoa)\b/, key: 'genova-p2', display: 'Genova P2' },
+  { pattern: /\b(genova|genoa)\b/, key: 'genoa-p2', display: 'Genoa P2' },
   { pattern: /\b(puerto cabello|venezuela)\b/, key: 'puerto-cabello-p2', display: 'Puerto Cabello P2' },
   { pattern: /\b(durban)\b/, key: 'durban-p1', display: 'Durban P1' },
 ];
@@ -1559,10 +1729,10 @@ export function resolvePlayerProfile(
     : `Professional competitor on the Premier Padel Tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Explore recent activity, statistics, and results recorded this season.`;
 
   const recentTitlesDynamic = completed.filter(
-    (m) => m.won && /^f(inal)?$/i.test(m.round.trim())
+    (m) => m.won && getRoundRank(m.round) === 100
   ).length;
   const recentFinalsDynamic = completed.filter(
-    (m) => /^f(inal)?$/i.test(m.round.trim())
+    (m) => getRoundRank(m.round) === 100
   ).length;
 
   return {
@@ -1597,3 +1767,73 @@ export function resolvePlayerProfile(
     matches: mergedHistory,
   };
 }
+
+export type TournamentPlacementKey =
+  | 'champion'
+  | 'runnerUp'
+  | 'thirdPlace'
+  | 'fourthPlace'
+  | 'semifinals'
+  | 'quarterfinals'
+  | 'r16'
+  | 'r32'
+  | 'r64'
+  | 'qualifiers'
+  | 'groupStage'
+  | 'inProgress'
+  | 'scheduled';
+
+export type PlacementTone = 'gold' | 'silver' | 'bronze' | 'accent' | 'neutral';
+
+export interface TournamentPlacementInfo {
+  key: TournamentPlacementKey;
+  tone: PlacementTone;
+}
+
+/**
+ * Automatically computes the tournament placement / round reached for any player
+ * from the latest match played at that stop (round + won + status).
+ */
+export function resolveTournamentPlacement(
+  match: Pick<PlayerHistoryMatch, 'round' | 'won' | 'status'>
+): TournamentPlacementInfo {
+  if (match.status === 'LIVE') {
+    return { key: 'inProgress', tone: 'accent' };
+  }
+  if (match.status === 'UPCOMING') {
+    return { key: 'scheduled', tone: 'neutral' };
+  }
+
+  const rank = getRoundRank(match.round);
+
+  if (rank === 100) {
+    return match.won ? { key: 'champion', tone: 'gold' } : { key: 'runnerUp', tone: 'silver' };
+  }
+  if (rank === 90) {
+    return match.won ? { key: 'thirdPlace', tone: 'bronze' } : { key: 'fourthPlace', tone: 'neutral' };
+  }
+  if (rank === 80) {
+    return match.won ? { key: 'runnerUp', tone: 'silver' } : { key: 'semifinals', tone: 'neutral' };
+  }
+  if (rank === 70) {
+    return match.won ? { key: 'semifinals', tone: 'neutral' } : { key: 'quarterfinals', tone: 'neutral' };
+  }
+  if (rank === 60) {
+    return match.won ? { key: 'quarterfinals', tone: 'neutral' } : { key: 'r16', tone: 'neutral' };
+  }
+  if (rank === 50) {
+    return match.won ? { key: 'r16', tone: 'neutral' } : { key: 'r32', tone: 'neutral' };
+  }
+  if (rank === 40) {
+    return match.won ? { key: 'r32', tone: 'neutral' } : { key: 'r64', tone: 'neutral' };
+  }
+  if (rank === 20) {
+    return match.won ? { key: 'r32', tone: 'neutral' } : { key: 'qualifiers', tone: 'neutral' };
+  }
+  if (rank === 10) {
+    return { key: 'groupStage', tone: 'neutral' };
+  }
+
+  return match.won ? { key: 'r16', tone: 'neutral' } : { key: 'r32', tone: 'neutral' };
+}
+
