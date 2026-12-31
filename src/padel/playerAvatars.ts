@@ -22,6 +22,12 @@ export const GENERATED_PLAYER_CARICATURES: Record<string, string> = {
   chingotto: '/src/assets/images/caricature_chingotto_1798735393785.jpg',
   sanchez: '/src/assets/images/caricature_sanchez_1798735394910.jpg',
   josemaria: '/src/assets/images/caricature_josemaria_1798735396132.jpg',
+  triay: '/src/assets/images/caricature_triay_1798736332225.jpg',
+  fernandez: '/src/assets/images/caricature_fernandez_1798736333376.jpg',
+  lebron: '/src/assets/images/caricature_lebron_1798736334187.jpg',
+  stupaczuk: '/src/assets/images/caricature_stupaczuk_1798736333991.jpg',
+  bgonzalez: '/src/assets/images/caricature_bgonzalez_1798736334355.jpg',
+  navarro: '/src/assets/images/caricature_navarro_1798736335073.jpg',
 };
 
 /**

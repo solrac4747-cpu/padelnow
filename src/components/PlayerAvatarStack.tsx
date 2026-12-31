@@ -82,7 +82,7 @@ export const PlayerAvatarCircle: React.FC<{
   return (
     <div
       title={`${player.name} (${player.country})`}
-      className={`relative shrink-0 overflow-hidden rounded-full bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-900 ${sizeClass} ${ringClass}`}
+      className={`relative shrink-0 overflow-hidden rounded-full bg-[#090B10] ${sizeClass} ${ringClass}`}
       style={style}
     >
       {showImage ? (
@@ -92,7 +92,7 @@ export const PlayerAvatarCircle: React.FC<{
           referrerPolicy="no-referrer"
           loading="lazy"
           onError={() => setFailed(true)}
-          className="h-full w-full object-cover object-top"
+          className="h-full w-full scale-[1.03] object-cover object-top"
         />
       ) : (
         <PlayerMedallionFallback player={player} textClass={textClass} />
