@@ -341,6 +341,13 @@ export const TRANSLATIONS = {
     'player.resultLoss': 'Derrota',
     'player.openMatch': 'Ver partido',
     'player.viewProfile': 'Ver perfil',
+    'player.equipmentTitle': 'Equipamiento',
+    'player.currentRacket': 'Pala actual',
+    'player.previousRackets': 'Palas anteriores',
+    'player.racketUnavailable': 'Información de pala no disponible',
+    'player.racketBrand': 'Marca',
+    'player.allSeasons': 'Todas',
+    'player.historyLatestRoundNote': '1 registro por torneo (última ronda disputada) · Temporadas 2022–2026.',
   },
   en: {
     // Common
@@ -660,6 +667,13 @@ export const TRANSLATIONS = {
     'player.resultLoss': 'Loss',
     'player.openMatch': 'Open match',
     'player.viewProfile': 'View profile',
+    'player.equipmentTitle': 'Equipment',
+    'player.currentRacket': 'Current racket',
+    'player.previousRackets': 'Previous rackets',
+    'player.racketUnavailable': 'Racket info unavailable',
+    'player.racketBrand': 'Brand',
+    'player.allSeasons': 'All',
+    'player.historyLatestRoundNote': '1 record per tournament (latest round played) · Seasons 2022–2026.',
   },
 } as const;
 

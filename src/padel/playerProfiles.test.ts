@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  getRoundRank,
+  normalizeTournamentAliasKey,
   resolvePairPlayersForLinks,
   resolvePlayerProfile,
   slugifyPlayerName,
@@ -67,7 +69,7 @@ function makeMockMatch(overrides: Partial<PadelMatch>): PadelMatch {
   };
 }
 
-test('STATIC_PLAYER_PROFILES includes all requested Premier Padel circuit stars', () => {
+test('STATIC_PLAYER_PROFILES includes all requested Premier Padel circuit stars with rackets', () => {
   const required = [
     'tapia',
     'coello',
@@ -96,18 +98,43 @@ test('STATIC_PLAYER_PROFILES includes all requested Premier Padel circuit stars'
     assert.ok(STATIC_PLAYER_PROFILES[id].rankingFip > 0);
   }
 
-  // Verify Barcelona Finals 2026 podium consistency
-  const galan = STATIC_PLAYER_PROFILES.galan;
-  assert.ok(galan.featuredMatches.some((m) => m.round === '3rd Place' && m.won));
-  const lebron = STATIC_PLAYER_PROFILES.lebron;
-  assert.ok(lebron.featuredMatches.some((m) => m.round === 'F' && m.won));
-  const josemaria = STATIC_PLAYER_PROFILES.josemaria;
-  assert.ok(josemaria.featuredMatches.some((m) => m.round === 'F' && m.won));
-  const icardo = STATIC_PLAYER_PROFILES.icardo;
-  assert.ok(icardo.featuredMatches.some((m) => m.round === '3rd Place' && m.won));
+  // Verify Barcelona Finals 2026 podium consistency & rackets in resolved profiles
+  const galan = resolvePlayerProfile('galan', []);
+  assert.ok(galan.rackets?.currentRacket.includes('Adidas Metalbone'));
+  assert.ok((galan.rackets?.previousRackets.length ?? 0) >= 3);
+  assert.ok(galan.seasons.includes('2026') && galan.seasons.includes('2022'));
+  assert.ok(galan.matches.some((m) => m.tournamentKey === 'finals-2026' && m.round === '3rd Place' && m.won));
+
+  const lebron = resolvePlayerProfile('lebron', []);
+  assert.ok(lebron.rackets?.currentRacket.includes('Babolat Technical Viper'));
+  assert.ok(lebron.matches.some((m) => m.tournamentKey === 'finals-2026' && m.round === 'F' && m.won));
+
+  const josemaria = resolvePlayerProfile('josemaria', []);
+  assert.ok(josemaria.matches.some((m) => m.tournamentKey === 'finals-2026' && m.round === 'F' && m.won));
+
+  const icardo = resolvePlayerProfile('icardo', []);
+  assert.ok(icardo.matches.some((m) => m.tournamentKey === 'finals-2026' && m.round === '3rd Place' && m.won));
 });
 
-test('resolvePlayerProfile merges live app matches with catalog, deduplicates, and prioritizes LIVE first', () => {
+test('getRoundRank and normalizeTournamentAliasKey normalize aliases and rank rounds accurately', () => {
+  assert.ok(getRoundRank('Final') > getRoundRank('3rd Place'));
+  assert.ok(getRoundRank('3rd Place') > getRoundRank('SF'));
+  assert.ok(getRoundRank('SF') > getRoundRank('QF'));
+  assert.ok(getRoundRank('QF') > getRoundRank('R16'));
+  assert.ok(getRoundRank('R16') > getRoundRank('R32'));
+  assert.ok(getRoundRank('R32') > getRoundRank('Previa'));
+
+  const finalsAliasA = normalizeTournamentAliasKey('Premier Padel Finals', '2026-12-13');
+  const finalsAliasB = normalizeTournamentAliasKey('Barcelona Premier Padel Finals 2026', '2026-12-13');
+  assert.equal(finalsAliasA.key, finalsAliasB.key);
+  assert.equal(finalsAliasA.season, '2026');
+
+  const milanAliasA = normalizeTournamentAliasKey('Milano P1', '2026-10-18');
+  const milanAliasB = normalizeTournamentAliasKey('Milan P1 2026', '2026-10-18');
+  assert.equal(milanAliasA.key, milanAliasB.key);
+});
+
+test('resolvePlayerProfile keeps strictly 1 latest round per tournament and preserves inAppMatchId', () => {
   const liveMatch = makeMockMatch({
     id: 'live-1',
     tournament: 'Abu Dhabi P1 2027',
@@ -116,71 +143,79 @@ test('resolvePlayerProfile merges live app matches with catalog, deduplicates, a
     winner: undefined,
     startTimestamp: Date.parse('2027-02-18T14:00:00Z'),
   });
-  const duplicateFinal = makeMockMatch({
-    id: 'app-barca-f',
+  const barcaSf = makeMockMatch({
+    id: 'app-barca-sf',
     tournament: 'Barcelona Premier Padel Finals 2026',
+    round: 'SF',
+    status: 'FINAL',
+    winner: 'A',
+    startTimestamp: Date.parse('2026-12-12T17:00:00Z'),
+  });
+  const barcaFinal = makeMockMatch({
+    id: 'app-barca-f',
+    tournament: 'Premier Padel Finals',
     round: 'F',
     status: 'FINAL',
     winner: 'A',
+    startTimestamp: Date.parse('2026-12-13T17:00:00Z'),
   });
 
-  const resolved = resolvePlayerProfile('lebron', [duplicateFinal, liveMatch]);
+  const resolved = resolvePlayerProfile('lebron', [barcaSf, barcaFinal, liveMatch]);
   assert.equal(resolved.isExtendedCatalog, true);
   assert.equal(resolved.position, 'forehand');
   assert.equal(resolved.partner?.id, 'augsburger');
   assert.equal(resolved.matches[0].status, 'LIVE');
   assert.equal(resolved.matches[0].inAppMatchId, 'live-1');
 
-  // Barcelona Finals F should appear only once (app match overrides catalog duplicate)
-  const barcaFinals = resolved.matches.filter(
-    (m) => m.tournament.includes('Barcelona') && m.round === 'F'
-  );
-  assert.equal(barcaFinals.length, 1);
-  assert.equal(barcaFinals[0].source, 'app');
-  assert.equal(barcaFinals[0].won, true);
+  // Barcelona Finals 2026 must appear EXACTLY ONCE with the Final (not SF)
+  const barcaEntries = resolved.matches.filter((m) => m.tournamentKey === 'finals-2026');
+  assert.equal(barcaEntries.length, 1);
+  assert.equal(barcaEntries[0].round, 'F');
+  assert.equal(barcaEntries[0].won, true);
+  assert.equal(barcaEntries[0].inAppMatchId, 'app-barca-f');
+
+  // Check global uniqueness across all tournamentKey entries
+  const keys = resolved.matches.map((m) => m.tournamentKey);
+  assert.equal(new Set(keys).size, keys.length);
 });
 
-test('resolvePlayerProfile dynamically generates profile for unknown players without errors', () => {
-  const customMatch = makeMockMatch({
-    id: 'custom-1',
+test('resolvePlayerProfile dynamically generates profile with null rackets and 1 record per stop for unknown players', () => {
+  const customSf = makeMockMatch({
+    id: 'custom-sf',
+    tournament: 'Santiago P1 2027',
+    round: 'SF',
+    category: 'Men',
+    status: 'FINAL',
+    winner: 'B',
+    startTimestamp: Date.parse('2027-03-29T17:00:00Z'),
+    teamA: { id: 'pair-a', names: 'J. Doe / R. Roe', shortCode: 'DOE/ROE', countries: 'CHI · PAR', seed: 8 },
+    teamB: { id: 'pair-b', names: 'L. Vega / M. Soler', shortCode: 'VEG/SOL', countries: 'ARG · ESP', seed: 12 },
+  });
+  const customFinal = makeMockMatch({
+    id: 'custom-f',
     tournament: 'Santiago P1 2027',
     round: 'F',
     category: 'Men',
     status: 'FINAL',
     winner: 'B',
-    teamA: {
-      id: 'pair-a',
-      names: 'J. Doe / R. Roe',
-      shortCode: 'DOE/ROE',
-      countries: 'CHI · PAR',
-      seed: 8,
-    },
-    teamB: {
-      id: 'pair-b',
-      names: 'L. Vega / M. Soler',
-      shortCode: 'VEG/SOL',
-      countries: 'ARG · ESP',
-      seed: 12,
-    },
-    sets: [
-      { teamA: 4, teamB: 6 },
-      { teamA: 3, teamB: 6 },
-    ],
+    startTimestamp: Date.parse('2027-03-30T17:00:00Z'),
+    teamA: { id: 'pair-a', names: 'J. Doe / R. Roe', shortCode: 'DOE/ROE', countries: 'CHI · PAR', seed: 8 },
+    teamB: { id: 'pair-b', names: 'L. Vega / M. Soler', shortCode: 'VEG/SOL', countries: 'ARG · ESP', seed: 12 },
+    sets: [{ teamA: 4, teamB: 6 }, { teamA: 3, teamB: 6 }],
   });
 
   const slug = slugifyPlayerName('M. Soler');
-  const resolved = resolvePlayerProfile(slug, [customMatch], 'M. Soler');
+  const resolved = resolvePlayerProfile(slug, [customSf, customFinal], 'M. Soler');
 
   assert.equal(resolved.isExtendedCatalog, false);
+  assert.equal(resolved.rackets, null);
   assert.equal(resolved.name, 'M. Soler');
   assert.equal(resolved.partner?.name, 'L. Vega');
-  assert.equal(resolved.winsCount, 1);
-  assert.equal(resolved.lossesCount, 0);
-  assert.equal(resolved.seasonWinRate, 100);
-  assert.equal(resolved.recentTitles, 1);
-  assert.equal(resolved.recentFinals, 1);
   assert.equal(resolved.matches.length, 1);
+  assert.equal(resolved.matches[0].round, 'F');
   assert.equal(resolved.matches[0].won, true);
+  assert.equal(resolved.winsCount, 1);
+  assert.equal(resolved.seasonWinRate, 100);
 });
 
 test('resolvePairPlayersForLinks splits canonical and uncatalogued pairs cleanly', () => {

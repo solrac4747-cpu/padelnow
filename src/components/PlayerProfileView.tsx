@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
   CalendarDays,
   ChevronRight,
+  History,
   MapPin,
   Star,
   TrendingUp,
@@ -27,6 +28,27 @@ interface PlayerProfileViewProps {
   onSelectPlayer: (slug: string, displayName: string) => void;
   onFocusMatch: (matchId: string) => void;
 }
+
+const PadelRacketIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M12 2.5c3.4 0 5.5 2.7 5.5 6.4 0 3.3-1.8 6.1-4.2 6.8l-.6 2.3h-1.4l-.6-2.3c-2.4-.7-4.2-3.5-4.2-6.8C6.5 5.2 8.6 2.5 12 2.5Z" />
+    <path d="M10.8 18h2.4l.3 3.5h-3z" />
+    <circle cx="10.4" cy="7.5" r="0.6" fill="currentColor" stroke="none" />
+    <circle cx="13.6" cy="7.5" r="0.6" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="10" r="0.6" fill="currentColor" stroke="none" />
+    <circle cx="10.4" cy="12" r="0.6" fill="currentColor" stroke="none" />
+    <circle cx="13.6" cy="12" r="0.6" fill="currentColor" stroke="none" />
+  </svg>
+);
 
 function formatHistoryDate(dateIso: string, lang: 'es' | 'en'): string {
   const ts = Date.parse(`${dateIso}T12:00:00Z`);
@@ -55,11 +77,22 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
   onFocusMatch,
 }) => {
   const { lang, t } = useLanguage();
+  const [selectedSeason, setSelectedSeason] = useState<string>('ALL');
 
   const profile = useMemo(
     () => resolvePlayerProfile(playerSlug, matches, playerNameHint),
     [playerSlug, matches, playerNameHint]
   );
+
+  // Reset season filter when switching between players
+  useEffect(() => {
+    setSelectedSeason('ALL');
+  }, [playerSlug]);
+
+  const visibleHistory = useMemo(() => {
+    if (selectedSeason === 'ALL') return profile.matches;
+    return profile.matches.filter((m) => m.season === selectedSeason);
+  }, [profile.matches, selectedSeason]);
 
   const isFavorite = favoritePlayerIds.includes(profile.id);
   const countryLabel = lang === 'es' ? profile.countryNameEs : profile.countryNameEn;
@@ -104,7 +137,6 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
         aria-label={t('player.profileHeader')}
         className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:p-7"
       >
-        {/* Subtle top accent glow matching player color in dark mode */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-sky-500 to-emerald-500 dark:from-[#C8F135] dark:via-emerald-400 dark:to-transparent"
@@ -164,6 +196,23 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
                   </button>
                 </div>
               )}
+
+              {/* Featured Current Racket in Header */}
+              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-500 dark:text-slate-400">
+                  <PadelRacketIcon className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-[#C8F135]" />
+                  {t('player.currentRacket')}:
+                </span>
+                {profile.rackets ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-bold text-slate-900 dark:border-[#C8F135]/40 dark:bg-[#C8F135]/10 dark:text-[#C8F135]">
+                    {profile.rackets.currentRacket}
+                  </span>
+                ) : (
+                  <span className="font-medium text-slate-400 dark:text-slate-500">
+                    {t('player.racketUnavailable')}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -247,42 +296,121 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
         </div>
       </section>
 
-      {/* Bio / Playing Style */}
-      <section
-        aria-label={t('player.bioTitle')}
-        className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#121620] sm:p-6"
-      >
-        <h2 className="font-display text-xl font-bold text-slate-950 dark:text-white">
-          {t('player.bioTitle')}
-        </h2>
-        <p className="mt-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-          {bioText}
-        </p>
-        {!profile.isExtendedCatalog && (
-          <p className="mt-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            {t('player.dynamicProfileNote')}
+      {/* Bio + Racket Equipment Row */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <section
+          aria-label={t('player.bioTitle')}
+          className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#121620] sm:p-6 lg:col-span-7"
+        >
+          <h2 className="font-display text-xl font-bold text-slate-950 dark:text-white">
+            {t('player.bioTitle')}
+          </h2>
+          <p className="mt-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+            {bioText}
           </p>
-        )}
-      </section>
+          {!profile.isExtendedCatalog && (
+            <p className="mt-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {t('player.dynamicProfileNote')}
+            </p>
+          )}
+        </section>
 
-      {/* Match History */}
+        {/* Compact Previous Rackets / Equipment History Section */}
+        <section
+          aria-label={t('player.previousRackets')}
+          className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#121620] sm:p-6 lg:col-span-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-950 dark:text-white">
+              <History className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+              {t('player.previousRackets')}
+            </h2>
+            {profile.rackets && (
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {profile.rackets.brand}
+              </span>
+            )}
+          </div>
+
+          {profile.rackets ? (
+            <div className="mt-3 divide-y divide-slate-200 dark:divide-slate-800/80">
+              {profile.rackets.previousRackets.map((entry) => (
+                <div
+                  key={`${entry.season}-${entry.model}`}
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
+                >
+                  <span className="font-mono-tabular text-xs font-extrabold text-emerald-700 dark:text-[#C8F135] shrink-0">
+                    {entry.season}
+                  </span>
+                  <span className="truncate text-right text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    {entry.model}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-[#090B10] dark:text-slate-400">
+              <PadelRacketIcon className="mb-1.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+              {t('player.racketUnavailable')}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Career Match History (1 latest record per tournament stop) */}
       <section
         aria-label={t('player.historyTitle')}
         className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#121620]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-xl font-bold text-slate-950 dark:text-white">
-              {t('player.historyTitle')} ({profile.matches.length})
+            <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-950 dark:text-white">
+              <CalendarDays className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+              {t('player.historyTitle')} ({visibleHistory.length})
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {t('player.historySubtitle')}
+              {t('player.historyLatestRoundNote')}
             </p>
           </div>
-          <CalendarDays className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+
+          {profile.seasons.length > 1 && (
+            <div
+              role="group"
+              aria-label={lang === 'es' ? 'Filtrar por temporada' : 'Filter by season'}
+              className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-[#090B10]"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedSeason('ALL')}
+                aria-pressed={selectedSeason === 'ALL'}
+                className={`min-h-[32px] rounded-md px-2.5 py-1 text-[11px] font-bold transition whitespace-nowrap ${
+                  selectedSeason === 'ALL'
+                    ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                    : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                {t('player.allSeasons')}
+              </button>
+              {profile.seasons.map((season) => (
+                <button
+                  key={season}
+                  type="button"
+                  onClick={() => setSelectedSeason(season)}
+                  aria-pressed={selectedSeason === season}
+                  className={`min-h-[32px] rounded-md px-2.5 py-1 font-mono-tabular text-[11px] font-bold transition whitespace-nowrap ${
+                    selectedSeason === season
+                      ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                      : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  {season}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {profile.matches.length === 0 ? (
+        {visibleHistory.length === 0 ? (
           <div className="p-8 text-center">
             <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
               {t('player.noMatchesTitle')}
@@ -293,7 +421,7 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
           </div>
         ) : (
           <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
-            {profile.matches.map((match) => {
+            {visibleHistory.map((match) => {
               const badgeClass =
                 match.status === 'LIVE'
                   ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-[#C8F135]/50 dark:bg-[#C8F135]/20 dark:text-[#C8F135]'
@@ -324,11 +452,16 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
                       >
                         {badgeLabel}
                       </span>
+                      <span className="font-mono-tabular font-bold text-slate-500 dark:text-slate-400">
+                        {match.season}
+                      </span>
                       <span className="font-semibold text-slate-700 dark:text-slate-200">
                         {match.tournament}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{match.round}</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        {match.round}
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-tabular">{formatHistoryDate(match.dateIso, lang)}</span>
                     </div>

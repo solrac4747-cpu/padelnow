@@ -1,11 +1,21 @@
+import {
+  STATIC_PLAYER_CAREER_HISTORY,
+  STATIC_PLAYER_RACKETS,
+  type PlayerRacketCatalogEntry,
+} from './playerCareerData.ts';
 import { PLAYER_PROFILES, resolvePairPlayers } from './players.ts';
+import { STATIC_OFFICIAL_TOURNAMENTS } from './staticCatalog.ts';
 import type { PadelMatch, PlayerPair, PlayerProfile, TourCategory } from './types.ts';
 
 export type CourtPosition = 'backhand' | 'forehand';
 
+export type { PlayerRacketCatalogEntry, PreviousRacketEntry } from './playerCareerData.ts';
+
 export interface PlayerHistoryMatch {
   id: string;
   tournament: string;
+  tournamentKey: string;
+  season: string; // YYYY
   dateIso: string; // YYYY-MM-DD for chronological sorting (newest first)
   round: string;
   category: TourCategory;
@@ -81,6 +91,8 @@ export interface ResolvedPlayerProfile {
   highlightsEs: string[];
   highlightsEn: string[];
   isExtendedCatalog: boolean;
+  rackets: PlayerRacketCatalogEntry | null;
+  seasons: string[];
   matches: PlayerHistoryMatch[];
 }
 
@@ -1217,9 +1229,161 @@ function buildPartnerSummary(
 }
 
 /**
+ * Returns numeric rank for a tournament round so deduplication always keeps
+ * the latest/highest round played by the player in each stop:
+ * Final > 3rd Place > Semifinal > Quarterfinal > R16 > R32 > R64 > Previa > Group.
+ */
+export function getRoundRank(round: string): number {
+  const norm = normalizeMatchToken(round);
+  if (!norm) return 0;
+
+  if (/\b(3rd|third|3er|tercer|bronze|bronce)\b/.test(norm)) return 90;
+  if (/\b(sf|semi|semifinal|semifinals|semifinales)\b/.test(norm)) return 80;
+  if (/\b(qf|quarter|quarterfinal|quarterfinals|cuartos)\b/.test(norm)) return 70;
+  if (/\b(r16|octavos|round of 16|1 8|last 16)\b/.test(norm)) return 60;
+  if (/\b(r32|dieciseisavos|round of 32|1 16|last 32)\b/.test(norm)) return 50;
+  if (/\b(r64|round of 64|1 32|last 64)\b/.test(norm)) return 40;
+  if (/\b(previa|qualy|qualifying|qualif|qr|q1|q2|q3)\b/.test(norm)) return 20;
+  if (/\b(rr|group|grupo|fase de grupos)\b/.test(norm)) return 10;
+  if (/^f$/.test(norm) || /\b(final|finals|finales)\b/.test(norm)) return 100;
+
+  return 30;
+}
+
+const TOURNAMENT_STOP_ALIASES: Array<{ pattern: RegExp; key: string; display: string }> = [
+  { pattern: /\b(finals|tour finals|barcelona finals|master final)\b/, key: 'finals', display: 'Premier Padel Finals' },
+  { pattern: /\b(qatar|doha)\b/, key: 'qatar-major', display: 'Qatar Major' },
+  { pattern: /\b(italy|italia|roma|rome)\b/, key: 'italy-major', display: 'Italy Major' },
+  { pattern: /\b(paris|roland garros)\b/, key: 'paris-major', display: 'Paris Major' },
+  { pattern: /\b(mexico|acapulco)\b/, key: 'mexico-major', display: 'Mexico Major' },
+  { pattern: /\b(kuwait)\b/, key: 'kuwait-major', display: 'Kuwait Major' },
+  { pattern: /\b(milan|milano)\b/, key: 'milano-p1', display: 'Milano P1' },
+  { pattern: /\b(madrid)\b/, key: 'madrid-p1', display: 'Comunidad De Madrid P1' },
+  { pattern: /\b(malaga)\b/, key: 'malaga-p1', display: 'Andalucia Malaga P1' },
+  { pattern: /\b(riyadh|riad)\b/, key: 'riyadh-p1', display: 'Riyadh Season P1' },
+  { pattern: /\b(dubai)\b/, key: 'dubai-p1', display: 'Dubai P1' },
+  { pattern: /\b(miami)\b/, key: 'miami-p1', display: 'Miami P1' },
+  { pattern: /\b(abu dhabi)\b/, key: 'abu-dhabi-p1', display: 'Abu Dhabi P1' },
+  { pattern: /\b(buenos aires)\b/, key: 'buenos-aires-p1', display: 'Buenos Aires P1' },
+  { pattern: /\b(mendoza)\b/, key: 'mendoza-p1', display: 'Mendoza P1' },
+  { pattern: /\b(mar del plata)\b/, key: 'mar-del-plata-p1', display: 'Mar del Plata P1' },
+  { pattern: /\b(santiago)\b/, key: 'santiago-p1', display: 'Santiago P1' },
+  { pattern: /\b(london|londres)\b/, key: 'london-p1', display: 'London P1' },
+  { pattern: /\b(pretoria)\b/, key: 'pretoria-p1', display: 'Pretoria P1' },
+  { pattern: /\b(valencia)\b/, key: 'valencia-p1', display: 'Valencia P1' },
+  { pattern: /\b(rotterdam)\b/, key: 'rotterdam-p2', display: 'Rotterdam P2' },
+  { pattern: /\b(germany|dusseldorf)\b/, key: 'germany-p2', display: 'Germany P2' },
+  { pattern: /\b(newgiza|new giza|giza|egypt|egipto)\b/, key: 'newgiza-p2', display: 'Newgiza P2' },
+  { pattern: /\b(brussels|bruselas)\b/, key: 'brussels-p2', display: 'Brussels P2' },
+  { pattern: /\b(asuncion)\b/, key: 'asuncion-p2', display: 'Asunción P2' },
+  { pattern: /\b(valladolid)\b/, key: 'valladolid-p2', display: 'Valladolid P2' },
+  { pattern: /\b(bordeaux|burdeos)\b/, key: 'bordeaux-p2', display: 'Bordeaux P2' },
+  { pattern: /\b(gijon)\b/, key: 'gijon-p2', display: 'Gijón P2' },
+  { pattern: /\b(cancun)\b/, key: 'cancun-p2', display: 'Cancún P2' },
+  { pattern: /\b(finland|finlandia|nokia)\b/, key: 'finland-p2', display: 'Finland P2' },
+  { pattern: /\b(sevilla|seville)\b/, key: 'sevilla-p2', display: 'Sevilla P2' },
+  { pattern: /\b(genova|genoa)\b/, key: 'genova-p2', display: 'Genova P2' },
+  { pattern: /\b(puerto cabello|venezuela)\b/, key: 'puerto-cabello-p2', display: 'Puerto Cabello P2' },
+  { pattern: /\b(durban)\b/, key: 'durban-p1', display: 'Durban P1' },
+];
+
+function extractYearFromTournament(name: string, dateIso: string): string {
+  const isoMatch = /^(\d{4})-/.exec(dateIso || '');
+  if (isoMatch) return isoMatch[1];
+  const nameMatch = /\b(20\d{2})\b/.exec(name || '');
+  if (nameMatch) return nameMatch[1];
+  return '2026';
+}
+
+/**
+ * Normalizes tournament names & aliases (e.g. "Barcelona Premier Padel Finals 2026"
+ * and "Premier Padel Finals" in Dec 2026) and cross-references STATIC_OFFICIAL_TOURNAMENTS
+ * so every stop+year maps to exactly one canonical key.
+ */
+export function normalizeTournamentAliasKey(
+  rawName: string,
+  dateIso: string
+): { key: string; season: string; canonicalName: string } {
+  const season = extractYearFromTournament(rawName, dateIso);
+  const norm = normalizeMatchToken(rawName)
+    .replace(/\b20\d{2}\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Check explicit alias dictionary first
+  for (const alias of TOURNAMENT_STOP_ALIASES) {
+    if (alias.pattern.test(norm)) {
+      return {
+        key: `${alias.key}-${season}`,
+        season,
+        canonicalName: rawName.replace(/\s*\b20\d{2}\b\s*/g, ' ').replace(/\s+/g, ' ').trim() || alias.display,
+      };
+    }
+  }
+
+  // Cross-reference STATIC_OFFICIAL_TOURNAMENTS by date window (+-3 days)
+  const ts = Date.parse(`${dateIso}T12:00:00Z`);
+  if (Number.isFinite(ts)) {
+    const windowMs = 3 * 86400 * 1000;
+    const matchedStop = STATIC_OFFICIAL_TOURNAMENTS.find((stop) => {
+      const startMs = Date.parse(stop.startDateUtc);
+      const endMs = Date.parse(stop.endDateUtc) + 24 * 3600 * 1000;
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return false;
+      return ts >= startMs - windowMs && ts <= endMs + windowMs;
+    });
+    if (matchedStop) {
+      const stopSeason = matchedStop.year ? String(matchedStop.year) : season;
+      return {
+        key: `${slugifyPlayerName(matchedStop.name)}-${stopSeason}`,
+        season: stopSeason,
+        canonicalName: matchedStop.name,
+      };
+    }
+  }
+
+  // Generic normalized fallback stripping sponsor/tour noise words
+  const cleaned = norm
+    .replace(/\b(premier padel|cupra|season|comunidad de|andalucia|qatar airways|bnl|greenweez|oysho|motorola|betclic|gnp|tour|open)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const baseKey = slugifyPlayerName(cleaned || norm || 'tournament');
+  return {
+    key: `${baseKey}-${season}`,
+    season,
+    canonicalName: rawName.replace(/\s*\b20\d{2}\b\s*/g, ' ').replace(/\s+/g, ' ').trim() || rawName,
+  };
+}
+
+function shouldReplaceTournamentMatch(
+  existing: PlayerHistoryMatch,
+  candidate: PlayerHistoryMatch
+): boolean {
+  const existingRank = getRoundRank(existing.round);
+  const candidateRank = getRoundRank(candidate.round);
+
+  if (candidateRank !== existingRank) {
+    return candidateRank > existingRank;
+  }
+
+  // Same round: prefer LIVE > FINAL > UPCOMING
+  const statusWeight = { LIVE: 3, FINAL: 2, UPCOMING: 1 } as const;
+  if (statusWeight[candidate.status] !== statusWeight[existing.status]) {
+    return statusWeight[candidate.status] > statusWeight[existing.status];
+  }
+
+  // Prefer live app record over static catalog entry
+  if (candidate.source !== existing.source) {
+    return candidate.source === 'app';
+  }
+
+  return candidate.dateIso.localeCompare(existing.dateIso) > 0;
+}
+
+/**
  * Resolves a complete player profile for any player slug/id/name.
- * Combines STATIC_PLAYER_PROFILES + PLAYER_PROFILES + live/recent appMatches,
- * and seamlessly generates a dynamic fallback profile for any unlisted player.
+ * Combines STATIC_PLAYER_PROFILES + STATIC_PLAYER_RACKETS + STATIC_PLAYER_CAREER_HISTORY
+ * + PLAYER_PROFILES + live/recent appMatches, and generates a dynamic fallback for any unlisted player.
+ * Enforces strictly 1 match record per tournament stop+year (keeping the latest/highest round).
  */
 export function resolvePlayerProfile(
   slugOrId: string,
@@ -1280,11 +1444,16 @@ export function resolvePlayerProfile(
           : false
         : false;
 
+    const dateIso = formatMatchDateIso(match);
+    const tourMeta = normalizeTournamentAliasKey(match.tournament, dateIso);
+
     appHistory.push({
       id: `app-${match.id}`,
       inAppMatchId: match.id,
-      tournament: match.tournament,
-      dateIso: formatMatchDateIso(match),
+      tournament: tourMeta.canonicalName,
+      tournamentKey: tourMeta.key,
+      season: tourMeta.season,
+      dateIso,
       round: match.round,
       category: match.category,
       partnerName: partner?.fullName ?? partner?.label ?? (side === 'A' ? match.teamA.names : match.teamB.names),
@@ -1297,39 +1466,56 @@ export function resolvePlayerProfile(
     });
   }
 
-  // Merge catalog featured matches (deduplicating against app matches by tournament + round + date/score)
-  const catalogHistory: PlayerHistoryMatch[] = (catalogEntry?.featuredMatches ?? []).map((item) => ({
-    id: item.id,
-    tournament: item.tournament,
-    dateIso: item.dateIso,
-    round: item.round,
-    category: item.category,
-    partnerId: item.partnerId,
-    partnerName: item.partnerName,
-    opponentsNames: item.opponentsNames,
-    score: item.score,
-    won: item.won,
-    status: 'FINAL',
-    source: 'catalog',
-  }));
+  // Use full multi-season career history (2022–2026) when available, else featuredMatches
+  const rawCatalogMatches =
+    STATIC_PLAYER_CAREER_HISTORY[targetId] ?? catalogEntry?.featuredMatches ?? [];
 
-  const seenKeys = new Set<string>();
-  const mergedHistory: PlayerHistoryMatch[] = [];
+  const catalogHistory: PlayerHistoryMatch[] = rawCatalogMatches.map((item) => {
+    const tourMeta = normalizeTournamentAliasKey(item.tournament, item.dateIso);
+    return {
+      id: item.id,
+      tournament: tourMeta.canonicalName,
+      tournamentKey: tourMeta.key,
+      season: tourMeta.season,
+      dateIso: item.dateIso,
+      round: item.round,
+      category: item.category,
+      partnerId: item.partnerId,
+      partnerName: item.partnerName,
+      opponentsNames: item.opponentsNames,
+      score: item.score,
+      won: item.won,
+      status: 'FINAL',
+      source: 'catalog',
+    };
+  });
+
+  // Deduplicate strictly to 1 record per tournament + year (keeping latest/highest round)
+  const byTournamentKey = new Map<string, PlayerHistoryMatch>();
 
   for (const entry of [...appHistory, ...catalogHistory]) {
-    const key = [
-      normalizeMatchToken(entry.tournament).replace(/\b20\d{2}\b/g, '').trim(),
-      normalizeMatchToken(entry.round),
-      entry.status,
-    ].join('|');
-    if (seenKeys.has(key) && entry.source === 'catalog') {
+    const existing = byTournamentKey.get(entry.tournamentKey);
+    if (!existing) {
+      byTournamentKey.set(entry.tournamentKey, entry);
       continue;
     }
-    seenKeys.add(key);
-    mergedHistory.push(entry);
+
+    if (shouldReplaceTournamentMatch(existing, entry)) {
+      byTournamentKey.set(entry.tournamentKey, {
+        ...entry,
+        inAppMatchId: entry.inAppMatchId ?? existing.inAppMatchId,
+      });
+    } else if (!existing.inAppMatchId && entry.inAppMatchId) {
+      byTournamentKey.set(entry.tournamentKey, {
+        ...existing,
+        inAppMatchId: entry.inAppMatchId,
+      });
+    }
   }
 
-  // Sort strictly newest first (LIVE first, then UPCOMING by soonest? No: prompt requests chronological newest first)
+  const mergedHistory = Array.from(byTournamentKey.values());
+
+  // Sort strictly newest first (LIVE first, then dateIso desc, then app source)
   mergedHistory.sort((a, b) => {
     if (a.status === 'LIVE' && b.status !== 'LIVE') return -1;
     if (b.status === 'LIVE' && a.status !== 'LIVE') return 1;
@@ -1339,6 +1525,10 @@ export function resolvePlayerProfile(
     if (b.source === 'app' && a.source !== 'app') return 1;
     return 0;
   });
+
+  const seasons = Array.from(new Set(mergedHistory.map((m) => m.season))).sort((a, b) =>
+    b.localeCompare(a)
+  );
 
   // Compute win/loss stats from completed matches
   const completed = mergedHistory.filter((m) => m.status === 'FINAL');
@@ -1361,12 +1551,12 @@ export function resolvePlayerProfile(
   const initials = canonical?.initials ?? deriveInitials(targetDisplayName);
 
   const defaultBioEs = partnerObj
-    ? `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito Premier Padel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Compite actualmente junto a ${partnerObj.name} y cuenta con ${mergedHistory.length} ${mergedHistory.length === 1 ? 'partido registrado' : 'partidos registrados'} en PadelNow.`
+    ? `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito Premier Padel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Compite actualmente junto a ${partnerObj.name} y cuenta con ${mergedHistory.length} ${mergedHistory.length === 1 ? 'torneo registrado' : 'torneos registrados'} en PadelNow.`
     : `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito Premier Padel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Consulta aquí su actividad reciente, estadísticas y resultados registrados en la temporada.`;
 
   const defaultBioEn = partnerObj
-    ? `Professional competitor on the Premier Padel Tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Currently competing alongside ${partnerObj.name} with ${mergedHistory.length} recorded ${mergedHistory.length === 1 ? 'match' : 'matches'} in PadelNow.`
-    : `Professional competitor on the Premier Padel Tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Explore recent activity, statistics, and matches recorded this season.`;
+    ? `Professional competitor on the Premier Padel Tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Currently competing alongside ${partnerObj.name} with ${mergedHistory.length} recorded ${mergedHistory.length === 1 ? 'tournament' : 'tournaments'} in PadelNow.`
+    : `Professional competitor on the Premier Padel Tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Explore recent activity, statistics, and results recorded this season.`;
 
   const recentTitlesDynamic = completed.filter(
     (m) => m.won && /^f(inal)?$/i.test(m.round.trim())
@@ -1402,6 +1592,8 @@ export function resolvePlayerProfile(
     highlightsEs: catalogEntry?.highlightsEs ?? [],
     highlightsEn: catalogEntry?.highlightsEn ?? [],
     isExtendedCatalog: Boolean(catalogEntry),
+    rackets: STATIC_PLAYER_RACKETS[targetId] ?? null,
+    seasons,
     matches: mergedHistory,
   };
 }
