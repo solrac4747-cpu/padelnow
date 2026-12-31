@@ -18,6 +18,7 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AppTheme } from '../hooks/useTheme';
 import type { AuthUserSummary } from '../padel/authTypes';
@@ -425,52 +426,56 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-4 py-3.5">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  {t('settings.nowBarTitle')}
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  {t('settings.nowBarDesc')}
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-pressed={nowBarEnabled}
-                onClick={() => onToggleNowBar(!nowBarEnabled)}
-                className={`inline-flex min-h-[44px] min-w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
-                  nowBarEnabled
-                    ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
-                    : 'border border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
-                }`}
-              >
-                <Power className="h-3.5 w-3.5" aria-hidden="true" />
-                {nowBarEnabled ? t('common.on') : t('common.off')}
-              </button>
-            </div>
+            {ENABLE_LIVE_BAR_AND_AUTO && (
+              <>
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {t('settings.nowBarTitle')}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {t('settings.nowBarDesc')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={nowBarEnabled}
+                    onClick={() => onToggleNowBar(!nowBarEnabled)}
+                    className={`inline-flex min-h-[44px] min-w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
+                      nowBarEnabled
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
+                        : 'border border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                    {nowBarEnabled ? t('common.on') : t('common.off')}
+                  </button>
+                </div>
 
-            <div className="flex items-center justify-between gap-4 py-3.5">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  {t('settings.mediaBridgeTitle')}
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  {t('settings.mediaBridgeDesc')}
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-pressed={mediaBridgeActive}
-                onClick={() => onToggleMediaBridge(!mediaBridgeActive)}
-                className={`min-h-[44px] min-w-[72px] shrink-0 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
-                  mediaBridgeActive
-                    ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
-                    : 'border border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
-                }`}
-              >
-                {mediaBridgeActive ? t('common.on') : t('common.off')}
-              </button>
-            </div>
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {t('settings.mediaBridgeTitle')}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {t('settings.mediaBridgeDesc')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={mediaBridgeActive}
+                    onClick={() => onToggleMediaBridge(!mediaBridgeActive)}
+                    className={`min-h-[44px] min-w-[72px] shrink-0 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wide transition whitespace-nowrap ${
+                      mediaBridgeActive
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
+                        : 'border border-slate-300 bg-slate-200 text-slate-600 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {mediaBridgeActive ? t('common.on') : t('common.off')}
+                  </button>
+                </div>
+              </>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
               <div className="min-w-0">
@@ -509,24 +514,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={onOpenNowBar}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-900 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-white whitespace-nowrap"
-                >
-                  <Smartphone className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-                  {t('settings.openNowBar')}
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenAndroidAuto}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-900 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-white whitespace-nowrap"
-                >
-                  <CarFront className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-                  {t('settings.openAndroidAuto')}
-                </button>
-              </div>
+              {ENABLE_LIVE_BAR_AND_AUTO && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onOpenNowBar}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-900 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-white whitespace-nowrap"
+                  >
+                    <Smartphone className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+                    {t('settings.openNowBar')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenAndroidAuto}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-900 hover:border-slate-500 dark:border-slate-700 dark:bg-[#090B10] dark:text-white whitespace-nowrap"
+                  >
+                    <CarFront className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+                    {t('settings.openAndroidAuto')}
+                  </button>
+                </div>
+              )}
 
               <PWAInstallButton />
             </div>

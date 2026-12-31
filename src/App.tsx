@@ -17,6 +17,7 @@ import { OfflineIndicator } from './components/PWAInstallButton';
 import { SettingsView } from './components/SettingsView';
 import { TournamentsView } from './components/TournamentsView';
 import { Watch4View } from './components/Watch4View';
+import { ENABLE_LIVE_BAR_AND_AUTO } from './config/featureFlags';
 import { useAuthAccess } from './hooks/useAuthAccess';
 import { useFavorites } from './hooks/useFavorites';
 import { useLanguage } from './hooks/useLanguage';
@@ -42,6 +43,7 @@ import {
   readInitialFeaturedMatchId,
   readInitialSelectedPlayerSlug,
   readInitialSelectedTournamentSlug,
+  sanitizeActiveTab,
 } from './utils/navigationPersistence';
 import type { PadelMatch } from './padel/types';
 
@@ -74,6 +76,7 @@ export default function App() {
     gateState === 'unauthenticated' || gateState === 'pending' || gateState === 'revoked';
 
   const [isStandaloneWatchMode] = useState<boolean>(() => {
+    if (!ENABLE_LIVE_BAR_AND_AUTO) return false;
     const params = new URLSearchParams(window.location.search);
     return params.get('mode') === 'watch';
   });
@@ -126,7 +129,7 @@ export default function App() {
     autoRotateEnabled,
     setAutoRotateEnabled,
     setRotationPaused,
-  } = useNowBarBridge(matches);
+  } = useNowBarBridge(matches, ENABLE_LIVE_BAR_AND_AUTO);
 
   const {
     favorites,
@@ -262,8 +265,9 @@ export default function App() {
     const onPopState = (event: PopStateEvent) => {
       const snapshot = parseNavHistoryState(event.state);
       if (snapshot) {
+        const sanitized = sanitizeActiveTab(snapshot.tab);
         const safeTab: AppTab =
-          snapshot.tab === 'admin' && !isSuperAdminRef.current ? 'live' : snapshot.tab;
+          sanitized === 'admin' && !isSuperAdminRef.current ? 'live' : sanitized;
         setDrawerOpen(Boolean(snapshot.drawerOpen));
         setActiveTab(safeTab);
         setSelectedPlayerSlug(snapshot.selectedPlayerSlug ?? '');
@@ -300,8 +304,11 @@ export default function App() {
       }
       const params = new URLSearchParams(window.location.search);
       const fromUrl = parseValidTab(params.get('tab')) ?? parseValidTab(window.location.hash);
+      const sanitizedFromUrl = fromUrl ? sanitizeActiveTab(fromUrl) : null;
       const fallbackTab: AppTab =
-        fromUrl && (fromUrl !== 'admin' || isSuperAdminRef.current) ? fromUrl : 'live';
+        sanitizedFromUrl && (sanitizedFromUrl !== 'admin' || isSuperAdminRef.current)
+          ? sanitizedFromUrl
+          : 'live';
       setDrawerOpen(false);
       setActiveTab(fallbackTab);
       setSelectedPlayerSlug(params.get('player')?.trim().toLowerCase() ?? '');
@@ -358,11 +365,14 @@ export default function App() {
   useEffect(() => {
     const onHashChange = () => {
       const fromHash = parseValidTab(window.location.hash);
-      if (fromHash && (fromHash !== 'admin' || isSuperAdmin)) {
-        setDrawerOpen(false);
-        setSelectedPlayerSlug('');
-        setSelectedPlayerNameHint('');
-        setActiveTab(fromHash);
+      if (fromHash) {
+        const sanitized = sanitizeActiveTab(fromHash);
+        if (sanitized !== 'admin' || isSuperAdmin) {
+          setDrawerOpen(false);
+          setSelectedPlayerSlug('');
+          setSelectedPlayerNameHint('');
+          setActiveTab(sanitized);
+        }
       }
     };
     window.addEventListener('hashchange', onHashChange);
@@ -380,11 +390,13 @@ export default function App() {
 
   const navigateToTab = useCallback(
     (nextTab: AppTab) => {
-      if (nextTab === 'admin' && isGuest) {
+      const sanitizedTab = sanitizeActiveTab(nextTab);
+      if (sanitizedTab === 'admin' && isGuest) {
         openGuestAuthPrompt('admin');
         return;
       }
-      const safeTab: AppTab = nextTab === 'admin' && !isSuperAdminRef.current ? 'live' : nextTab;
+      const safeTab: AppTab =
+        sanitizedTab === 'admin' && !isSuperAdminRef.current ? 'live' : sanitizedTab;
       const wasDrawerOpen = drawerOpenRef.current;
       const wasViewingPlayer = Boolean(selectedPlayerSlugRef.current);
 
@@ -786,7 +798,8 @@ export default function App() {
         </div>
       )}
 
-      {!isStandaloneWatchMode &&
+      {ENABLE_LIVE_BAR_AND_AUTO &&
+        !isStandaloneWatchMode &&
         activeTab !== 'auto' &&
         activeTab !== 'watch' &&
         activeTab !== 'admin' &&
@@ -912,7 +925,7 @@ export default function App() {
               />
             )}
 
-        {activeTab === 'nowbar' &&
+        {ENABLE_LIVE_BAR_AND_AUTO && activeTab === 'nowbar' &&
           (pinnedMatch ? (
             <NowBarStudioView
               matches={matches}
@@ -943,7 +956,7 @@ export default function App() {
             </div>
           ))}
 
-        {activeTab === 'auto' &&
+        {ENABLE_LIVE_BAR_AND_AUTO && activeTab === 'auto' &&
           ((pinnedMatch ?? matches[0]) ? (
             <AndroidAutoView
               matches={matches}
@@ -975,7 +988,7 @@ export default function App() {
             </div>
           ))}
 
-        {activeTab === 'watch' &&
+        {ENABLE_LIVE_BAR_AND_AUTO && activeTab === 'watch' &&
           ((pinnedMatch ?? matches[0]) ? (
             <Watch4View
               matches={matches}

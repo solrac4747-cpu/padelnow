@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Check, Eye, LogIn, LogOut, Settings, Share2, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AuthUserSummary } from '../padel/authTypes';
 import { BrandWordmark } from './BrandWordmark';
@@ -163,12 +164,16 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   }, [isOpen, onClose]);
 
   const items: DrawerNavItem[] = [
-    {
-      id: 'nowbar',
-      label: t('nav.nowbar'),
-      description: t('drawer.nowbarDesc'),
-      icon: Smartphone,
-    },
+    ...(ENABLE_LIVE_BAR_AND_AUTO
+      ? [
+          {
+            id: 'nowbar' as AppTab,
+            label: t('nav.nowbar'),
+            description: t('drawer.nowbarDesc'),
+            icon: Smartphone,
+          },
+        ]
+      : []),
     {
       id: 'alerts',
       label: t('nav.alerts'),

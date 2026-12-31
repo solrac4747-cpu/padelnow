@@ -21,6 +21,7 @@ import {
   formatNowBarPayload,
   getSituationLabel,
 } from '../padel/scoring';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 import { useLanguage } from '../hooks/useLanguage';
 import type { PadelMatch, UpcomingTournament } from '../padel/types';
 import { triggerHaptic } from '../utils/haptics';
@@ -168,52 +169,56 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
             </>
           )}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('point', { enabled: vibrateEnabled });
-            onToggleNowBar(!nowBarEnabled);
-          }}
-          aria-pressed={nowBarEnabled}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-            nowBarEnabled
-              ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
-              : 'border border-slate-300 bg-white text-slate-700 hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-slate-300 dark:hover:border-slate-500'
-          }`}
-        >
-          <Power className="h-3.5 w-3.5" aria-hidden="true" />
-          {nowBarEnabled ? t('live.nowBarOn') : t('live.nowBarOff')}
-        </button>
-        <button
-          type="button"
-          onClick={onOpenNowBarStudio}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-[#1A202E] dark:text-white dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-        >
-          <Smartphone className="h-3.5 w-3.5 text-[#C8F135]" aria-hidden="true" />
-          {lang === 'es' ? 'Vista Now Bar' : 'Now Bar View'}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('point', { enabled: vibrateEnabled });
-            onOpenAndroidAuto();
-          }}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-slate-200 dark:hover:border-slate-500 whitespace-nowrap shrink-0"
-        >
-          <CarFront className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-          Android Auto
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('point', { enabled: vibrateEnabled });
-            onOpenWatch4();
-          }}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-slate-200 dark:hover:border-slate-500 whitespace-nowrap shrink-0"
-        >
-          <Watch className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
-          Watch 4
-        </button>
+        {ENABLE_LIVE_BAR_AND_AUTO && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('point', { enabled: vibrateEnabled });
+                onToggleNowBar(!nowBarEnabled);
+              }}
+              aria-pressed={nowBarEnabled}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                nowBarEnabled
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-[#C8F135] dark:text-[#090B10] dark:hover:bg-[#d6f75e]'
+                  : 'border border-slate-300 bg-white text-slate-700 hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-slate-300 dark:hover:border-slate-500'
+              }`}
+            >
+              <Power className="h-3.5 w-3.5" aria-hidden="true" />
+              {nowBarEnabled ? t('live.nowBarOn') : t('live.nowBarOff')}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenNowBarStudio}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-[#1A202E] dark:text-white dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+            >
+              <Smartphone className="h-3.5 w-3.5 text-[#C8F135]" aria-hidden="true" />
+              {lang === 'es' ? 'Vista Now Bar' : 'Now Bar View'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('point', { enabled: vibrateEnabled });
+                onOpenAndroidAuto();
+              }}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-slate-200 dark:hover:border-slate-500 whitespace-nowrap shrink-0"
+            >
+              <CarFront className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+              Android Auto
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('point', { enabled: vibrateEnabled });
+                onOpenWatch4();
+              }}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 transition hover:border-slate-500 dark:border-slate-700 dark:bg-[#121620] dark:text-slate-200 dark:hover:border-slate-500 whitespace-nowrap shrink-0"
+            >
+              <Watch className="h-3.5 w-3.5 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+              Watch 4
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -370,19 +375,21 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => handlePinPress(featured.id)}
-              aria-pressed={isPinned}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition active:scale-[0.97] whitespace-nowrap shrink-0 ${
-                isPinned
-                  ? 'bg-[#C8F135] text-[#090B10]'
-                  : 'border border-slate-500 bg-[#090B10]/85 text-white hover:border-slate-300'
-              }`}
-            >
-              <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-              {isPinned ? t('live.pinned') : t('live.pinNowBar')}
-            </button>
+            {ENABLE_LIVE_BAR_AND_AUTO && (
+              <button
+                type="button"
+                onClick={() => handlePinPress(featured.id)}
+                aria-pressed={isPinned}
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition active:scale-[0.97] whitespace-nowrap shrink-0 ${
+                  isPinned
+                    ? 'bg-[#C8F135] text-[#090B10]'
+                    : 'border border-slate-500 bg-[#090B10]/85 text-white hover:border-slate-300'
+                }`}
+              >
+                <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                {isPinned ? t('live.pinned') : t('live.pinNowBar')}
+              </button>
+            )}
           </div>
 
           {/* Scoreboard Rows */}
@@ -503,9 +510,13 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                   : featured.lastPointSummary}
               </p>
               <p className="text-xs text-slate-300">
-                {lang === 'es' ? 'Chip Now Bar:' : 'S26 Now Bar Chip:'}{' '}
-                <span className="font-mono-tabular text-white">{nowBarPreview.compactChip}</span>
-                <span aria-hidden="true"> · </span>
+                {ENABLE_LIVE_BAR_AND_AUTO && (
+                  <>
+                    {lang === 'es' ? 'Chip Now Bar:' : 'S26 Now Bar Chip:'}{' '}
+                    <span className="font-mono-tabular text-white">{nowBarPreview.compactChip}</span>
+                    <span aria-hidden="true"> · </span>
+                  </>
+                )}
                 <span>
                   {streamConnected
                     ? lang === 'es'
@@ -670,9 +681,13 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                 ? lang === 'es'
                   ? `Filtrado a Favoritos (${matches.length} de ${totalMatchesCount} partidos)`
                   : `Filtered to Favorites (${matches.length} of ${totalMatchesCount} matches)`
-                : lang === 'es'
-                  ? 'Selecciona una pista para inspeccionarla o fijarla en Now Bar'
-                  : 'Select a court to inspect or pin to your S26 Now Bar'}
+                : ENABLE_LIVE_BAR_AND_AUTO
+                  ? lang === 'es'
+                    ? 'Selecciona una pista para inspeccionarla o fijarla en Now Bar'
+                    : 'Select a court to inspect or pin to your S26 Now Bar'
+                  : lang === 'es'
+                    ? 'Selecciona una pista para inspeccionar el partido y sus estadísticas'
+                    : 'Select a court to inspect match details and statistics'}
             </span>
           </div>
 
@@ -811,19 +826,21 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
                       )}
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handlePinPress(match.id)}
-                    aria-pressed={pinned}
-                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition active:scale-[0.97] whitespace-nowrap ${
-                      pinned
-                        ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
-                        : 'border border-slate-300 text-slate-800 hover:border-slate-500 dark:border-slate-700 dark:text-slate-200 dark:hover:border-slate-500'
-                    }`}
-                  >
-                    <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-                    {pinned ? t('live.pinned') : t('live.pinNowBar')}
-                  </button>
+                  {ENABLE_LIVE_BAR_AND_AUTO && (
+                    <button
+                      type="button"
+                      onClick={() => handlePinPress(match.id)}
+                      aria-pressed={pinned}
+                      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition active:scale-[0.97] whitespace-nowrap ${
+                        pinned
+                          ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                          : 'border border-slate-300 text-slate-800 hover:border-slate-500 dark:border-slate-700 dark:text-slate-200 dark:hover:border-slate-500'
+                      }`}
+                    >
+                      <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                      {pinned ? t('live.pinned') : t('live.pinNowBar')}
+                    </button>
+                  )}
                 </div>
               </article>
             );

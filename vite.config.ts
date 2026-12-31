@@ -25,7 +25,7 @@ export default defineConfig(() => {
           name: 'PadelPulse — Pro Padel Live Scores',
           short_name: 'PadelPulse',
           description:
-            'PadelPulse: independent real-time professional padel scoreboard with Now Bar integration and instant point notifications.',
+            'PadelPulse: independent real-time professional padel scoreboard, tour calendar (2022–2026), and player statistics.',
           theme_color: '#090B10',
           background_color: '#090B10',
           display: 'standalone',

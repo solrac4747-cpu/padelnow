@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarDays, Eye, Menu, Radio, Star, Trophy } from 'lucide-react';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AuthUserSummary } from '../padel/authTypes';
 import type { TranslationKey } from '../utils/i18n';
@@ -58,7 +59,7 @@ const PRIMARY_NAV_ITEMS: Array<{
 ];
 
 const DRAWER_SECONDARY_TABS: ReadonlySet<AppTab> = new Set([
-  'nowbar',
+  ...(ENABLE_LIVE_BAR_AND_AUTO ? (['nowbar'] as AppTab[]) : []),
   'alerts',
   'settings',
   'admin',

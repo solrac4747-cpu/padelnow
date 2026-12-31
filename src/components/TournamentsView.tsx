@@ -20,6 +20,7 @@ import {
   Tv,
   Users,
 } from 'lucide-react';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 import { useLanguage } from '../hooks/useLanguage';
 import { getCountryMeta } from '../padel/playerProfiles';
 import { CURRENT_OPEN_SEASON_YEAR, isHistoricalSeasonLocked } from '../utils/guestMode';
@@ -1039,19 +1040,21 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                                 >
                                   {t('tourn.viewStats')}
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => onPinToNowBar(match.id)}
-                                  aria-pressed={isPinned}
-                                  className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                                    isPinned
-                                      ? 'bg-slate-950 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
-                                      : 'border border-slate-300 text-slate-700 hover:border-slate-500 dark:border-slate-700 dark:text-slate-200'
-                                  }`}
-                                >
-                                  <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-                                  {isPinned ? t('live.pinned') : 'Now Bar'}
-                                </button>
+                                {ENABLE_LIVE_BAR_AND_AUTO && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onPinToNowBar(match.id)}
+                                    aria-pressed={isPinned}
+                                    className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                                      isPinned
+                                        ? 'bg-slate-950 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                                        : 'border border-slate-300 text-slate-700 hover:border-slate-500 dark:border-slate-700 dark:text-slate-200'
+                                    }`}
+                                  >
+                                    <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {isPinned ? t('live.pinned') : 'Now Bar'}
+                                  </button>
+                                )}
                               </>
                             ) : (
                               <button

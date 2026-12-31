@@ -1,5 +1,6 @@
 import React from 'react';
 import { Bell, Send, Volume2 } from 'lucide-react';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 import { useLanguage } from '../hooks/useLanguage';
 import type { AlertEvent, AlertFrequency, AlertPreferences, PadelMatch } from '../padel/types';
 import type { TranslationKey } from '../utils/i18n';
@@ -208,18 +209,20 @@ export const AlertsConfigView: React.FC<AlertsConfigViewProps> = ({
                 {t('alerts.haptic')}: {prefs.vibrateEnabled ? t('common.on') : t('common.off')}
               </button>
 
-              <button
-                type="button"
-                aria-pressed={mediaBridgeActive}
-                onClick={() => onToggleMediaBridge(!mediaBridgeActive)}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-extrabold transition ${
-                  mediaBridgeActive
-                    ? 'border-emerald-600 bg-emerald-600 text-white dark:border-[#C8F135] dark:bg-[#C8F135] dark:text-[#090B10]'
-                    : 'border-slate-300 bg-slate-200 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
-                }`}
-              >
-                {t('alerts.btBridge')}: {mediaBridgeActive ? t('common.on') : t('common.off')}
-              </button>
+              {ENABLE_LIVE_BAR_AND_AUTO && (
+                <button
+                  type="button"
+                  aria-pressed={mediaBridgeActive}
+                  onClick={() => onToggleMediaBridge(!mediaBridgeActive)}
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-extrabold transition ${
+                    mediaBridgeActive
+                      ? 'border-emerald-600 bg-emerald-600 text-white dark:border-[#C8F135] dark:bg-[#C8F135] dark:text-[#090B10]'
+                      : 'border-slate-300 bg-slate-200 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  {t('alerts.btBridge')}: {mediaBridgeActive ? t('common.on') : t('common.off')}
+                </button>
+              )}
             </div>
           </section>
 

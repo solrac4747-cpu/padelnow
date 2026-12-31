@@ -1,4 +1,5 @@
 import type { AppTab } from '../components/HeaderNav';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 
 export const ACTIVE_TAB_KEY = 'padelnow_active_tab';
 export const FEATURED_MATCH_KEY = 'padelnow_featured_match_id';
@@ -25,6 +26,22 @@ const VALID_TABS: ReadonlySet<AppTab> = new Set<AppTab>([
   'watch',
 ]);
 
+const LIVE_BAR_AND_AUTO_TABS: ReadonlySet<AppTab> = new Set<AppTab>([
+  'nowbar',
+  'auto',
+  'watch',
+]);
+
+export function sanitizeActiveTab(
+  tab: AppTab,
+  liveBarAndAutoEnabled: boolean = ENABLE_LIVE_BAR_AND_AUTO
+): AppTab {
+  if (!liveBarAndAutoEnabled && LIVE_BAR_AND_AUTO_TABS.has(tab)) {
+    return 'live';
+  }
+  return tab;
+}
+
 export function parseValidTab(raw: string | null | undefined): AppTab | null {
   if (!raw) return null;
   const cleaned = raw.trim().replace(/^#\/?/, '').toLowerCase();
@@ -38,20 +55,24 @@ export function resolveInitialTab(options: {
   search?: string;
   hash?: string;
   storedTab?: string | null;
+  liveBarAndAutoEnabled?: boolean;
 }): AppTab {
+  const liveBarAndAutoEnabled = options.liveBarAndAutoEnabled ?? ENABLE_LIVE_BAR_AND_AUTO;
   const params = new URLSearchParams(options.search ?? '');
   const modeParam = params.get('mode')?.toLowerCase();
-  if (modeParam === 'watch') return 'watch';
-  if (modeParam === 'auto') return 'auto';
+  if (liveBarAndAutoEnabled) {
+    if (modeParam === 'watch') return 'watch';
+    if (modeParam === 'auto') return 'auto';
+  }
 
   const tabFromQuery = parseValidTab(params.get('tab'));
-  if (tabFromQuery) return tabFromQuery;
+  if (tabFromQuery) return sanitizeActiveTab(tabFromQuery, liveBarAndAutoEnabled);
 
   const tabFromHash = parseValidTab(options.hash);
-  if (tabFromHash) return tabFromHash;
+  if (tabFromHash) return sanitizeActiveTab(tabFromHash, liveBarAndAutoEnabled);
 
   const tabFromStorage = parseValidTab(options.storedTab);
-  if (tabFromStorage) return tabFromStorage;
+  if (tabFromStorage) return sanitizeActiveTab(tabFromStorage, liveBarAndAutoEnabled);
 
   return 'live';
 }
@@ -206,8 +227,9 @@ export function parseNavHistoryState(raw: unknown): NavHistorySnapshot | null {
   if (!raw || typeof raw !== 'object') return null;
   const candidate = raw as Record<string, unknown>;
   if (candidate.isPadelNow !== true) return null;
-  const tab = parseValidTab(typeof candidate.tab === 'string' ? candidate.tab : null);
-  if (!tab) return null;
+  const rawTab = parseValidTab(typeof candidate.tab === 'string' ? candidate.tab : null);
+  if (!rawTab) return null;
+  const tab = sanitizeActiveTab(rawTab);
   return {
     tab,
     ...(typeof candidate.featuredMatchId === 'string' && candidate.featuredMatchId

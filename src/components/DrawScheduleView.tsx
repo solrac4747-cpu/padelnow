@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BarChart3, ChevronDown, ChevronUp, Pin } from 'lucide-react';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 import { useLanguage } from '../hooks/useLanguage';
 import { getUniqueTournaments } from '../padel/favorites';
 import {
@@ -337,19 +338,21 @@ export const DrawScheduleView: React.FC<DrawScheduleViewProps> = ({
                       >
                         {lang === 'es' ? 'Abrir' : 'Open'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onPinToNowBar(match.id)}
-                        aria-pressed={pinned}
-                        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition whitespace-nowrap ${
-                          pinned
-                            ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
-                            : 'border border-slate-300 text-slate-800 hover:border-slate-500 dark:border-slate-700 dark:text-slate-200 dark:hover:border-slate-500'
-                        }`}
-                      >
-                        <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-                        {pinned ? t('live.pinned') : t('live.pinNowBar')}
-                      </button>
+                      {ENABLE_LIVE_BAR_AND_AUTO && (
+                        <button
+                          type="button"
+                          onClick={() => onPinToNowBar(match.id)}
+                          aria-pressed={pinned}
+                          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition whitespace-nowrap ${
+                            pinned
+                              ? 'bg-slate-900 text-white dark:bg-[#C8F135] dark:text-[#090B10]'
+                              : 'border border-slate-300 text-slate-800 hover:border-slate-500 dark:border-slate-700 dark:text-slate-200 dark:hover:border-slate-500'
+                          }`}
+                        >
+                          <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                          {pinned ? t('live.pinned') : t('live.pinNowBar')}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

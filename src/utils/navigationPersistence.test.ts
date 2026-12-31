@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags.ts';
 import {
   areNavSnapshotsEqual,
   buildNavHistoryState,
@@ -8,7 +9,17 @@ import {
   parsePlayerSlugFromPathname,
   parseValidTab,
   resolveInitialTab,
+  sanitizeActiveTab,
 } from './navigationPersistence.ts';
+
+test('ENABLE_LIVE_BAR_AND_AUTO is disabled and sanitizeActiveTab falls back to live', () => {
+  assert.equal(ENABLE_LIVE_BAR_AND_AUTO, false);
+  assert.equal(sanitizeActiveTab('nowbar'), 'live');
+  assert.equal(sanitizeActiveTab('auto'), 'live');
+  assert.equal(sanitizeActiveTab('watch'), 'live');
+  assert.equal(sanitizeActiveTab('draw'), 'draw');
+  assert.equal(sanitizeActiveTab('nowbar', true), 'nowbar');
+});
 
 test('parseValidTab accepts known tabs across query and hash formats', () => {
   assert.equal(parseValidTab('draw'), 'draw');
@@ -23,10 +34,40 @@ test('parseValidTab accepts known tabs across query and hash formats', () => {
   assert.equal(parseValidTab(''), null);
 });
 
-test('resolveInitialTab prioritizes URL mode, query tab, hash tab, then localStorage, defaulting to live', () => {
+test('resolveInitialTab gates nowbar/auto/watch to live while flag is false and supports them when enabled', () => {
   assert.equal(
     resolveInitialTab({ search: '?mode=watch', hash: '#draw', storedTab: 'settings' }),
+    'draw'
+  );
+  assert.equal(
+    resolveInitialTab({ search: '?tab=nowbar', hash: '', storedTab: 'settings' }),
+    'live'
+  );
+  assert.equal(
+    resolveInitialTab({ search: '', hash: '#auto', storedTab: 'settings' }),
+    'live'
+  );
+  assert.equal(
+    resolveInitialTab({ search: '', hash: '', storedTab: 'nowbar' }),
+    'live'
+  );
+  assert.equal(
+    resolveInitialTab({
+      search: '?mode=watch',
+      hash: '#draw',
+      storedTab: 'settings',
+      liveBarAndAutoEnabled: true,
+    }),
     'watch'
+  );
+  assert.equal(
+    resolveInitialTab({
+      search: '',
+      hash: '',
+      storedTab: 'nowbar',
+      liveBarAndAutoEnabled: true,
+    }),
+    'nowbar'
   );
   assert.equal(
     resolveInitialTab({ search: '?tab=alerts', hash: '#draw', storedTab: 'settings' }),
@@ -35,10 +76,6 @@ test('resolveInitialTab prioritizes URL mode, query tab, hash tab, then localSto
   assert.equal(
     resolveInitialTab({ search: '', hash: '#draw', storedTab: 'settings' }),
     'draw'
-  );
-  assert.equal(
-    resolveInitialTab({ search: '', hash: '', storedTab: 'nowbar' }),
-    'nowbar'
   );
   assert.equal(
     resolveInitialTab({ search: '', hash: '', storedTab: null }),

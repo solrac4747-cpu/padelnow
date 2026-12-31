@@ -1,6 +1,6 @@
 {
   "name": "PadelPulse",
-  "description": "Independent real-time professional padel scoreboard with Now Bar integration and instant match notifications.",
+  "description": "Independent real-time professional padel scoreboard, tour calendar (2022–2026), and player statistics.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -76,7 +76,7 @@ export const TRANSLATIONS = {
     'login.privateAccess': 'Acceso privado',
     'login.title': 'Marcadores en vivo y estadísticas de pádel profesional',
     'login.desc':
-      'Inicia sesión con tu cuenta de Google para acceder a resultados en tiempo real, calendario del circuito y Now Bar. Tu sesión permanecerá guardada en este dispositivo.',
+      'Inicia sesión con tu cuenta de Google para acceder a resultados en tiempo real, calendario del circuito y perfiles de jugadores. Tu sesión permanecerá guardada en este dispositivo.',
     'login.continueGoogle': 'Continuar con Google',
     'login.continueGuest': 'Continuar como invitado',
     'login.guestHint': 'Solo lectura · Explora marcadores, calendario y perfiles sin registro.',
@@ -88,7 +88,7 @@ export const TRANSLATIONS = {
     'pending.title': 'Esperando autorización',
     'pending.descPendingPrefix': 'Tu cuenta',
     'pending.descPendingSuffix':
-      'ha sido registrada correctamente y está pendiente de aprobación por el administrador para acceder a los marcadores en vivo, calendario y Now Bar.',
+      'ha sido registrada correctamente y está pendiente de aprobación por el administrador para acceder a los marcadores en vivo, calendario y estadísticas.',
     'pending.descRevokedPrefix': 'Tu cuenta',
     'pending.descRevokedSuffix':
       'no tiene permiso activo en este momento. Cuando el administrador vuelva a autorizarla, entrarás automáticamente a la información de torneos.',
@@ -113,7 +113,7 @@ export const TRANSLATIONS = {
     'settings.dayDesc': 'Alto contraste claro pensado para ver el marcador bajo luz solar directa.',
     'settings.dayModeOn': 'Modo Día: ON',
     'settings.midnightModeOn': 'Modo Noche: ON',
-    'settings.bridgeTitle': 'Transmisión y puente de dispositivo',
+    'settings.bridgeTitle': 'Transmisión y notificaciones',
     'settings.autoLiveTitle': 'Actualización en vivo automática',
     'settings.autoLiveDesc': 'Recibe cambios de marcador punto a punto automáticamente.',
     'settings.nowBarTitle': 'Now Bar flotante y pantalla de bloqueo',
@@ -203,7 +203,7 @@ export const TRANSLATIONS = {
     'tourn.enableReminder': 'Activar recordatorio en Alertas',
     'tourn.goAlerts': 'Ir a configurar Alertas',
     'tourn.matchesTitle': 'Partidos y resultados',
-    'tourn.matchesSubtitle': 'Marcadores por set y acceso directo a Draw o Now Bar.',
+    'tourn.matchesSubtitle': 'Marcadores por set y acceso directo al cuadro (Draw).',
     'tourn.loadingMatches': 'Cargando partidos del torneo...',
     'tourn.noMatchesYet':
       'No hay partidos publicados disponibles para este torneo en este momento.',
@@ -403,7 +403,7 @@ export const TRANSLATIONS = {
       'Inicia sesión gratis con Google para ver el historial completo de torneos y rondas',
     'guest.settingsTitle': 'Modo Invitado (Solo lectura)',
     'guest.settingsDesc':
-      'Estás explorando PadelPulse en modo Vista Previa. Inicia sesión gratis con Google para desbloquear el historial 2022–2025, desglose de jugadores, favoritos y Now Bar.',
+      'Estás explorando PadelPulse en modo Vista Previa. Inicia sesión gratis con Google para desbloquear el historial 2022–2025, desglose de jugadores y favoritos.',
     'guest.signInGoogle': 'Iniciar sesión gratis con Google',
     'guest.exitGuest': 'Salir del modo invitado',
     'guest.modalTitle': 'Inicia sesión gratis con Google',
@@ -414,7 +414,7 @@ export const TRANSLATIONS = {
     'guest.modalNotificationsHint':
       'Configurar alertas y notificaciones personalizadas requiere iniciar sesión gratis con Google.',
     'guest.modalNowBarHint':
-      'Fijar pistas o personalizar la Now Bar requiere iniciar sesión gratis con Google.',
+      'Personalizar el seguimiento en vivo requiere iniciar sesión gratis con Google.',
     'guest.modalHistoryHint':
       'Las temporadas históricas (2022–2025) de torneos se desbloquean al iniciar sesión gratis con Google.',
     'guest.modalPlayerHistoryHint':
@@ -478,7 +478,7 @@ export const TRANSLATIONS = {
     'login.privateAccess': 'Private Access',
     'login.title': 'Live pro padel scores & tour stats',
     'login.desc':
-      'Sign in with your Google account to access real-time scores, pro tour calendar, and Now Bar. Your session stays saved on this device.',
+      'Sign in with your Google account to access real-time scores, pro tour calendar, and player stats. Your session stays saved on this device.',
     'login.continueGoogle': 'Continue with Google',
     'login.continueGuest': 'Continue as Guest',
     'login.guestHint': 'Read-only · Browse live scores, tour calendar, and profiles without sign-in.',
@@ -490,7 +490,7 @@ export const TRANSLATIONS = {
     'pending.title': 'Waiting for approval',
     'pending.descPendingPrefix': 'Your account',
     'pending.descPendingSuffix':
-      'has been registered and is pending approval from the administrator to access live scores, calendar, and Now Bar.',
+      'has been registered and is pending approval from the administrator to access live scores, calendar, and tour stats.',
     'pending.descRevokedPrefix': 'Your account',
     'pending.descRevokedSuffix':
       'does not currently have active access. Once the administrator re-authorizes it, you will enter the app automatically.',
@@ -515,7 +515,7 @@ export const TRANSLATIONS = {
     'settings.dayDesc': 'High-contrast crisp surface engineered for direct sunlight viewing.',
     'settings.dayModeOn': 'Day Mode: ON',
     'settings.midnightModeOn': 'Midnight Mode: ON',
-    'settings.bridgeTitle': 'Live Stream & Device Bridge',
+    'settings.bridgeTitle': 'Live Stream & Notifications',
     'settings.autoLiveTitle': 'Auto Live Ticker',
     'settings.autoLiveDesc': 'Stream real-time point updates automatically.',
     'settings.nowBarTitle': 'Floating & Lock-Screen Now Bar',
@@ -605,7 +605,7 @@ export const TRANSLATIONS = {
     'tourn.enableReminder': 'Enable reminder in Alerts',
     'tourn.goAlerts': 'Configure Alerts',
     'tourn.matchesTitle': 'Matches & Results',
-    'tourn.matchesSubtitle': 'Set scores with direct access to Draw or Now Bar.',
+    'tourn.matchesSubtitle': 'Set scores with direct access to Draw.',
     'tourn.loadingMatches': 'Loading tournament matches...',
     'tourn.noMatchesYet':
       'No published matches are available for this tournament yet.',
@@ -805,7 +805,7 @@ export const TRANSLATIONS = {
       'Sign in free with Google to view full tournament & round history',
     'guest.settingsTitle': 'Guest Mode (Read-only)',
     'guest.settingsDesc':
-      'You are browsing PadelPulse in Preview Mode. Sign in free with Google to unlock 2022–2025 history, player breakdowns, favorites, and Now Bar customization.',
+      'You are browsing PadelPulse in Preview Mode. Sign in free with Google to unlock 2022–2025 history, player breakdowns, and favorites.',
     'guest.signInGoogle': 'Sign in free with Google',
     'guest.exitGuest': 'Exit Guest Mode',
     'guest.modalTitle': 'Sign in free with Google',
@@ -816,7 +816,7 @@ export const TRANSLATIONS = {
     'guest.modalNotificationsHint':
       'Configuring alert rules and notification preferences requires signing in free with Google.',
     'guest.modalNowBarHint':
-      'Pinning courts or customizing Now Bar requires signing in free with Google.',
+      'Customizing live match tracking requires signing in free with Google.',
     'guest.modalHistoryHint':
       'Historical tournament seasons (2022–2025) unlock when you sign in free with Google.',
     'guest.modalPlayerHistoryHint':

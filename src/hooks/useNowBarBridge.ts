@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ENABLE_LIVE_BAR_AND_AUTO } from '../config/featureFlags';
 import { cycleCarCourt, formatCarVoiceAnnouncement } from '../padel/androidAuto';
 import {
   evaluateScoreAlert,
@@ -68,7 +69,10 @@ export function computeMatchProgressRatio(match: PadelMatch): number {
   return Math.min(0.96, Math.max(0.12, (completedSets + setProgress) / 2.4));
 }
 
-export function useNowBarBridge(matches: PadelMatch[]) {
+export function useNowBarBridge(
+  matches: PadelMatch[],
+  liveBarFeatureEnabled: boolean = ENABLE_LIVE_BAR_AND_AUTO
+) {
   const [prefs, setPrefs] = useState<AlertPreferences>(() => {
     try {
       const saved = localStorage.getItem(PREFS_KEY);
@@ -222,6 +226,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
   }, [safeMatches, pinnedMatchId]);
 
   const startSilentAudio = useCallback(async () => {
+    if (!liveBarFeatureEnabled) return;
     if (!audioRef.current) {
       const audio = new Audio(createKeepAliveWavUrl());
       audio.loop = true;
@@ -246,9 +251,17 @@ export function useNowBarBridge(matches: PadelMatch[]) {
     userPausedRef.current = false;
     await audioRef.current.play();
     setMediaBridgeActive(true);
-  }, []);
+  }, [liveBarFeatureEnabled]);
 
   useEffect(() => {
+    if (!liveBarFeatureEnabled) {
+      userPausedRef.current = true;
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+      setMediaBridgeActive(false);
+      return;
+    }
     if (!nowBarEnabled || !prefs.mediaBridgeEnabled || mediaBridgeActive || userPausedRef.current) return;
 
     const resumeOnGesture = () => {
@@ -261,7 +274,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
     resumeOnGesture();
     window.addEventListener('pointerdown', resumeOnGesture, { once: true });
     return () => window.removeEventListener('pointerdown', resumeOnGesture);
-  }, [nowBarEnabled, prefs.mediaBridgeEnabled, mediaBridgeActive, startSilentAudio]);
+  }, [liveBarFeatureEnabled, nowBarEnabled, prefs.mediaBridgeEnabled, mediaBridgeActive, startSilentAudio]);
 
   const ensureNotificationRegistration = useCallback(async () => {
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
@@ -304,10 +317,14 @@ export function useNowBarBridge(matches: PadelMatch[]) {
         vibrate: prefs.vibrateEnabled ? [120, 60, 120] : undefined,
         timestamp: event.timestamp || Date.now(),
         data: { url: '/', matchId: event.matchId },
-        actions: [
-          { action: 'next_match', title: 'Next Court' },
-          { action: 'mute', title: 'Mute Alerts' },
-        ],
+        ...(liveBarFeatureEnabled
+          ? {
+              actions: [
+                { action: 'next_match', title: 'Next Court' },
+                { action: 'mute', title: 'Mute Alerts' },
+              ],
+            }
+          : {}),
       };
 
       try {
@@ -325,11 +342,14 @@ export function useNowBarBridge(matches: PadelMatch[]) {
         // Notification blocked or unsupported
       }
     },
-    [prefs.soundEnabled, prefs.vibrateEnabled, ensureNotificationRegistration]
+    [liveBarFeatureEnabled, prefs.soundEnabled, prefs.vibrateEnabled, ensureNotificationRegistration]
   );
 
   const syncPinnedSportsNotification = useCallback(
     async (match: PadelMatch, options?: { silent?: boolean; force?: boolean }) => {
+      if (!liveBarFeatureEnabled) {
+        return false;
+      }
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
         return false;
       }
@@ -385,7 +405,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
       syncQueueRef.current = task.catch(() => false);
       return task;
     },
-    [ensureNotificationRegistration]
+    [liveBarFeatureEnabled, ensureNotificationRegistration]
   );
 
   const closePinnedSportsNotification = useCallback(async () => {
@@ -406,7 +426,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
     const handleSwMessage = (e: MessageEvent<{ type?: string }>) => {
       if (e.data?.type === 'PADELNOW_MUTE_ALERTS') {
         setPrefs((p) => ({ ...p, enabled: false }));
-      } else if (e.data?.type === 'PADELNOW_NEXT_MATCH') {
+      } else if (liveBarFeatureEnabled && e.data?.type === 'PADELNOW_NEXT_MATCH') {
         const liveMatches = safeMatches.filter((m) => m.status === 'LIVE');
         if (liveMatches.length > 1) {
           const idx = liveMatches.findIndex((m) => m.id === pinnedMatchId);
@@ -417,7 +437,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
     };
     navigator.serviceWorker.addEventListener('message', handleSwMessage);
     return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
-  }, [safeMatches, pinnedMatchId]);
+  }, [liveBarFeatureEnabled, safeMatches, pinnedMatchId]);
 
   useEffect(() => {
     if (!prevMatchesRef.current) {
@@ -486,21 +506,22 @@ export function useNowBarBridge(matches: PadelMatch[]) {
 
   const announceMatchScore = useCallback(
     (targetMatch?: PadelMatch) => {
+      if (!liveBarFeatureEnabled) return '';
       const m = targetMatch ?? pinnedMatch;
       if (!m) return '';
       const spoken = formatCarVoiceAnnouncement(m);
       speakText(spoken);
       return spoken;
     },
-    [pinnedMatch, speakText]
+    [liveBarFeatureEnabled, pinnedMatch, speakText]
   );
 
   useEffect(() => {
-    if (!autoVoiceEnabled || !latestToast || !pinnedMatch) return;
+    if (!liveBarFeatureEnabled || !autoVoiceEnabled || !latestToast || !pinnedMatch) return;
     if (latestToast.matchId === pinnedMatch.id) {
       announceMatchScore(pinnedMatch);
     }
-  }, [autoVoiceEnabled, latestToast, pinnedMatch, announceMatchScore]);
+  }, [liveBarFeatureEnabled, autoVoiceEnabled, latestToast, pinnedMatch, announceMatchScore]);
 
   const cyclePinnedMatch = useCallback(
     (direction: 'next' | 'prev', options?: { silent?: boolean }) => {
@@ -514,13 +535,13 @@ export function useNowBarBridge(matches: PadelMatch[]) {
           // ignore
         }
         setPinnedMatchId(next.id);
-        if (autoVoiceEnabled && !options?.silent) {
+        if (liveBarFeatureEnabled && autoVoiceEnabled && !options?.silent) {
           announceMatchScore(next);
         }
       }
       return next;
     },
-    [safeMatches, pinnedMatch?.id, pinnedMatchId, autoVoiceEnabled, announceMatchScore]
+    [liveBarFeatureEnabled, safeMatches, pinnedMatch?.id, pinnedMatchId, autoVoiceEnabled, announceMatchScore]
   );
 
   const pinMatch = useCallback((matchId: string) => {
@@ -535,14 +556,15 @@ export function useNowBarBridge(matches: PadelMatch[]) {
   }, []);
 
   useEffect(() => {
-    if (!nowBarEnabled || !autoRotateEnabled || rotationPaused || safeMatches.length <= 1) return;
+    if (!liveBarFeatureEnabled || !nowBarEnabled || !autoRotateEnabled || rotationPaused || safeMatches.length <= 1) return;
     const timer = window.setInterval(() => {
       cyclePinnedMatch('next', { silent: true });
     }, 5500);
     return () => window.clearInterval(timer);
-  }, [nowBarEnabled, autoRotateEnabled, rotationPaused, safeMatches.length, cyclePinnedMatch]);
+  }, [liveBarFeatureEnabled, nowBarEnabled, autoRotateEnabled, rotationPaused, safeMatches.length, cyclePinnedMatch]);
 
   useEffect(() => {
+    if (!liveBarFeatureEnabled) return;
     if (!('mediaSession' in navigator)) return;
     if (!nowBarEnabled) {
       navigator.mediaSession.playbackState = 'none';
@@ -607,10 +629,11 @@ export function useNowBarBridge(matches: PadelMatch[]) {
     } catch {
       // Ignore if MediaMetadata or positionState is unavailable
     }
-  }, [nowBarEnabled, pinnedMatch, prefs.mediaBridgeEnabled, mediaBridgeActive, cyclePinnedMatch, startSilentAudio]);
+  }, [liveBarFeatureEnabled, nowBarEnabled, pinnedMatch, prefs.mediaBridgeEnabled, mediaBridgeActive, cyclePinnedMatch, startSilentAudio]);
 
   const toggleMediaBridge = useCallback(
     async (enable: boolean) => {
+      if (!liveBarFeatureEnabled) return;
       setPrefs((p) => ({ ...p, mediaBridgeEnabled: enable }));
       if (!enable) {
         userPausedRef.current = true;
@@ -631,7 +654,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
         setMediaBridgeActive(false);
       }
     },
-    [startSilentAudio]
+    [liveBarFeatureEnabled, startSilentAudio]
   );
 
   const pinnedCard = pinnedMatch ? formatSportsScoreCardNotification(pinnedMatch) : null;
@@ -639,12 +662,13 @@ export function useNowBarBridge(matches: PadelMatch[]) {
     pinnedMatch && pinnedCard ? `${pinnedMatch.id}::${pinnedCard.title}::${pinnedCard.body}` : '';
 
   useEffect(() => {
-    if (!nowBarEnabled || !pinnedMatch || permission !== 'granted' || !pinnedCardKey) return;
+    if (!liveBarFeatureEnabled || !nowBarEnabled || !pinnedMatch || permission !== 'granted' || !pinnedCardKey) return;
     void syncPinnedSportsNotification(pinnedMatch, { silent: true });
-  }, [nowBarEnabled, permission, pinnedCardKey, syncPinnedSportsNotification]);
+  }, [liveBarFeatureEnabled, nowBarEnabled, permission, pinnedCardKey, syncPinnedSportsNotification]);
 
   const toggleNowBar = useCallback(
     async (enable?: boolean) => {
+      if (!liveBarFeatureEnabled) return;
       const next = typeof enable === 'boolean' ? enable : !nowBarEnabled;
       setNowBarEnabled(next);
       if (!next) {
@@ -664,7 +688,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
         await syncPinnedSportsNotification(pinnedMatch, { silent: true, force: true });
       }
     },
-    [nowBarEnabled, pinnedMatch, closePinnedSportsNotification, syncPinnedSportsNotification]
+    [liveBarFeatureEnabled, nowBarEnabled, pinnedMatch, closePinnedSportsNotification, syncPinnedSportsNotification]
   );
 
   const requestPermission = useCallback(async () => {
@@ -675,7 +699,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
   }, []);
 
   const sendLiveStatsCard = useCallback(async () => {
-    if (!pinnedMatch) return false;
+    if (!liveBarFeatureEnabled || !pinnedMatch) return false;
     let currentPerm =
       typeof Notification !== 'undefined' ? Notification.permission : 'denied';
     if (currentPerm === 'default') {
@@ -698,7 +722,7 @@ export function useNowBarBridge(matches: PadelMatch[]) {
       return await syncPinnedSportsNotification(pinnedMatch, { silent: false, force: true });
     }
     return false;
-  }, [pinnedMatch, requestPermission, syncPinnedSportsNotification]);
+  }, [liveBarFeatureEnabled, pinnedMatch, requestPermission, syncPinnedSportsNotification]);
 
   const sendTestAlert = useCallback(async () => {
     if (!pinnedMatch) return;
