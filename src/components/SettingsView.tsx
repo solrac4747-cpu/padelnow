@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   Power,
+  Scale,
   ShieldCheck,
   Smartphone,
   Sun,
@@ -444,6 +445,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </section>
       </div>
+
+      {/* Legal Notice & Intellectual Property Disclaimer */}
+      <section
+        id="legal-disclaimer"
+        aria-label={t('legal.sectionTitle')}
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#121620] dark:shadow-none sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Scale className="h-4 w-4 text-emerald-700 dark:text-[#C8F135]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              {t('legal.sectionTitle')}
+            </h2>
+          </div>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-[#C8F135]">
+            {t('legal.independentBadge')}
+          </span>
+        </div>
+        <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          {t('legal.disclaimerText')}
+        </p>
+      </section>
     </div>
   );
 };

@@ -106,8 +106,8 @@ export const DrawScheduleView: React.FC<DrawScheduleViewProps> = ({
           ? `${tournaments[0].name} + ${tournaments.length - 1} ${tournaments.length - 1 === 1 ? 'parada más' : 'paradas más'}`
           : `${tournaments[0].name} + ${tournaments.length - 1} more tour ${tournaments.length - 1 === 1 ? 'stop' : 'stops'}`
         : lang === 'es'
-          ? 'Premier Padel Tour · Paradas en vivo y próximas'
-          : 'Premier Padel Tour · Live & Upcoming Stops';
+          ? 'Circuito Internacional · Paradas en vivo y próximas'
+          : 'International Tour · Live & Upcoming Stops';
 
   return (
     <div className="space-y-6">

@@ -87,7 +87,7 @@ class PadelNowCarSession : Session() {
     override fun onGetTemplate(): Template {
       val listBuilder = ItemList.Builder()
       if (rows.isEmpty()) {
-        listBuilder.setNoItemsMessage("Loading Premier Padel schedule...")
+        listBuilder.setNoItemsMessage("Loading Pro Padel schedule...")
       } else {
         rows.forEach { (title, subtitle) ->
           listBuilder.addItem(Row.Builder().setTitle(title).addText(subtitle).build())
@@ -506,7 +506,7 @@ export const AndroidAutoView: React.FC<AndroidAutoViewProps> = ({
             Using PadelNow in Android Auto on Galaxy S26 Ultra
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Keep your eyes on the road while monitoring live Premier Padel courts through Bluetooth car audio and steering-wheel MediaSession controls.
+            Keep your eyes on the road while monitoring live pro padel courts through Bluetooth car audio and steering-wheel MediaSession controls.
           </p>
         </div>
 

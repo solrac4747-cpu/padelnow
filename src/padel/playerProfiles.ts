@@ -113,14 +113,25 @@ const COUNTRY_META: Record<string, { flag: string; es: string; en: string }> = {
   ITA: { flag: '🇮🇹', es: 'Italia', en: 'Italy' },
   FRA: { flag: '🇫🇷', es: 'Francia', en: 'France' },
   UAE: { flag: '🇦🇪', es: 'Emiratos Árabes', en: 'UAE' },
+  QAT: { flag: '🇶🇦', es: 'Catar', en: 'Qatar' },
+  KSA: { flag: '🇸🇦', es: 'Arabia Saudí', en: 'Saudi Arabia' },
   CHI: { flag: '🇨🇱', es: 'Chile', en: 'Chile' },
   MEX: { flag: '🇲🇽', es: 'México', en: 'Mexico' },
   SWE: { flag: '🇸🇪', es: 'Suecia', en: 'Sweden' },
   BEL: { flag: '🇧🇪', es: 'Bélgica', en: 'Belgium' },
+  NED: { flag: '🇳🇱', es: 'Países Bajos', en: 'Netherlands' },
+  GER: { flag: '🇩🇪', es: 'Alemania', en: 'Germany' },
+  EGY: { flag: '🇪🇬', es: 'Egipto', en: 'Egypt' },
+  KUW: { flag: '🇰🇼', es: 'Kuwait', en: 'Kuwait' },
+  FIN: { flag: '🇫🇮', es: 'Finlandia', en: 'Finland' },
+  VEN: { flag: '🇻🇪', es: 'Venezuela', en: 'Venezuela' },
+  GBR: { flag: '🇬🇧', es: 'Reino Unido', en: 'United Kingdom' },
+  RSA: { flag: '🇿🇦', es: 'Sudáfrica', en: 'South Africa' },
+  COL: { flag: '🇨🇴', es: 'Colombia', en: 'Colombia' },
   PAR: { flag: '🇵🇾', es: 'Paraguay', en: 'Paraguay' },
   URU: { flag: '🇺🇾', es: 'Uruguay', en: 'Uruguay' },
   USA: { flag: '🇺🇸', es: 'Estados Unidos', en: 'United States' },
-  INT: { flag: '🌐', es: 'Circuito FIP', en: 'FIP Tour' },
+  INT: { flag: '🌐', es: 'Circuito Internacional', en: 'International Tour' },
 };
 
 export function getCountryMeta(code?: string): { flag: string; es: string; en: string; code: string } {
@@ -1721,12 +1732,12 @@ export function resolvePlayerProfile(
   const initials = canonical?.initials ?? deriveInitials(targetDisplayName);
 
   const defaultBioEs = partnerObj
-    ? `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito Premier Padel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Compite actualmente junto a ${partnerObj.name} y cuenta con ${mergedHistory.length} ${mergedHistory.length === 1 ? 'torneo registrado' : 'torneos registrados'} en PadelNow.`
-    : `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito Premier Padel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Consulta aquí su actividad reciente, estadísticas y resultados registrados en la temporada.`;
+    ? `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito internacional de pádel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Compite actualmente junto a ${partnerObj.name} y cuenta con ${mergedHistory.length} ${mergedHistory.length === 1 ? 'torneo registrado' : 'torneos registrados'} en PadelNow.`
+    : `${finalCategory === 'Women' ? 'Jugadora profesional' : 'Jugador profesional'} del circuito internacional de pádel (${finalCategory === 'Men' ? 'cuadro masculino' : 'cuadro femenino'}). Consulta aquí su actividad reciente, estadísticas y resultados registrados en la temporada.`;
 
   const defaultBioEn = partnerObj
-    ? `Professional competitor on the Premier Padel Tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Currently competing alongside ${partnerObj.name} with ${mergedHistory.length} recorded ${mergedHistory.length === 1 ? 'tournament' : 'tournaments'} in PadelNow.`
-    : `Professional competitor on the Premier Padel Tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Explore recent activity, statistics, and results recorded this season.`;
+    ? `Professional competitor on the international pro padel tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Currently competing alongside ${partnerObj.name} with ${mergedHistory.length} recorded ${mergedHistory.length === 1 ? 'tournament' : 'tournaments'} in PadelNow.`
+    : `Professional competitor on the international pro padel tour (${finalCategory === 'Men' ? "Men's draw" : "Women's draw"}). Explore recent activity, statistics, and results recorded this season.`;
 
   const recentTitlesDynamic = completed.filter(
     (m) => m.won && getRoundRank(m.round) === 100

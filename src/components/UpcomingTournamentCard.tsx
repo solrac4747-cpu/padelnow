@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, MapPin, Tv } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { getCountryMeta } from '../padel/playerProfiles';
 import type { UpcomingTournament } from '../padel/types';
 import type { AppLanguage } from '../utils/i18n';
 import {
@@ -97,18 +98,15 @@ export const UpcomingTournamentCard: React.FC<UpcomingTournamentCardProps> = ({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3.5">
-          {nextStop.flagUrl ? (
-            <img
-              src={nextStop.flagUrl}
-              alt={`${nextStop.country}`}
-              className="mt-0.5 h-8 w-11 shrink-0 rounded-md border border-slate-200 object-cover dark:border-slate-700"
-              loading="lazy"
-            />
-          ) : (
-            <div className="mt-0.5 flex h-8 w-11 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              {nextStop.countryCode || 'PP'}
-            </div>
-          )}
+          <div
+            aria-label={`${nextStop.country}`}
+            className="mt-0.5 flex h-8 shrink-0 items-center justify-center gap-1 rounded-md border border-slate-200 bg-slate-100 px-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
+          >
+            <span aria-hidden="true" className="text-sm leading-none">
+              {getCountryMeta(nextStop.countryCode).flag}
+            </span>
+            <span>{nextStop.countryCode || 'INT'}</span>
+          </div>
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -187,14 +185,12 @@ export const UpcomingTournamentCard: React.FC<UpcomingTournamentCardProps> = ({
                 key={stop.slug}
                 className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-[#090B10]"
               >
-                {stop.flagUrl ? (
-                  <img
-                    src={stop.flagUrl}
-                    alt={`${stop.country}`}
-                    className="mt-0.5 h-4 w-6 shrink-0 rounded-sm border border-slate-200 object-cover dark:border-slate-700"
-                    loading="lazy"
-                  />
-                ) : null}
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 flex h-5 shrink-0 items-center justify-center rounded-sm bg-slate-100 px-1 text-xs dark:bg-slate-800"
+                >
+                  {getCountryMeta(stop.countryCode).flag}
+                </span>
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
                     {stop.name}

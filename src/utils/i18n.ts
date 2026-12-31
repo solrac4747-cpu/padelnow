@@ -68,15 +68,15 @@ export const TRANSLATIONS = {
     'drawer.invite': 'Invitar',
     'drawer.inviteCopied': 'Enlace copiado',
     'drawer.inviteCopyError': 'No se pudo copiar el enlace',
-    'drawer.inviteShareTitle': 'PadelNow · Premier Padel en vivo',
+    'drawer.inviteShareTitle': 'PadelNow · Pádel Profesional en Vivo',
     'drawer.inviteShareText':
-      'Únete a PadelNow para seguir marcadores en vivo y torneos de Premier Padel.',
+      'Únete a PadelNow para seguir marcadores en vivo y torneos de pádel profesional.',
 
     // Login & Pending Approval
     'login.privateAccess': 'Acceso privado',
-    'login.title': 'Marcadores en vivo y estadísticas Premier Padel',
+    'login.title': 'Marcadores en vivo y estadísticas de pádel profesional',
     'login.desc':
-      'Inicia sesión con tu cuenta de Google para acceder a resultados en tiempo real, calendario oficial y Now Bar. Tu sesión permanecerá guardada en este dispositivo.',
+      'Inicia sesión con tu cuenta de Google para acceder a resultados en tiempo real, calendario del circuito y Now Bar. Tu sesión permanecerá guardada en este dispositivo.',
     'login.continueGoogle': 'Continuar con Google',
     'login.connecting': 'Conectando con Google...',
     'login.footnote':
@@ -127,7 +127,7 @@ export const TRANSLATIONS = {
     'settings.authorizedAccount': 'Cuenta autorizada',
 
     // Live Scoreboard
-    'live.defaultSubtitle': 'Premier Padel Tour · Pistas en vivo',
+    'live.defaultSubtitle': 'Circuito Internacional · Pistas en vivo',
     'live.title': 'Marcador en vivo',
     'live.favoritesOnly': 'Solo favoritos',
     'live.favoritesFilter': 'Filtro favoritos',
@@ -149,7 +149,7 @@ export const TRANSLATIONS = {
     'draw.statusFinal': 'Finalizados',
 
     // Tournaments
-    'tourn.subtitle': 'Calendario oficial Premier Padel · Major, P1, P2 y Tour Finals',
+    'tourn.subtitle': 'Calendario profesional de pádel · Major, P1, P2 y Tour Finals',
     'tourn.title': 'Torneos',
     'tourn.liveCount': 'En curso',
     'tourn.upcomingCount': 'Próximos',
@@ -158,7 +158,7 @@ export const TRANSLATIONS = {
       'Buscar torneo por ciudad, país o nombre (ej. Abu Dhabi, Miami, Madrid)...',
     'tourn.backToList': 'Volver a Torneos',
     'tourn.openDraw': 'Ver cuadro en vivo (Draw)',
-    'tourn.loading': 'Cargando calendario oficial de Premier Padel...',
+    'tourn.loading': 'Cargando calendario profesional de pádel...',
     'tourn.emptyFallback': 'Aún no se pudieron cargar los torneos próximos.',
     'tourn.noMatchesFilter': 'No se encontraron torneos con ese criterio de búsqueda o filtro.',
     'tourn.viewDetail': 'Ver detalle →',
@@ -169,13 +169,13 @@ export const TRANSLATIONS = {
     'tourn.startsTomorrow': 'Empieza mañana',
     'tourn.startsInDays': 'Próximo · En {days} días',
     'tourn.venue': 'Sede',
-    'tourn.venueTbd': 'Recinto oficial por confirmar',
+    'tourn.venueTbd': 'Recinto por confirmar',
     'tourn.dates': 'Fechas',
     'tourn.surface': 'Superficie',
     'tourn.categories': 'Categorías',
-    'tourn.categoriesValue': 'Masculina y Femenina (Cuadros Oficiales)',
+    'tourn.categoriesValue': 'Masculina y Femenina (Cuadros Principales)',
     'tourn.tickets': 'Entradas',
-    'tourn.fipPointsTitle': 'Puntos Ranking FIP',
+    'tourn.fipPointsTitle': 'Puntos de Ranking',
     'tourn.menAndWomen': 'Masculino y Femenino',
     'tourn.champions': 'Campeones',
     'tourn.thirdPlace': '3er lugar',
@@ -190,10 +190,10 @@ export const TRANSLATIONS = {
     'tourn.modalities': 'Modalidades',
     'tourn.modalitiesValue': 'Main Draw Masculino y Femenino',
     'tourn.prizeMoney': 'Prize Money',
-    'tourn.officialBall': 'Pelota oficial',
+    'tourn.officialBall': 'Pelota del torneo',
     'tourn.keyDatesTitle': 'Fechas clave del cuadro principal',
     'tourn.keyDatesDesc':
-      'Los cruces oficiales se publicarán al realizarse el sorteo oficial en sede.',
+      'Los cruces se publicarán tras realizarse el sorteo en sede.',
     'tourn.mainDrawStart': 'Inicio Cuadro Principal',
     'tourn.estSemis': 'Semifinales estimadas',
     'tourn.championshipFinals': 'Finales de Campeonato',
@@ -201,8 +201,8 @@ export const TRANSLATIONS = {
     'tourn.enableReminder': 'Activar recordatorio en Alertas',
     'tourn.goAlerts': 'Ir a configurar Alertas',
     'tourn.matchesTitle': 'Partidos y resultados',
-    'tourn.matchesSubtitle': 'Marcadores oficiales por set y acceso directo a Draw o Now Bar.',
-    'tourn.loadingMatches': 'Cargando partidos oficiales del torneo...',
+    'tourn.matchesSubtitle': 'Marcadores por set y acceso directo a Draw o Now Bar.',
+    'tourn.loadingMatches': 'Cargando partidos del torneo...',
     'tourn.noMatchesYet':
       'No hay partidos publicados disponibles para este torneo en este momento.',
     'tourn.viewStats': 'Ver Stats',
@@ -214,7 +214,7 @@ export const TRANSLATIONS = {
     'tourn.viewCalendar': 'Ver calendario',
     'tourn.showFewer': 'Ver menos',
     'tourn.allUpcoming': 'Todos los próximos',
-    'tourn.upcomingStopsHeader': 'Próximas paradas Premier Padel',
+    'tourn.upcomingStopsHeader': 'Próximas paradas del circuito',
     'tourn.sortNewest': 'Fecha: Más recientes',
     'tourn.sortOldest': 'Fecha: Más antiguos',
 
@@ -225,11 +225,11 @@ export const TRANSLATIONS = {
     'stats.matchScope': 'Partido',
     'stats.title': 'Estadísticas del partido',
     'stats.unavailableFinal':
-      'Las estadísticas oficiales detalladas no están disponibles para este partido finalizado.',
+      'Las estadísticas detalladas no están disponibles para este partido finalizado.',
     'stats.waitingLive':
-      'Las estadísticas oficiales se mostrarán en vivo cuando se jueguen los primeros puntos.',
+      'Las estadísticas se mostrarán en vivo cuando se jueguen los primeros puntos.',
     'stats.waitingUpcoming':
-      'Las estadísticas oficiales se transmitirán en vivo cuando comience el partido en',
+      'Las estadísticas se transmitirán en vivo cuando comience el partido en',
 
     // Favorites
     'fav.subtitle': 'Lista personalizada · Jugadores y torneos',
@@ -249,7 +249,7 @@ export const TRANSLATIONS = {
     'alerts.sound': 'Sonido de notificación',
     'alerts.haptic': 'Vibración háptica',
     'alerts.btBridge': 'Puente BT coche/reloj',
-    'alerts.followedPairs': 'Parejas seguidas de Premier Padel',
+    'alerts.followedPairs': 'Parejas seguidas del circuito',
     'alerts.followedPairsDesc':
       'Recibe alertas automáticas cuando jueguen estas parejas, aunque otra pista esté fijada.',
     'alerts.freq.crucial_only.label': 'Solo puntos cruciales',
@@ -304,7 +304,7 @@ export const TRANSLATIONS = {
     'nowbar.locked': 'Partido fijo',
     'nowbar.noMatchesTitle': 'No hay partidos disponibles para Now Bar',
     'nowbar.noMatchesDesc':
-      'Los partidos en vivo o programados de Premier Padel aparecerán aquí cuando estén disponibles.',
+      'Los partidos en vivo o programados del circuito aparecerán aquí cuando estén disponibles.',
     'nowbar.focusMatch': 'Ver partido',
     'nowbar.cardSetup': 'Configurar tarjeta',
 
@@ -361,6 +361,13 @@ export const TRANSLATIONS = {
     'player.placement.groupStage': 'Fase de grupos',
     'player.placement.inProgress': 'En curso',
     'player.placement.scheduled': 'Programado',
+
+    // Legal & Disclaimer
+    'legal.sectionTitle': 'Aviso legal y propiedad intelectual',
+    'legal.independentBadge': 'App independiente',
+    'legal.disclaimerText':
+      'PadelNow es una plataforma independiente de estadísticas, calendarios y marcadores en tiempo real creada por aficionados al pádel. No está afiliada, patrocinada ni respaldada oficialmente por Premier Padel, la Federación Internacional de Pádel (FIP) ni ninguna marca deportiva. Los nombres de torneos, rankings y modelos de equipamiento se citan únicamente con fines informativos; los avatares de jugadores utilizan retratos estilizados propios e iniciales vectoriales.',
+    'legal.footerLink': 'Aviso legal · Plataforma independiente sin afiliación oficial',
   },
   en: {
     // Common
@@ -407,15 +414,15 @@ export const TRANSLATIONS = {
     'drawer.invite': 'Invite',
     'drawer.inviteCopied': 'Link copied',
     'drawer.inviteCopyError': 'Could not copy link',
-    'drawer.inviteShareTitle': 'PadelNow · Live Premier Padel',
+    'drawer.inviteShareTitle': 'PadelNow · Live Pro Padel',
     'drawer.inviteShareText':
-      'Join PadelNow to follow live Premier Padel scores and tournaments.',
+      'Join PadelNow to follow live pro padel scores and tournaments.',
 
     // Login & Pending Approval
     'login.privateAccess': 'Private Access',
-    'login.title': 'Live Premier Padel scores & official stats',
+    'login.title': 'Live pro padel scores & tour stats',
     'login.desc':
-      'Sign in with your Google account to access real-time scores, official tournament calendar, and Now Bar. Your session stays saved on this device.',
+      'Sign in with your Google account to access real-time scores, pro tour calendar, and Now Bar. Your session stays saved on this device.',
     'login.continueGoogle': 'Continue with Google',
     'login.connecting': 'Connecting to Google...',
     'login.footnote':
@@ -466,7 +473,7 @@ export const TRANSLATIONS = {
     'settings.authorizedAccount': 'Authorized account',
 
     // Live Scoreboard
-    'live.defaultSubtitle': 'Premier Padel Tour · Live Courts',
+    'live.defaultSubtitle': 'International Tour · Live Courts',
     'live.title': 'Live Centre Court Scoreboard',
     'live.favoritesOnly': 'Favorites Only',
     'live.favoritesFilter': 'Favorites Filter',
@@ -488,7 +495,7 @@ export const TRANSLATIONS = {
     'draw.statusFinal': 'Final',
 
     // Tournaments
-    'tourn.subtitle': 'Official Premier Padel calendar · Major, P1, P2 & Tour Finals',
+    'tourn.subtitle': 'Pro Padel Calendar · Major, P1, P2 & Tour Finals',
     'tourn.title': 'Tournaments',
     'tourn.liveCount': 'Live',
     'tourn.upcomingCount': 'Upcoming',
@@ -497,7 +504,7 @@ export const TRANSLATIONS = {
       'Search by city, country, or name (e.g. Abu Dhabi, Miami, Madrid)...',
     'tourn.backToList': 'Back to Tournaments',
     'tourn.openDraw': 'View Live Draw',
-    'tourn.loading': 'Loading official Premier Padel calendar...',
+    'tourn.loading': 'Loading pro padel calendar...',
     'tourn.emptyFallback': 'Could not load upcoming tournaments yet.',
     'tourn.noMatchesFilter': 'No tournaments match that search or filter.',
     'tourn.viewDetail': 'View details →',
@@ -508,13 +515,13 @@ export const TRANSLATIONS = {
     'tourn.startsTomorrow': 'Starts tomorrow',
     'tourn.startsInDays': 'Upcoming · In {days} days',
     'tourn.venue': 'Venue',
-    'tourn.venueTbd': 'Official venue TBD',
+    'tourn.venueTbd': 'Venue TBD',
     'tourn.dates': 'Dates',
     'tourn.surface': 'Surface',
     'tourn.categories': 'Categories',
-    'tourn.categoriesValue': "Men's & Women's (Official Draws)",
+    'tourn.categoriesValue': "Men's & Women's (Main Draws)",
     'tourn.tickets': 'Tickets',
-    'tourn.fipPointsTitle': 'FIP Ranking Points',
+    'tourn.fipPointsTitle': 'Ranking Points',
     'tourn.menAndWomen': "Men & Women",
     'tourn.champions': 'Champions',
     'tourn.thirdPlace': '3rd Place',
@@ -529,10 +536,10 @@ export const TRANSLATIONS = {
     'tourn.modalities': 'Draws',
     'tourn.modalitiesValue': "Men's & Women's Main Draw",
     'tourn.prizeMoney': 'Prize Money',
-    'tourn.officialBall': 'Official ball',
+    'tourn.officialBall': 'Tournament ball',
     'tourn.keyDatesTitle': 'Key main draw dates',
     'tourn.keyDatesDesc':
-      'Official matchups will be published after the on-site draw.',
+      'Matchups will be published after the on-site draw.',
     'tourn.mainDrawStart': 'Main Draw Start',
     'tourn.estSemis': 'Estimated Semifinals',
     'tourn.championshipFinals': 'Championship Finals',
@@ -540,8 +547,8 @@ export const TRANSLATIONS = {
     'tourn.enableReminder': 'Enable reminder in Alerts',
     'tourn.goAlerts': 'Configure Alerts',
     'tourn.matchesTitle': 'Matches & Results',
-    'tourn.matchesSubtitle': 'Official set scores with direct access to Draw or Now Bar.',
-    'tourn.loadingMatches': 'Loading official tournament matches...',
+    'tourn.matchesSubtitle': 'Set scores with direct access to Draw or Now Bar.',
+    'tourn.loadingMatches': 'Loading tournament matches...',
     'tourn.noMatchesYet':
       'No published matches are available for this tournament yet.',
     'tourn.viewStats': 'View Stats',
@@ -553,7 +560,7 @@ export const TRANSLATIONS = {
     'tourn.viewCalendar': 'View Calendar',
     'tourn.showFewer': 'Show Fewer',
     'tourn.allUpcoming': 'All Upcoming',
-    'tourn.upcomingStopsHeader': 'Upcoming Premier Padel Stops',
+    'tourn.upcomingStopsHeader': 'Upcoming Pro Tour Stops',
     'tourn.sortNewest': 'Date: Newest first',
     'tourn.sortOldest': 'Date: Oldest first',
 
@@ -564,11 +571,11 @@ export const TRANSLATIONS = {
     'stats.matchScope': 'Match',
     'stats.title': 'Match Stats',
     'stats.unavailableFinal':
-      'Detailed official match statistics are not available for this completed tie.',
+      'Detailed match statistics are not available for this completed tie.',
     'stats.waitingLive':
-      'Official match statistics will appear live once the first points are played.',
+      'Match statistics will appear live once the first points are played.',
     'stats.waitingUpcoming':
-      'Official match statistics will stream live once play begins on',
+      'Match statistics will stream live once play begins on',
 
     // Favorites
     'fav.subtitle': 'Personalized Watchlist · Players & Tournaments',
@@ -588,7 +595,7 @@ export const TRANSLATIONS = {
     'alerts.sound': 'Notification Sound',
     'alerts.haptic': 'Haptic Vibrate',
     'alerts.btBridge': 'Car/Watch BT Bridge',
-    'alerts.followedPairs': 'Followed Premier Padel Pairs',
+    'alerts.followedPairs': 'Followed Pro Tour Pairs',
     'alerts.followedPairsDesc':
       'Receive automatic alerts whenever these pairs play, even if another court is pinned.',
     'alerts.freq.crucial_only.label': 'Crucial Points Only',
@@ -643,7 +650,7 @@ export const TRANSLATIONS = {
     'nowbar.locked': 'Pinned Match: Locked',
     'nowbar.noMatchesTitle': 'No matches available for Now Bar',
     'nowbar.noMatchesDesc':
-      'Scheduled or live Premier Padel matches will appear here when available.',
+      'Scheduled or live pro tour matches will appear here when available.',
     'nowbar.focusMatch': 'Focus Match',
     'nowbar.cardSetup': 'Live Card Setup',
 
@@ -700,6 +707,13 @@ export const TRANSLATIONS = {
     'player.placement.groupStage': 'Group Stage',
     'player.placement.inProgress': 'In progress',
     'player.placement.scheduled': 'Scheduled',
+
+    // Legal & Disclaimer
+    'legal.sectionTitle': 'Legal Notice & Disclaimer',
+    'legal.independentBadge': 'Independent App',
+    'legal.disclaimerText':
+      'PadelNow is an independent real-time scoreboard, calendar, and statistics platform built by padel fans. It is not affiliated with, sponsored by, or officially endorsed by Premier Padel, the International Padel Federation (FIP), or any equipment brand. Tournament names, rankings, and equipment model names are provided strictly for informational purposes; player avatars use original stylized portraits and vector initials.',
+    'legal.footerLink': 'Legal notice · Independent fan-made platform',
   },
 } as const;
 

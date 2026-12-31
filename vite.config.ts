@@ -22,10 +22,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'PadelNow — Premier Padel Live Scores',
+          name: 'PadelNow — Pro Padel Live Scores',
           short_name: 'PadelNow',
           description:
-            'Real-time Premier Padel live scoreboard with Samsung Galaxy S26 Ultra Now Bar integration and instant point notifications.',
+            'Independent real-time professional padel scoreboard with Now Bar integration and instant point notifications.',
           theme_color: '#090B10',
           background_color: '#090B10',
           display: 'standalone',

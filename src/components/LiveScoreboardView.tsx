@@ -324,7 +324,7 @@ export const LiveScoreboardView: React.FC<LiveScoreboardViewProps> = ({
           {!imgFailed ? (
             <img
               src={HERO_IMAGE}
-              alt="Palau Sant Jordi indoor Premier Padel court"
+              alt="Indoor professional padel center court arena"
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
               className="h-full w-full object-cover opacity-45"

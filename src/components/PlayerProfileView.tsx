@@ -158,7 +158,8 @@ export const PlayerProfileView: React.FC<PlayerProfileViewProps> = ({
         </button>
 
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-          {profile.category === 'Men' ? t('common.men') : t('common.women')} · Premier Padel
+          {profile.category === 'Men' ? t('common.men') : t('common.women')} ·{' '}
+          {lang === 'es' ? 'Circuito Internacional' : 'International Tour'}
         </span>
       </div>
 

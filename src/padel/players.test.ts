@@ -10,9 +10,14 @@ import {
 import { createInitialMatches } from './seed';
 import type { PlayerPair } from './types';
 
-test('PLAYER_PROFILES stores valid metadata and existing portrait files for all players', () => {
+test('PLAYER_PROFILES stores valid metadata, local AI caricatures without third-party CDNs, and manifest coverage', () => {
   const ids = Object.keys(PLAYER_PROFILES);
   assert.ok(ids.length >= 60);
+
+  const manifestPath = path.resolve(process.cwd(), 'public/assets/avatars/players/player-avatars-manifest.json');
+  assert.equal(fs.existsSync(manifestPath), true, 'Missing player-avatars-manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert.equal(manifest.entries.length, ids.length);
 
   for (const id of ids) {
     const profile = PLAYER_PROFILES[id];
@@ -23,10 +28,17 @@ test('PLAYER_PROFILES stores valid metadata and existing portrait files for all 
     assert.ok(profile.country.length >= 3);
     assert.ok(profile.category === 'Men' || profile.category === 'Women');
     assert.ok(profile.accentColor.startsWith('#'));
-    assert.ok(profile.avatarUrl);
-    assert.ok(profile.avatarUrl.startsWith('/src/assets/images/players/'));
-    const diskPath = path.resolve(process.cwd(), profile.avatarUrl.slice(1));
-    assert.equal(fs.existsSync(diskPath), true, `Missing portrait asset at ${diskPath}`);
+
+    if (profile.avatarUrl) {
+      assert.equal(/^https?:\/\//i.test(profile.avatarUrl), false, 'External photo CDN URLs are forbidden');
+      assert.equal(
+        profile.avatarUrl.startsWith('/src/assets/images/players/'),
+        false,
+        'Legacy real athlete photo path must not be used'
+      );
+      const diskPath = path.resolve(process.cwd(), profile.avatarUrl.slice(1));
+      assert.equal(fs.existsSync(diskPath), true, `Missing local caricature asset at ${diskPath}`);
+    }
   }
 });
 
@@ -53,9 +65,9 @@ test('resolvePairPlayers hydrates legacy pairs missing players tuple from pair I
   };
   const [tapia, coello] = resolvePairPlayers(legacyKnownPair);
   assert.equal(tapia.name, 'Agustín Tapia');
-  assert.ok(tapia.avatarUrl);
+  assert.ok(tapia.avatarUrl && tapia.avatarUrl.includes('caricature_tapia_'));
   assert.equal(coello.name, 'Arturo Coello');
-  assert.ok(coello.avatarUrl);
+  assert.ok(coello.avatarUrl && coello.avatarUrl.includes('caricature_coello_'));
 
   const customPair: PlayerPair = {
     id: 'wildcard-duo',

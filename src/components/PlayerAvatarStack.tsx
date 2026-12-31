@@ -35,24 +35,27 @@ export const PlayerMedallionFallback: React.FC<{
       role="img"
       aria-label={player.name}
       title={player.name}
-      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-slate-800 text-white"
+      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#090B10] text-white"
       style={{
-        background: `linear-gradient(145deg, ${player.accentColor}40 0%, #0F172A 68%)`,
+        background: `radial-gradient(circle at 30% 25%, ${player.accentColor}38 0%, #0D121C 62%, #090B10 100%)`,
+        boxShadow: `inset 0 0 0 1px ${player.accentColor}55`,
       }}
     >
       <svg
         viewBox="0 0 36 36"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-35"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-40"
       >
-        <circle cx="18" cy="13" r="5.5" fill={player.accentColor} />
+        <circle cx="18" cy="18" r="15.5" fill="none" stroke={player.accentColor} strokeWidth="0.75" strokeDasharray="3 2" />
+        <circle cx="18" cy="13" r="5.2" fill={player.accentColor} fillOpacity="0.45" />
         <path
-          d="M7 33c1.8-6.2 6.2-9.5 11-9.5s9.2 3.3 11 9.5"
+          d="M7.5 33c1.8-6.1 5.9-9.2 10.5-9.2s8.7 3.1 10.5 9.2"
           fill={player.accentColor}
+          fillOpacity="0.4"
         />
       </svg>
       <span
-        className={`relative z-10 font-display font-bold tracking-tight text-white drop-shadow-xs ${textClass}`}
+        className={`relative z-10 font-display font-extrabold tracking-tight text-white drop-shadow-xs ${textClass}`}
       >
         {player.initials}
       </span>

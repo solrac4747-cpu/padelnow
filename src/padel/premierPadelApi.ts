@@ -1032,7 +1032,7 @@ function inferTournamentSurface(venue?: string, city?: string, startDateUtc?: st
   if (month >= 4 && month <= 8 && !cityLower.includes('madrid')) {
     return 'Outdoor Mondo Supercourt';
   }
-  return 'Mondo Supercourt (Tour Official)';
+  return 'Mondo Supercourt Indoor';
 }
 
 function resolveTournamentPhaseStatus(
@@ -1094,7 +1094,6 @@ export function mapPremierPadelTournament(
     endDateUtc,
     ...(raw?.timezone ? { timezone: String(raw.timezone).trim() } : {}),
     ...(raw?.timezone_name ? { timezoneName: String(raw.timezone_name).trim() } : {}),
-    ...(raw?.flag_url ? { flagUrl: String(raw.flag_url).trim() } : {}),
     ...(raw?.broadcast_type ? { broadcastType: String(raw.broadcast_type).trim() } : {}),
     ...(raw?.broadcast_url ? { broadcastUrl: String(raw.broadcast_url).trim() } : {}),
     ...(raw?.ticket_url ? { ticketUrl: String(raw.ticket_url).trim() } : {}),
@@ -1120,7 +1119,6 @@ function mergeTournamentRecords(
     ...existing,
     ...incoming,
     venue: incoming.venue || existing.venue,
-    flagUrl: incoming.flagUrl || existing.flagUrl,
     broadcastUrl: incoming.broadcastUrl || existing.broadcastUrl,
     ticketUrl: incoming.ticketUrl || existing.ticketUrl,
     whereToWatchUrl: incoming.whereToWatchUrl || existing.whereToWatchUrl,
@@ -1240,27 +1238,27 @@ export function resolveOfficialBroadcastLink(tournament: UpcomingTournament): {
 
   if (direct && /^https?:\/\//i.test(direct)) {
     const label = typeLower.includes('redbull')
-      ? 'Ver en Red Bull TV'
+      ? 'Dónde ver · Red Bull TV'
       : typeLower.includes('youtube')
-        ? 'Ver en YouTube Premier Padel'
-        : 'Dónde ver · Transmisión oficial';
+        ? 'Dónde ver · YouTube'
+        : 'Dónde ver · Enlace externo';
     return { label, url: direct };
   }
 
   if (typeLower.includes('redbull')) {
     return {
-      label: 'Red Bull TV · Premier Padel',
+      label: 'Dónde ver · Red Bull TV',
       url: 'https://www.redbull.com/int-en/event-series/premier-padel',
     };
   }
   if (typeLower.includes('youtube')) {
     return {
-      label: 'YouTube Oficial Premier Padel',
+      label: 'Dónde ver · YouTube',
       url: 'https://www.youtube.com/@PremierPadelOfficial',
     };
   }
   return {
-    label: 'Premier Padel · Where to Watch',
+    label: 'Dónde ver · Guía externa',
     url: 'https://premierpadel.com/en/wheretowatch',
   };
 }

@@ -236,8 +236,8 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                   {lang === 'es'
-                    ? 'Fija paradas completas de Premier Padel en tu marcador filtrado.'
-                    : 'Pin full Premier Padel stops to your filtered scoreboard.'}
+                    ? 'Fija paradas del circuito profesional en tu marcador filtrado.'
+                    : 'Pin full pro tour stops to your filtered scoreboard.'}
                 </p>
               </div>
               <Trophy className="h-4 w-4 text-emerald-700 dark:text-[#C8F135] shrink-0" aria-hidden="true" />

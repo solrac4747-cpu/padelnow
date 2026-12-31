@@ -20,6 +20,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { getCountryMeta } from '../padel/playerProfiles';
 import {
   getTournamentFipPoints,
   reconcileThirdPlacePlayoffs,
@@ -490,17 +491,15 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
         >
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex min-w-0 items-start gap-4">
-              {selectedTournament.flagUrl ? (
-                <img
-                  src={selectedTournament.flagUrl}
-                  alt={`Bandera de ${selectedTournament.country}`}
-                  className="mt-1 h-11 w-16 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
-                />
-              ) : (
-                <div className="mt-1 flex h-11 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-xs font-extrabold text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300">
-                  {selectedTournament.countryCode || 'PP'}
-                </div>
-              )}
+              <div
+                aria-label={`${selectedTournament.country}`}
+                className="mt-1 flex h-11 w-16 shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-100 text-xs font-extrabold text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-200"
+              >
+                <span aria-hidden="true" className="text-base leading-none">
+                  {getCountryMeta(selectedTournament.countryCode).flag}
+                </span>
+                <span>{selectedTournament.countryCode || 'INT'}</span>
+              </div>
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -678,7 +677,7 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-slate-500 dark:text-slate-400">{t('tourn.officialBall')}</dt>
                 <dd className="font-semibold text-slate-900 dark:text-white">
-                  {selectedTournament.balls || 'Wilson Premier Padel'}
+                  {selectedTournament.balls || (lang === 'es' ? 'Pelota del torneo' : 'Tournament ball')}
                 </dd>
               </div>
             </dl>
@@ -1198,18 +1197,13 @@ export const TournamentsView: React.FC<TournamentsViewProps> = ({
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2">
-                            {tItem.flagUrl ? (
-                              <img
-                                src={tItem.flagUrl}
-                                alt={`${tItem.country}`}
-                                loading="lazy"
-                                className="h-5 w-7 shrink-0 rounded-sm border border-slate-200 object-cover dark:border-slate-700"
-                              />
-                            ) : (
-                              <span className="flex h-5 w-7 shrink-0 items-center justify-center rounded-sm bg-slate-100 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                                {tItem.countryCode || 'PP'}
-                              </span>
-                            )}
+                            <span
+                              aria-hidden="true"
+                              className="flex h-5 shrink-0 items-center gap-1 rounded-sm border border-slate-200 bg-slate-100 px-1.5 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-[#090B10] dark:text-slate-300"
+                            >
+                              <span>{getCountryMeta(tItem.countryCode).flag}</span>
+                              <span>{tItem.countryCode || 'INT'}</span>
+                            </span>
                             <span className="truncate text-xs font-semibold text-slate-600 dark:text-slate-400">
                               {formatTournamentLocation(tItem.city, tItem.country)}
                             </span>

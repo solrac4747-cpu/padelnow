@@ -865,6 +865,21 @@ export default function App() {
         )}
           </>
         )}
+
+        <footer className="mt-10 border-t border-slate-200/80 pt-5 text-center dark:border-slate-800/80">
+          <button
+            type="button"
+            onClick={() => {
+              navigateToTab('settings');
+              window.setTimeout(() => {
+                document.getElementById('legal-disclaimer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 80);
+            }}
+            className="text-[11px] font-medium text-slate-500 underline-offset-4 transition hover:text-slate-800 hover:underline dark:text-slate-400 dark:hover:text-[#C8F135]"
+          >
+            {t('legal.footerLink')}
+          </button>
+        </footer>
       </main>
 
       {/* Live Notification Toast */}

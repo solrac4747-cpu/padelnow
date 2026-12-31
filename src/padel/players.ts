@@ -1,3 +1,4 @@
+import { resolvePlayerAvatarUrl } from './playerAvatars.ts';
 import type { PlayerPair, PlayerProfile } from './types.ts';
 
 export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
@@ -8,7 +9,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AT',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/tapia.webp',
+    avatarUrl: resolvePlayerAvatarUrl('tapia'),
     accentColor: '#C8F135',
   },
   coello: {
@@ -18,7 +19,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AC',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/coello.webp',
+    avatarUrl: resolvePlayerAvatarUrl('coello'),
     accentColor: '#84CC16',
   },
   galan: {
@@ -28,7 +29,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AG',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/galan.webp',
+    avatarUrl: resolvePlayerAvatarUrl('galan'),
     accentColor: '#38BDF8',
   },
   chingotto: {
@@ -38,7 +39,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'FC',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/chingotto.webp',
+    avatarUrl: resolvePlayerAvatarUrl('chingotto'),
     accentColor: '#0EA5E9',
   },
   sanchez: {
@@ -48,7 +49,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AS',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/sanchez.webp',
+    avatarUrl: resolvePlayerAvatarUrl('sanchez'),
     accentColor: '#10B981',
   },
   josemaria: {
@@ -58,7 +59,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'PJ',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/josemaria.webp',
+    avatarUrl: resolvePlayerAvatarUrl('josemaria'),
     accentColor: '#059669',
   },
   triay: {
@@ -68,7 +69,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'GT',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/triay.webp',
+    avatarUrl: resolvePlayerAvatarUrl('triay'),
     accentColor: '#F59E0B',
   },
   fernandez: {
@@ -78,7 +79,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'CF',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/fernandez.webp',
+    avatarUrl: resolvePlayerAvatarUrl('fernandez'),
     accentColor: '#D97706',
   },
   lebron: {
@@ -88,7 +89,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'JL',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/lebron.webp',
+    avatarUrl: resolvePlayerAvatarUrl('lebron'),
     accentColor: '#F97316',
   },
   stupaczuk: {
@@ -98,7 +99,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'FS',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/stupaczuk.webp',
+    avatarUrl: resolvePlayerAvatarUrl('stupaczuk'),
     accentColor: '#EA580C',
   },
   yanguas: {
@@ -108,7 +109,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'MY',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/yanguas.webp',
+    avatarUrl: resolvePlayerAvatarUrl('yanguas'),
     accentColor: '#6366F1',
   },
   nieto: {
@@ -118,7 +119,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'CN',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/nieto.webp',
+    avatarUrl: resolvePlayerAvatarUrl('nieto'),
     accentColor: '#4F46E5',
   },
   brea: {
@@ -128,7 +129,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'DB',
     country: 'ARG',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/brea.webp',
+    avatarUrl: resolvePlayerAvatarUrl('brea'),
     accentColor: '#14B8A6',
   },
   bgonzalez: {
@@ -138,7 +139,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'BG',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/bgonzalez.webp',
+    avatarUrl: resolvePlayerAvatarUrl('bgonzalez'),
     accentColor: '#0D9488',
   },
   ortega: {
@@ -148,7 +149,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'MO',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/ortega.webp',
+    avatarUrl: resolvePlayerAvatarUrl('ortega'),
     accentColor: '#EC4899',
   },
   araujo: {
@@ -158,7 +159,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'SA',
     country: 'POR',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/araujo.webp',
+    avatarUrl: resolvePlayerAvatarUrl('araujo'),
     accentColor: '#DB2777',
   },
   dinenno: {
@@ -168,7 +169,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'MD',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/dinenno.webp',
+    avatarUrl: resolvePlayerAvatarUrl('dinenno'),
     accentColor: '#06B6D4',
   },
   navarro: {
@@ -178,7 +179,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'PN',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/navarro.webp',
+    avatarUrl: resolvePlayerAvatarUrl('navarro'),
     accentColor: '#0284C7',
   },
   sanz: {
@@ -188,7 +189,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'JS',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/sanz.webp',
+    avatarUrl: resolvePlayerAvatarUrl('sanz'),
     accentColor: '#8B5CF6',
   },
   mgonzalez: {
@@ -198,7 +199,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'MG',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/mgonzalez.webp',
+    avatarUrl: resolvePlayerAvatarUrl('mgonzalez'),
     accentColor: '#7C3AED',
   },
   guerrero: {
@@ -208,7 +209,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'FG',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/guerrero.webp',
+    avatarUrl: resolvePlayerAvatarUrl('guerrero'),
     accentColor: '#6366F1',
   },
   augsburger: {
@@ -218,7 +219,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'LA',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/augsburger.webp',
+    avatarUrl: resolvePlayerAvatarUrl('augsburger'),
     accentColor: '#F97316',
   },
   arce: {
@@ -228,7 +229,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'MA',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/arce.webp',
+    avatarUrl: resolvePlayerAvatarUrl('arce'),
     accentColor: '#0EA5E9',
   },
   tello: {
@@ -238,7 +239,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'JT',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/tello.webp',
+    avatarUrl: resolvePlayerAvatarUrl('tello'),
     accentColor: '#38BDF8',
   },
   alfonso: {
@@ -248,7 +249,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'GA',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/alfonso.webp',
+    avatarUrl: resolvePlayerAvatarUrl('alfonso'),
     accentColor: '#06B6D4',
   },
   libaak: {
@@ -258,7 +259,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'TL',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/libaak.webp',
+    avatarUrl: resolvePlayerAvatarUrl('libaak'),
     accentColor: '#8B5CF6',
   },
   alonso: {
@@ -268,7 +269,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AA',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/alonso.webp',
+    avatarUrl: resolvePlayerAvatarUrl('alonso'),
     accentColor: '#EC4899',
   },
   guinart: {
@@ -278,7 +279,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'MG',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/guinart.webp',
+    avatarUrl: resolvePlayerAvatarUrl('guinart'),
     accentColor: '#F43F5E',
   },
   salazar: {
@@ -288,7 +289,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AS',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/salazar.webp',
+    avatarUrl: resolvePlayerAvatarUrl('salazar'),
     accentColor: '#F59E0B',
   },
   icardo: {
@@ -298,7 +299,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'TI',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/icardo.webp',
+    avatarUrl: resolvePlayerAvatarUrl('icardo'),
     accentColor: '#14B8A6',
   },
   jensen: {
@@ -308,7 +309,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'CJ',
     country: 'ARG',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/jensen.webp',
+    avatarUrl: resolvePlayerAvatarUrl('jensen'),
     accentColor: '#06B6D4',
   },
   ustero: {
@@ -318,7 +319,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AU',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/ustero.webp',
+    avatarUrl: resolvePlayerAvatarUrl('ustero'),
     accentColor: '#10B981',
   },
   calvo: {
@@ -328,7 +329,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'MC',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/calvo.webp',
+    avatarUrl: resolvePlayerAvatarUrl('calvo'),
     accentColor: '#F59E0B',
   },
   osoro: {
@@ -338,7 +339,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AO',
     country: 'ARG',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/osoro.webp',
+    avatarUrl: resolvePlayerAvatarUrl('osoro'),
     accentColor: '#8B5CF6',
   },
   virseda: {
@@ -348,7 +349,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'VV',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/virseda.webp',
+    avatarUrl: resolvePlayerAvatarUrl('virseda'),
     accentColor: '#A855F7',
   },
   bergamini: {
@@ -358,7 +359,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'LB',
     country: 'BRA',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/bergamini.webp',
+    avatarUrl: resolvePlayerAvatarUrl('bergamini'),
     accentColor: '#22C55E',
   },
   leal: {
@@ -368,7 +369,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'JL',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/leal.webp',
+    avatarUrl: resolvePlayerAvatarUrl('leal'),
     accentColor: '#3B82F6',
   },
   esbri: {
@@ -378,7 +379,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'JE',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/esbri.webp',
+    avatarUrl: resolvePlayerAvatarUrl('esbri'),
     accentColor: '#6366F1',
   },
   bautista: {
@@ -388,7 +389,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'JB',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/bautista.webp',
+    avatarUrl: resolvePlayerAvatarUrl('bautista'),
     accentColor: '#0EA5E9',
   },
   jofre: {
@@ -398,7 +399,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'IJ',
     country: 'UAE',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/jofre.webp',
+    avatarUrl: resolvePlayerAvatarUrl('jofre'),
     accentColor: '#10B981',
   },
   campagnolo: {
@@ -408,7 +409,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'LC',
     country: 'BRA',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/campagnolo.webp',
+    avatarUrl: resolvePlayerAvatarUrl('campagnolo'),
     accentColor: '#16A34A',
   },
   ealonso: {
@@ -418,7 +419,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'EA',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/ealonso.webp',
+    avatarUrl: resolvePlayerAvatarUrl('ealonso'),
     accentColor: '#0284C7',
   },
   garrido: {
@@ -428,7 +429,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'JG',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/garrido.webp',
+    avatarUrl: resolvePlayerAvatarUrl('garrido'),
     accentColor: '#E11D48',
   },
   aruiz: {
@@ -438,7 +439,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AR',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/aruiz.webp',
+    avatarUrl: resolvePlayerAvatarUrl('aruiz'),
     accentColor: '#0D9488',
   },
   sanyo: {
@@ -448,7 +449,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'SG',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/sanyo.webp',
+    avatarUrl: resolvePlayerAvatarUrl('sanyo'),
     accentColor: '#2563EB',
   },
   arroyo: {
@@ -458,7 +459,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AA',
     country: 'ESP',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/arroyo.webp',
+    avatarUrl: resolvePlayerAvatarUrl('arroyo'),
     accentColor: '#F59E0B',
   },
   aguirre: {
@@ -468,7 +469,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'TA',
     country: 'ARG',
     category: 'Men',
-    avatarUrl: '/src/assets/images/players/aguirre.webp',
+    avatarUrl: resolvePlayerAvatarUrl('aguirre'),
     accentColor: '#38BDF8',
   },
   caldera: {
@@ -478,7 +479,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'BC',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/caldera.webp',
+    avatarUrl: resolvePlayerAvatarUrl('caldera'),
     accentColor: '#EC4899',
   },
   eugenio: {
@@ -488,7 +489,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'RE',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/eugenio.webp',
+    avatarUrl: resolvePlayerAvatarUrl('eugenio'),
     accentColor: '#F43F5E',
   },
   nrodriguez: {
@@ -498,7 +499,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'NR',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/nrodriguez.webp',
+    avatarUrl: resolvePlayerAvatarUrl('nrodriguez'),
     accentColor: '#D946EF',
   },
   goenaga: {
@@ -508,7 +509,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'CG',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/goenaga.webp',
+    avatarUrl: resolvePlayerAvatarUrl('goenaga'),
     accentColor: '#8B5CF6',
   },
   velasco: {
@@ -518,7 +519,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'JV',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/velasco.webp',
+    avatarUrl: resolvePlayerAvatarUrl('velasco'),
     accentColor: '#14B8A6',
   },
   iglesias: {
@@ -528,7 +529,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'VI',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/iglesias.webp',
+    avatarUrl: resolvePlayerAvatarUrl('iglesias'),
     accentColor: '#F97316',
   },
   rufo: {
@@ -538,7 +539,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'LR',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/rufo.webp',
+    avatarUrl: resolvePlayerAvatarUrl('rufo'),
     accentColor: '#06B6D4',
   },
   llaguno: {
@@ -548,7 +549,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'PL',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/llaguno.webp',
+    avatarUrl: resolvePlayerAvatarUrl('llaguno'),
     accentColor: '#6366F1',
   },
   orsi: {
@@ -558,7 +559,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'CO',
     country: 'ITA',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/orsi.webp',
+    avatarUrl: resolvePlayerAvatarUrl('orsi'),
     accentColor: '#10B981',
   },
   castello: {
@@ -568,7 +569,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'JC',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/castello.webp',
+    avatarUrl: resolvePlayerAvatarUrl('castello'),
     accentColor: '#E11D48',
   },
   sainz: {
@@ -578,7 +579,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'LS',
     country: 'ESP',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/sainz.webp',
+    avatarUrl: resolvePlayerAvatarUrl('sainz'),
     accentColor: '#F59E0B',
   },
   riera: {
@@ -588,7 +589,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'VR',
     country: 'ARG',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/riera.webp',
+    avatarUrl: resolvePlayerAvatarUrl('riera'),
     accentColor: '#0EA5E9',
   },
   collombon: {
@@ -598,7 +599,7 @@ export const PLAYER_PROFILES: Record<string, PlayerProfile> = {
     initials: 'AC',
     country: 'FRA',
     category: 'Women',
-    avatarUrl: '/src/assets/images/players/collombon.webp',
+    avatarUrl: resolvePlayerAvatarUrl('collombon'),
     accentColor: '#3B82F6',
   },
 };
